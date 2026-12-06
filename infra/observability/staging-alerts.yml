@@ -1,0 +1,36 @@
+groups:
+  - name: codelearn-staging
+    rules:
+      - alert: CodeLearnApiUnreachable
+        expr: up{job="codelearn-api"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: API scrape has failed for two minutes
+      - alert: CodeLearnHttpErrorRate
+        expr: |
+          (sum(rate(http_server_requests_seconds_count{job="codelearn-api",status=~"5.."}[5m]))
+          / clamp_min(sum(rate(http_server_requests_seconds_count{job="codelearn-api"}[5m])), 0.01)) > 0.05
+          and sum(increase(http_server_requests_seconds_count{job="codelearn-api"}[5m])) >= 20
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: API 5xx rate exceeds five percent
+      - alert: CodeLearnSandboxQueueDelay
+        expr: codelearn_sandbox_queue_oldest_seconds{job="codelearn-api"} > 60
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: Oldest eligible Sandbox submission has waited over 60 seconds
+      - alert: CodeLearnSandboxGradingFailures
+        expr: codelearn_sandbox_failed_recent{job="codelearn-api"} >= 5
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: At least five recent Sandbox infrastructure failures
+      - alert: CodeLearnTutorProviderFailures
+        expr: sum(increase(codelearn_tutor_provider_seconds_count{job="codelearn-api",outcome="failure"}[5m])) >= 5
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: Tutor provider returned at least five recent failures

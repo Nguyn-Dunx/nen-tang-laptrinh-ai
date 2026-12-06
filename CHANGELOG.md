@@ -1,6 +1,6 @@
 - **Mục đích** Ghi thay đổi đáng chú ý cho người dùng, bên tích hợp và vận hành.
 - **Đối tượng đọc** Dev, bên tích hợp và người chuẩn bị release.
-- **Cập nhật lần cuối** 2026-11-25
+- **Cập nhật lần cuối** 2026-12-03
 - **Owner** Backend
 
 # Changelog
@@ -15,12 +15,17 @@
 - Sandbox Python gồm API bài tập, nộp bài, polling, lịch sử, Redis và worker Judge0.
 - Quản trị viên có thể biên tập khóa và bài nháp, sắp xếp bài, xuất bản và thu hồi. Khóa Python mẫu có sáu bài và ba bài tập trong profile dev.
 - API bài học trả bài trước, bài sau và hỗ trợ tìm bài tập theo slug thông qua endpoint riêng.
+- Tiến độ bài học theo tài khoản, Tiếp tục học và roadmap công khai theo thứ tự bài đã xuất bản.
+- Hạn mức thao tác tài khoản, xác minh email, đặt lại mật khẩu và thu hồi phiên cũ.
+- Gợi ý Tutor từ dữ liệu công khai và verdict của chủ bài nộp, với adapter OpenAI và hạn mức Redis.
+- Cấu hình staging, metrics có bearer token, quy tắc cảnh báo, diễn tập restore và bộ E2E Chromium với worker stub.
 
 ### Fixed
 
 - Flyway cấp mặc định Sandbox ngoài profile dev và giữ cấu hình đã tùy chỉnh.
 - Worker giới hạn body Judge0 trước khi giải mã, và gia hạn lease theo từng test case để tránh recovery nhầm.
 - Profile `worker` tắt web server, tránh trùng cổng khi API và worker thừa hưởng cùng `SERVER_PORT`.
+- Frontend giữ định dạng gốc của bộ sinh OpenAPI và xử lý request email trả `202` với body rỗng.
 
 ## Quy ước ghi mục
 

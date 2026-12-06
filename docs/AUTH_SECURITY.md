@@ -1,6 +1,6 @@
 - **Mục đích** Bảo vệ dữ liệu, tài khoản và ranh giới Judge0/LLM.
 - **Đối tượng đọc** Dev backend, frontend, reviewer và vận hành.
-- **Cập nhật lần cuối** 2026-11-25
+- **Cập nhật lần cuối** 2026-12-03
 - **Owner** Backend và Sandbox, AI, DevOps
 
 # Xác thực và bảo mật
@@ -11,12 +11,13 @@
 | --- | --- |
 | Khách | Đọc nội dung đã xuất bản. |
 | Học viên | Thêm tiến độ, nộp bài, xem bài nộp của mình và hỏi AI theo quota. |
-| Tác giả | Soạn và gửi duyệt nội dung mình phụ trách. |
-| Quản trị | Duyệt, xuất bản, quản lý roadmap và vai trò. |
+| Tác giả | Dùng luồng học viên. Quy trình soạn và gửi duyệt riêng thuộc roadmap. |
+| Quản trị | Biên tập và xuất bản khóa học, bài học. |
 
 Vai trò biên tập/quản trị không mặc định có quyền đọc dữ liệu học tập riêng. Mỗi route riêng tư lấy chủ thể từ session, kiểm tra role và ownership trên server, để ID do client gửi không mở quyền.
 
-- Đăng ký tạo role `LEARNER` và mật khẩu được băm bằng Argon2id. Nạp secret qua môi trường chạy và thu hồi khi lộ. Hạn mức đăng nhập, xác minh email, khôi phục mật khẩu và quản lý vai trò thuộc các mốc sau. Hoàn thành hạn mức trước khi mở đăng nhập công khai.
+- Đăng ký tạo role `LEARNER` và mật khẩu dùng Argon2id. Redis giới hạn các thao tác tài khoản theo IP và email chuẩn hóa khi có email. Nếu bộ đếm lỗi, endpoint tài khoản trả `503`. Dùng thêm hạn mức ở HTTPS ingress vì Next proxy có thể làm backend thấy cùng địa chỉ nguồn.
+- Token mail dùng 32 byte ngẫu nhiên, lưu digest SHA-256, tự hết hạn và tiêu thụ trong transaction. Reset mật khẩu tăng phiên bản xác thực và thu hồi mọi session của tài khoản, kể cả khi có session vừa được tạo với phiên bản cũ. Cấp thông tin SMTP bằng môi trường chạy. [Luồng FE](FRONTEND_HANDOFF.md#4-tài-khoản-và-các-màn-cần-fe-bổ-sung)
 - Frontend tắt HTML nhúng trong Markdown, kiểm soát URL và cô lập vùng Try it. Backend lọc context gửi LLM theo danh sách trường, loại định danh, test ẩn và lời giải đầy đủ. Kiểm tra retention trước khi dùng dữ liệu thật.
 - Chỉ worker kết nối Judge0 qua mạng riêng. Máy chạy mã tách máy chính, không có secret hệ thống chính. Tiến trình chạy bài bị giới hạn tài nguyên và không có mạng. Điều kiện bật được ghi ở [Deploy](DEPLOYMENT.md).
 

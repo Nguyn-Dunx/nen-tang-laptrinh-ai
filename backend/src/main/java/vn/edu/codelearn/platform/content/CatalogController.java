@@ -28,7 +28,7 @@ class CatalogController {
     }
 
     @GetMapping("/{courseSlug}")
-    CatalogViews.CourseDetail getCourse(@PathVariable String courseSlug) {
+    PublishedCatalog.Course getCourse(@PathVariable String courseSlug) {
         return catalog.getCourse(courseSlug);
     }
 

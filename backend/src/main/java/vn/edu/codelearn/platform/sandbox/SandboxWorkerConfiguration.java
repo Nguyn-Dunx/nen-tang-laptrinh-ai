@@ -20,6 +20,16 @@ class SandboxWorkerConfiguration {
             @Value("${judge0.auth-token:}") String authToken,
             @Value("${sandbox.judge0.poll-interval-ms}") long pollIntervalMs,
             @Value("${sandbox.judge0.http-timeout-ms}") long httpTimeoutMs) {
+        var endpoint = java.net.URI.create(baseUrl);
+        if (endpoint.getHost() == null
+                || !java.util.Set.of("http", "https").contains(endpoint.getScheme())
+                || endpoint.getUserInfo() != null
+                || endpoint.getQuery() != null
+                || endpoint.getFragment() != null
+                || pythonLanguageId < 1) {
+            throw new IllegalArgumentException(
+                    "Worker requires a Judge0 URL and Python language ID");
+        }
         var httpClient =
                 java.net.http.HttpClient.newBuilder()
                         .connectTimeout(java.time.Duration.ofMillis(httpTimeoutMs))

@@ -27,6 +27,7 @@ class CourseMigrationIntegrationTest {
         try {
             configure(dataSource, schema).target("8").load().migrate();
             long exerciseId = insertLegacyCatalog(jdbc);
+            long accountId = insertLegacyAccount(jdbc);
             latest.migrate();
 
             long migratedExerciseId =
@@ -39,9 +40,33 @@ class CourseMigrationIntegrationTest {
                             .query(Long.class)
                             .single();
             assertThat(migratedExerciseId).isEqualTo(exerciseId);
+            assertExistingAccount(jdbc, accountId);
         } finally {
             latest.clean();
         }
+    }
+
+    private long insertLegacyAccount(JdbcClient jdbc) {
+        return jdbc.sql(
+                        """
+                INSERT INTO account (email, password_hash, role)
+                VALUES ('existing@example.test', 'existing-hash', 'LEARNER') RETURNING id
+                """)
+                .query(Long.class)
+                .single();
+    }
+
+    private void assertExistingAccount(JdbcClient jdbc, long id) {
+        assertThat(
+                        jdbc.sql(
+                                        """
+                SELECT password_hash = 'existing-hash' AND email_verified_at IS NULL
+                    AND credential_version = 0 FROM account WHERE id = :id
+                """)
+                                .param("id", id)
+                                .query(Boolean.class)
+                                .single())
+                .isTrue();
     }
 
     private long insertLegacyCatalog(JdbcClient jdbc) {

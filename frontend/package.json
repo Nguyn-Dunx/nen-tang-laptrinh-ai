@@ -14,7 +14,8 @@
     "test": "node --experimental-strip-types --test src/lib/api/client.test.mjs",
     "format": "prettier --write src next.config.ts eslint.config.mjs tsconfig.json package.json",
     "api:generate": "openapi-typescript ../docs/api/openapi.yaml -o src/lib/api/schema.d.ts",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "e2e": "node ../infra/e2e/run-e2e.mjs"
   },
   "dependencies": {
     "@codemirror/lang-python": "^6.2.1",
@@ -31,6 +32,7 @@
     "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",

@@ -3,9 +3,9 @@ name: Frontend CI
 on:
   push:
     branches: [master, main]
-    paths: ['frontend/**', 'docs/api/openapi.yaml', '.github/workflows/frontend-ci.yml']
+    paths: ['frontend/**', 'backend/**', 'infra/**', 'docs/api/openapi.yaml', '.github/workflows/frontend-ci.yml']
   pull_request:
-    paths: ['frontend/**', 'docs/api/openapi.yaml', '.github/workflows/frontend-ci.yml']
+    paths: ['frontend/**', 'backend/**', 'infra/**', 'docs/api/openapi.yaml', '.github/workflows/frontend-ci.yml']
   workflow_dispatch:
 
 permissions:
@@ -30,3 +30,28 @@ jobs:
       - name: Check OpenAPI type synchronization
         run: git diff --exit-code -- src/lib/api/schema.d.ts
       - run: npm run check
+
+  e2e:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: edusky-e2e-traces
+          path: frontend/test-results
+          if-no-files-found: ignore
+          retention-days: 5

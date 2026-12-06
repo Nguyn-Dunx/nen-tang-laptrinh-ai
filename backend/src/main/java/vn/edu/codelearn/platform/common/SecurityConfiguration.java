@@ -3,6 +3,9 @@ package vn.edu.codelearn.platform.common;
 import static org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher.pathPattern;
 
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletRequest;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -12,6 +15,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
@@ -24,6 +28,7 @@ import org.springframework.security.web.authentication.session.SessionAuthentica
 import org.springframework.security.web.context.DelegatingSecurityContextRepository;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.security.web.context.RequestAttributeSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextHolderFilter;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
@@ -33,12 +38,27 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.HandlerExceptionResolver;
+import vn.edu.codelearn.platform.identity.AccountSessions;
 
 @Configuration(proxyBeanMethods = false)
 class SecurityConfiguration {
 
     private static final String AUTH_API = "/api/v1/auth";
     private static final String COURSE_ADMIN_API = "/api/v1/admin/courses/**";
+    private static final String LEARNING_API = "/api/v1/me/learning";
+    private static final String COURSE_PROGRESS = LEARNING_API + "/courses/{courseSlug}";
+    private static final String LESSON_PROGRESS = COURSE_PROGRESS + "/lessons/{lessonSlug}";
+    private static final String CONTINUE_LEARNING = LEARNING_API + "/continue";
+    private static final PathPatternRequestMatcher TUTOR =
+            pathPattern(HttpMethod.POST, "/api/v1/tutor/hints");
+    private static final PathPatternRequestMatcher VERIFY_EMAIL =
+            pathPattern(HttpMethod.POST, AUTH_API + "/email-verification/request");
+    private static final PathPatternRequestMatcher COURSE_PROGRESS_READ =
+            pathPattern(HttpMethod.GET, COURSE_PROGRESS);
+    private static final PathPatternRequestMatcher LESSON_PROGRESS_WRITE =
+            pathPattern(HttpMethod.PUT, LESSON_PROGRESS);
+    private static final PathPatternRequestMatcher CONTINUE_READ =
+            pathPattern(HttpMethod.GET, CONTINUE_LEARNING);
     private static final PathPatternRequestMatcher COURSE_ADMIN = pathPattern(COURSE_ADMIN_API);
     private static final PathPatternRequestMatcher PROFILE =
             pathPattern(HttpMethod.GET, AUTH_API + "/me");
@@ -57,12 +77,16 @@ class SecurityConfiguration {
             HttpSecurity http,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver exceptionResolver,
             @Value("${app.cors.allowed-origins:}") List<String> allowedOrigins,
+            @Value("${app.ops.metrics-token}") String metricsToken,
             CsrfTokenRepository csrfTokens,
-            SecurityContextRepository contexts)
+            SecurityContextRepository contexts,
+            AccountSessions sessions)
             throws Exception {
         return http.cors(cors -> cors.configurationSource(corsSource(allowedOrigins)))
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfTokens))
                 .securityContext(context -> context.securityContextRepository(contexts))
+                .addFilterAfter(
+                        new AccountSessionFilter(sessions), SecurityContextHolderFilter.class)
                 .sessionManagement(
                         session -> session.sessionCreationPolicy(SessionCreationPolicy.IF_REQUIRED))
                 .requestCache(AbstractHttpConfigurer::disable)
@@ -85,18 +109,40 @@ class SecurityConfiguration {
                                                                 request,
                                                                 response,
                                                                 null,
-                                                                requiresAuthentication(request)
-                                                                        ? new ResponseStatusException(
-                                                                                HttpStatus
-                                                                                        .UNAUTHORIZED)
-                                                                        : new AccessDeniedException(
-                                                                                "Access denied",
-                                                                                exception))))
-                .authorizeHttpRequests(this::authorizeRequests)
+                                                                unauthenticated(
+                                                                        request, exception))))
+                .authorizeHttpRequests(requests -> authorizeRequests(requests, metricsToken))
                 .build();
     }
 
     private void authorizeRequests(
+            AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
+                    requests,
+            String metricsToken) {
+        authorizePublicOperations(requests);
+        requests.requestMatchers(HttpMethod.GET, "/actuator/prometheus")
+                .access(
+                        (authentication, context) ->
+                                new AuthorizationDecision(
+                                        metricsAllowed(context.getRequest(), metricsToken)))
+                .requestMatchers(
+                        PROFILE,
+                        VERIFY_EMAIL,
+                        COURSE_PROGRESS_READ,
+                        LESSON_PROGRESS_WRITE,
+                        CONTINUE_READ,
+                        TUTOR)
+                .authenticated()
+                .requestMatchers(COURSE_ADMIN)
+                .hasRole("ADMIN")
+                .requestMatchers(
+                        SUBMISSION_CREATE, SUBMISSION_READ, SUBMISSION_DETAIL, SUBMISSION_HISTORY)
+                .hasAnyRole("LEARNER", "AUTHOR", "ADMIN")
+                .anyRequest()
+                .denyAll();
+    }
+
+    private void authorizePublicOperations(
             AuthorizeHttpRequestsConfigurer<HttpSecurity>.AuthorizationManagerRequestMatcherRegistry
                     requests) {
         requests.dispatcherTypeMatchers(DispatcherType.ERROR)
@@ -108,6 +154,7 @@ class SecurityConfiguration {
                         "/api/v1/courses/{courseSlug}",
                         "/api/v1/courses/{courseSlug}/lessons/{lessonSlug}",
                         "/api/v1/courses/{courseSlug}/lessons/{lessonSlug}/exercises",
+                        "/api/v1/roadmaps/{courseSlug}",
                         "/api/v1/exercises/{exerciseId}",
                         "/actuator/health/liveness",
                         "/actuator/health/readiness",
@@ -115,25 +162,41 @@ class SecurityConfiguration {
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, AUTH_API + "/register", AUTH_API + "/login")
                 .anonymous()
-                .requestMatchers(PROFILE)
-                .authenticated()
-                .requestMatchers(COURSE_ADMIN)
-                .hasRole("ADMIN")
-                .requestMatchers(SUBMISSION_CREATE)
-                .hasAnyRole("LEARNER", "AUTHOR", "ADMIN")
-                .requestMatchers(SUBMISSION_READ, SUBMISSION_DETAIL, SUBMISSION_HISTORY)
-                .hasAnyRole("LEARNER", "AUTHOR", "ADMIN")
-                .anyRequest()
-                .denyAll();
+                .requestMatchers(
+                        HttpMethod.POST,
+                        AUTH_API + "/email-verification/confirm",
+                        AUTH_API + "/password-reset/request",
+                        AUTH_API + "/password-reset/confirm")
+                .permitAll();
     }
 
-    private boolean requiresAuthentication(jakarta.servlet.http.HttpServletRequest request) {
+    private Exception unauthenticated(HttpServletRequest request, Exception cause) {
+        return requiresAuthentication(request)
+                ? new ResponseStatusException(HttpStatus.UNAUTHORIZED)
+                : new AccessDeniedException("Access denied", cause);
+    }
+
+    private boolean requiresAuthentication(HttpServletRequest request) {
         return PROFILE.matches(request)
+                || VERIFY_EMAIL.matches(request)
+                || COURSE_PROGRESS_READ.matches(request)
+                || LESSON_PROGRESS_WRITE.matches(request)
+                || CONTINUE_READ.matches(request)
+                || TUTOR.matches(request)
                 || COURSE_ADMIN.matches(request)
                 || SUBMISSION_CREATE.matches(request)
                 || SUBMISSION_READ.matches(request)
                 || SUBMISSION_DETAIL.matches(request)
                 || SUBMISSION_HISTORY.matches(request);
+    }
+
+    private boolean metricsAllowed(HttpServletRequest request, String token) {
+        String authorization = request.getHeader("Authorization");
+        return !token.isBlank()
+                && authorization != null
+                && MessageDigest.isEqual(
+                        ("Bearer " + token).getBytes(StandardCharsets.UTF_8),
+                        authorization.getBytes(StandardCharsets.UTF_8));
     }
 
     @Bean
@@ -168,6 +231,9 @@ class SecurityConfiguration {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration(AUTH_API + "/**", authenticated);
         source.registerCorsConfiguration(COURSE_ADMIN_API, courseAdmin);
+        source.registerCorsConfiguration(
+                LEARNING_API + "/**", credentialedCors(config, List.of("GET", "PUT")));
+        source.registerCorsConfiguration("/api/v1/tutor/hints", authenticated);
         source.registerCorsConfiguration("/api/v1/exercises/*/submissions", authenticated);
         source.registerCorsConfiguration("/api/v1/submissions/**", authenticated);
         source.registerCorsConfiguration("/api/v1/**", config);

@@ -5,7 +5,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.ProviderManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.argon2.Argon2PasswordEncoder;
@@ -26,12 +25,7 @@ class IdentityAuthenticationConfiguration {
         UserDetailsService users =
                 email ->
                         accounts.findByEmail(email)
-                                .map(
-                                        account ->
-                                                User.withUsername(account.email())
-                                                        .password(account.passwordHash())
-                                                        .roles(account.role().name())
-                                                        .build())
+                                .map(AccountPrincipal::new)
                                 .orElseThrow(
                                         () -> new UsernameNotFoundException("Account not found"));
         var provider = new DaoAuthenticationProvider(users);

@@ -59,6 +59,24 @@ class ExerciseRepository {
                 .list();
     }
 
+    Optional<ExerciseCatalog.PromptExercise> findPromptExercise(long lessonId, long exerciseId) {
+        return jdbc.sql(
+                        """
+                SELECT exercise.title, exercise.language, LEFT(exercise.statement_md, 2500) AS statement
+                FROM exercise JOIN published_lesson lesson ON lesson.id = exercise.lesson_id
+                WHERE lesson.id = :lessonId AND exercise.id = :exerciseId
+                """)
+                .param("lessonId", lessonId)
+                .param("exerciseId", exerciseId)
+                .query(
+                        (row, index) ->
+                                new ExerciseCatalog.PromptExercise(
+                                        row.getString("title"),
+                                        row.getString("language"),
+                                        row.getString("statement")))
+                .optional();
+    }
+
     List<ExerciseViews.PublicTestCase> findPublicTestCases(long exerciseId) {
         return jdbc.sql(
                         """

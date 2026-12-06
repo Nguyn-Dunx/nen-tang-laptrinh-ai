@@ -1,6 +1,6 @@
 - **Mục đích** Ghi kết quả tự rà soát bộ khung và việc cần chốt trước pilot.
 - **Đối tượng đọc** Dev, reviewer và người phụ trách triển khai.
-- **Cập nhật lần cuối** 2026-11-25
+- **Cập nhật lần cuối** 2026-12-03
 - **Owner** Backend và Sandbox, AI, DevOps
 
 # Tự rà soát bộ khung backend
@@ -33,7 +33,7 @@
 
 - **[CẦN XÁC NHẬN]** Ngày bàn giao, chỉ tiêu nội dung, ngân sách VPS/LLM và origin triển khai frontend. Các mục tiêu tải pilot cần điều kiện đo và người nghiệm thu.
 - **[CẦN XÁC NHẬN]** Host riêng cho Judge0, giới hạn chi phí LLM, nơi cảnh báo và thời gian lưu dữ liệu. Kiểm tra cô lập runner và chính sách dữ liệu trước khi bật tính năng tương ứng. [Bảo mật](AUTH_SECURITY.md) · [Observability](OBSERVABILITY.md)
-- **Đăng nhập công khai.** Thêm hạn mức trước khi mở endpoint cho người dùng thật. Đăng ký trả `409` cho email trùng, vì vậy cần đánh giá khả năng dò tài khoản cùng chính sách xác minh và khôi phục tài khoản.
+- **Đăng nhập công khai.** Hạn mức backend đã có. Kiểm tra cấu hình giới hạn tại proxy, SMTP và hai màn xác minh/reset trên HTTPS. Đăng ký vẫn trả `409` cho email trùng, cần đánh giá yêu cầu về dò tài khoản trước khi mở công khai.
 - **Dữ liệu và khả dụng.** PostgreSQL giữ dữ liệu học, phiên và trạng thái chấm. Redis hỗ trợ queue và quota. Theo dõi tuổi bài chờ, retry và độ trễ API. Diễn tập restore, Redis restart và worker restart trên staging trước pilot. [Hiện trạng](PROJECT_STATUS.md)
 
 ## Checklist

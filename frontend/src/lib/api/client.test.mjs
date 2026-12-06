@@ -87,6 +87,21 @@ test("failed writes preserve ProblemDetail correlation and are never replayed", 
   assert.equal(requests, 2);
 });
 
+test("accepts a 202 email request with no response body", async () => {
+  const responses = [
+    json({ headerName: "X-CSRF-TOKEN", token: "fresh" }),
+    new Response(null, { status: 202 }),
+  ];
+  globalThis.fetch = async () => responses.shift();
+  assert.equal(
+    await api.post("/auth/password-reset/request", {
+      email: "learner@example.test",
+    }),
+    undefined,
+  );
+  assert.equal(responses.length, 0);
+});
+
 test("reverse proxy failures stay actionable without exposing server diagnostics", async () => {
   globalThis.fetch = async () =>
     new Response("<html>Internal proxy diagnostics</html>", {

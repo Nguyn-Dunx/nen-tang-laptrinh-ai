@@ -50,7 +50,7 @@ class AuthService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
     }
 
-    private String canonicalEmail(String email) {
+    static String canonicalEmail(String email) {
         String canonical = email.toLowerCase(Locale.ROOT);
         if (canonical.codePointCount(0, canonical.length()) > 254) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);

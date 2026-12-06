@@ -1,0 +1,107 @@
+name: codelearn-staging
+
+x-backend-data: &backend-data
+  DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-codelearn_staging}
+  DB_USER: ${DB_USER:?Set DB_USER}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+  REDIS_HOST: redis
+  REDIS_PORT: '6379'
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-codelearn_staging}
+      POSTGRES_USER: ${DB_USER:?Set DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks: [data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes', '--requirepass', '${REDIS_PASSWORD:?Set REDIS_PASSWORD}']
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    volumes:
+      - redis_data:/data
+    networks: [data]
+    healthcheck:
+      test: ['CMD-SHELL', 'redis-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    image: ${BACKEND_IMAGE:?Set the tested backend image digest}
+    restart: unless-stopped
+    environment:
+      <<: *backend-data
+      SPRING_PROFILES_ACTIVE: ${API_PROFILES:-staging}
+      SERVER_PORT: '8080'
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:?Set the HTTPS frontend origin}
+      SANDBOX_SUBMISSIONS_ENABLED: ${SANDBOX_SUBMISSIONS_ENABLED:-false}
+      MANAGEMENT_ENDPOINTS: health,prometheus
+      READINESS_COMPONENTS: readinessState,db,redis
+      OPS_METRICS_TOKEN: ${OPS_METRICS_TOKEN:?Set a monitoring bearer token}
+      AUTH_REQUIRE_VERIFIED_EMAIL: ${AUTH_REQUIRE_VERIFIED_EMAIL:-true}
+      AUTH_RATE_WINDOW_SECONDS: ${AUTH_RATE_WINDOW_SECONDS:-60}
+      AUTH_RATE_IP_REQUESTS: ${AUTH_RATE_IP_REQUESTS:-120}
+      AUTH_RATE_ACCOUNT_REQUESTS: ${AUTH_RATE_ACCOUNT_REQUESTS:-8}
+      AUTH_MAIL_ENABLED: ${AUTH_MAIL_ENABLED:-false}
+      AUTH_MAIL_FROM: ${AUTH_MAIL_FROM:-}
+      AUTH_LINK_ORIGIN: ${AUTH_LINK_ORIGIN:-}
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      SMTP_AUTH: ${SMTP_AUTH:-true}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      TUTOR_ENABLED: ${TUTOR_ENABLED:-false}
+      TUTOR_MAX_PER_MINUTE: ${TUTOR_MAX_PER_MINUTE:-4}
+      TUTOR_MAX_PER_USER_DAY: ${TUTOR_MAX_PER_USER_DAY:-15}
+      TUTOR_MAX_TOTAL_PER_DAY: ${TUTOR_MAX_TOTAL_PER_DAY:-150}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+    ports:
+      - '127.0.0.1:${API_PORT:-18080}:8080'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [data, outbound]
+
+  worker:
+    image: ${BACKEND_IMAGE:?Set the tested backend image digest}
+    profiles: [grading]
+    restart: unless-stopped
+    environment:
+      <<: *backend-data
+      SPRING_PROFILES_ACTIVE: worker
+      JUDGE0_BASE_URL: ${JUDGE0_BASE_URL:-}
+      JUDGE0_PYTHON_LANGUAGE_ID: ${JUDGE0_PYTHON_LANGUAGE_ID:-0}
+      JUDGE0_AUTH_TOKEN: ${JUDGE0_AUTH_TOKEN:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [data, outbound]
+
+networks:
+  data:
+    internal: true
+  outbound: {}
+
+volumes:
+  postgres_data:
+  redis_data:

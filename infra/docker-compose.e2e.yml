@@ -1,0 +1,36 @@
+x-qa-database: &qa-database
+  DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
+  DB_USER: ${DB_USER}
+  DB_PASSWORD: ${DB_PASSWORD}
+  REDIS_HOST: redis
+  REDIS_PORT: '6379'
+  REDIS_PASSWORD: ${REDIS_PASSWORD}
+
+services:
+  backend:
+    image: ${E2E_BACKEND_IMAGE}
+    environment:
+      MANAGEMENT_ENDPOINTS: health,prometheus
+      READINESS_COMPONENTS: readinessState,db,redis
+      OPS_METRICS_TOKEN: ${E2E_METRICS_TOKEN}
+      AUTH_RATE_IP_REQUESTS: '150'
+
+  worker:
+    image: ${E2E_BACKEND_IMAGE}
+    profiles: [e2e]
+    environment:
+      <<: *qa-database
+      SPRING_PROFILES_ACTIVE: worker
+      JUDGE0_BASE_URL: http://judge0-stub:2358
+      JUDGE0_PYTHON_LANGUAGE_ID: '71'
+      SANDBOX_WORKER_POLL_INTERVAL_MS: '25'
+    depends_on:
+      judge0-stub:
+        condition: service_started
+
+  judge0-stub:
+    image: node:24-alpine
+    profiles: [e2e]
+    command: ['node', '/test/judge0-stub.mjs']
+    volumes:
+      - ./e2e/judge0-stub.mjs:/test/judge0-stub.mjs:ro

@@ -1,0 +1,60 @@
+package vn.edu.codelearn.platform.tutor;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+import vn.edu.codelearn.platform.common.ApiException;
+import vn.edu.codelearn.platform.content.PublishedCatalog;
+import vn.edu.codelearn.platform.sandbox.ExerciseCatalog;
+import vn.edu.codelearn.platform.submission.GradingHistory;
+
+@Component
+class TutorContextReader {
+
+    private final PublishedCatalog courses;
+    private final ExerciseCatalog exercises;
+    private final GradingHistory history;
+
+    TutorContextReader(
+            PublishedCatalog courses, ExerciseCatalog exercises, GradingHistory history) {
+        this.courses = courses;
+        this.exercises = exercises;
+        this.history = history;
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    Context read(long userId, TutorViews.Request request) {
+        var lesson =
+                courses.findLessonRef(request.courseSlug(), request.lessonSlug())
+                        .orElseThrow(
+                                () -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND"));
+        if (request.exerciseId() == null) {
+            return new Context(lesson.title(), null, null, 1);
+        }
+        var exercise =
+                exercises
+                        .findPromptExercise(lesson.id(), request.exerciseId())
+                        .orElseThrow(
+                                () -> new ApiException(HttpStatus.NOT_FOUND, "EXERCISE_NOT_FOUND"));
+        var grading = history.summarize(userId, request.exerciseId());
+        return new Context(
+                lesson.title(),
+                exercise,
+                grading.latestVerdict(),
+                hintLevel(grading.unsuccessfulAttempts()));
+    }
+
+    private int hintLevel(long unsuccessfulAttempts) {
+        if (unsuccessfulAttempts >= 4) {
+            return 3;
+        }
+        return unsuccessfulAttempts >= 2 ? 2 : 1;
+    }
+
+    record Context(
+            String lessonTitle,
+            ExerciseCatalog.PromptExercise exercise,
+            String latestVerdict,
+            int hintLevel) {}
+}

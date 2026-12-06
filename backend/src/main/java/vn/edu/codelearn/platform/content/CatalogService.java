@@ -1,6 +1,7 @@
 package vn.edu.codelearn.platform.content;
 
 import java.util.List;
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -9,7 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 import vn.edu.codelearn.platform.sandbox.ExerciseCatalog;
 
 @Service
-class CatalogService {
+class CatalogService implements PublishedCatalog {
 
     private final CatalogRepository catalog;
     private final ExerciseCatalog exercises;
@@ -29,16 +30,22 @@ class CatalogService {
                 catalog.countPublishedCourses());
     }
 
+    @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    CatalogViews.CourseDetail getCourse(String slug) {
+    public Course getCourse(String slug) {
         var course =
                 catalog.findPublishedCourse(slug)
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return new CatalogViews.CourseDetail(
+        return new Course(
                 course.slug(),
                 course.title(),
                 course.summary(),
                 catalog.findPublishedLessons(slug));
+    }
+
+    @Override
+    public Optional<LessonRef> findLessonRef(String courseSlug, String lessonSlug) {
+        return catalog.findPublishedLessonRef(courseSlug, lessonSlug);
     }
 
     CatalogViews.LessonDetail getLesson(String courseSlug, String lessonSlug) {
@@ -49,9 +56,9 @@ class CatalogService {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     List<ExerciseCatalog.ExerciseSummary> listLessonExercises(
             String courseSlug, String lessonSlug) {
-        long lessonId =
-                catalog.findPublishedLessonId(courseSlug, lessonSlug)
+        var lesson =
+                findLessonRef(courseSlug, lessonSlug)
                         .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return exercises.listForPublishedLesson(lessonId);
+        return exercises.listForPublishedLesson(lesson.id());
     }
 }

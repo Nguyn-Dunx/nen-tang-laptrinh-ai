@@ -1,6 +1,9 @@
 package vn.edu.codelearn.platform.identity;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 
 import java.net.CookieManager;
 import java.net.URI;
@@ -9,15 +12,20 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.json.JsonMapper;
 
 @EnabledIfEnvironmentVariable(named = "TEST_DB_URL", matches = "jdbc:postgresql:.+")
@@ -27,7 +35,14 @@ import tools.jackson.databind.json.JsonMapper;
             "spring.datasource.url=${TEST_DB_URL}",
             "spring.datasource.username=${TEST_DB_USER}",
             "spring.datasource.password=${TEST_DB_PASSWORD}",
-            "app.cors.allowed-origins=http://localhost:3000"
+            "app.cors.allowed-origins=http://localhost:3000",
+            "app.auth.mail.enabled=true",
+            "spring.mail.host=smtp.example.test",
+            "management.health.mail.enabled=false",
+            "app.auth.mail.from=no-reply@example.test",
+            "app.auth.mail.link-origin=http://127.0.0.1:3000",
+            "app.auth.rate.window-seconds=86400",
+            "app.auth.require-verified-email=true"
         })
 @ActiveProfiles("dev")
 class AuthIntegrationTest {
@@ -41,10 +56,15 @@ class AuthIntegrationTest {
     @LocalServerPort private int port;
 
     @Autowired private JdbcClient jdbc;
+    @MockitoBean private JavaMailSender mail;
 
     @AfterEach
     void closeClient() {
         client.close();
+        jdbc.sql("DELETE FROM spring_session WHERE principal_name = :email")
+                .param("email", email)
+                .update();
+        jdbc.sql("DELETE FROM account WHERE email = :email").param("email", email).update();
     }
 
     @Test
@@ -215,6 +235,167 @@ class AuthIntegrationTest {
         assertThat(unlisted.headers().firstValue("Access-Control-Allow-Origin")).isEmpty();
     }
 
+    @Test
+    void rateLimitsCaseInsensitiveLoginAttemptsWithoutAuthenticating() throws Exception {
+        assertThat(register(client).statusCode()).isEqualTo(201);
+        try (var attempt = browser()) {
+            for (int index = 0; index < 8; index++) {
+                String address = index % 2 == 0 ? email.toUpperCase(Locale.ROOT) : email;
+                assertProblem(
+                        write(
+                                attempt,
+                                "/login",
+                                Map.of("email", address, "password", "wrong-password")),
+                        401,
+                        "UNAUTHENTICATED");
+            }
+            assertProblem(
+                    write(attempt, "/login", Map.of("email", email, "password", PASSWORD)),
+                    429,
+                    "AUTH_RATE_LIMITED");
+            assertProblem(send(attempt, request("/me")), 401, "UNAUTHENTICATED");
+        }
+    }
+
+    @Test
+    void verifiesEmailWithHashedSingleUseTokenAndGatesGrading() throws Exception {
+        assertThat(register(client).statusCode()).isEqualTo(201);
+        var csrf = csrf(client);
+        var submit =
+                apiRequest("/exercises/1/submissions")
+                        .header("Content-Type", "application/json")
+                        .header(csrf.headerName(), csrf.value())
+                        .POST(
+                                HttpRequest.BodyPublishers.ofString(
+                                        "{\"language\":\"python\",\"source_code\":\"print(1)\"}"));
+        assertProblem(send(client, submit), 403, "EMAIL_VERIFICATION_REQUIRED");
+        assertThat(write(client, "/email-verification/request", null).statusCode()).isEqualTo(202);
+        String token = tokenFromEmail("verify-email", 1);
+        assertThat(
+                        jdbc.sql(
+                                        "SELECT token_hash FROM account_action_token WHERE token_hash = :hash")
+                                .param("hash", AccountTokens.hash(token))
+                                .query(String.class)
+                                .single())
+                .isNotEqualTo(token);
+        try (var confirmation = browser()) {
+            assertThat(
+                            write(
+                                            confirmation,
+                                            "/email-verification/confirm",
+                                            Map.of("token", token))
+                                    .statusCode())
+                    .isEqualTo(204);
+            assertProblem(
+                    write(confirmation, "/email-verification/confirm", Map.of("token", token)),
+                    400,
+                    "ACCOUNT_TOKEN_INVALID");
+        }
+        var me = JSON.readTree(send(client, request("/me")).body());
+        assertThat(me.path("emailVerified").asBoolean()).isTrue();
+    }
+
+    @Test
+    void passwordResetRotatesTokenAndRevokesOldSession() throws Exception {
+        assertThat(register(client).statusCode()).isEqualTo(201);
+        try (var resetClient = browser()) {
+            assertThat(
+                            write(
+                                            resetClient,
+                                            "/password-reset/request",
+                                            Map.of("email", "unknown-" + email))
+                                    .statusCode())
+                    .isEqualTo(202);
+            verifyNoInteractions(mail);
+            String previous = requestPasswordToken(resetClient, 1);
+            String latest = requestPasswordToken(resetClient, 2);
+            String replacement = "replacement-long-password";
+            assertProblem(
+                    write(
+                            resetClient,
+                            "/password-reset/confirm",
+                            Map.of("token", previous, "password", replacement)),
+                    400,
+                    "ACCOUNT_TOKEN_INVALID");
+            assertThat(
+                            write(
+                                            resetClient,
+                                            "/password-reset/confirm",
+                                            Map.of("token", latest, "password", replacement))
+                                    .statusCode())
+                    .isEqualTo(204);
+            assertProblem(send(client, request("/me")), 401, "UNAUTHENTICATED");
+            assertWorksWithNewPassword(resetClient, replacement);
+        }
+    }
+
+    private String requestPasswordToken(HttpClient resetClient, int count) throws Exception {
+        assertThat(
+                        write(resetClient, "/password-reset/request", Map.of("email", email))
+                                .statusCode())
+                .isEqualTo(202);
+        return tokenFromEmail("reset-password", count);
+    }
+
+    private void assertWorksWithNewPassword(HttpClient resetClient, String replacement)
+            throws Exception {
+        assertProblem(
+                write(resetClient, "/login", Map.of("email", email, "password", PASSWORD)),
+                401,
+                "UNAUTHENTICATED");
+        assertThat(
+                        write(
+                                        resetClient,
+                                        "/login",
+                                        Map.of("email", email, "password", replacement))
+                                .statusCode())
+                .isEqualTo(204);
+    }
+
+    @Test
+    void expiredTokensAndStaleCredentialVersionsAreRejected() throws Exception {
+        assertThat(register(client).statusCode()).isEqualTo(201);
+        assertThat(write(client, "/email-verification/request", null).statusCode()).isEqualTo(202);
+        String token = tokenFromEmail("verify-email", 1);
+        jdbc.sql(
+                        "UPDATE account_action_token SET expires_at = now() - interval '1 second' WHERE token_hash = :hash")
+                .param("hash", AccountTokens.hash(token))
+                .update();
+        assertProblem(
+                write(client, "/email-verification/confirm", Map.of("token", token)),
+                400,
+                "ACCOUNT_TOKEN_INVALID");
+        jdbc.sql(
+                        "UPDATE account SET credential_version = credential_version + 1 WHERE email = :email")
+                .param("email", email)
+                .update();
+        assertProblem(send(client, request("/me")), 401, "UNAUTHENTICATED");
+    }
+
+    private String tokenFromEmail(String page, int count) {
+        var messages = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mail, timeout(5000).times(count)).send(messages.capture());
+        var message = messages.getAllValues().getLast();
+        assertThat(message.getTo()).containsExactly(email);
+        assertThat(message.getText()).contains("/" + page + "#token=");
+        return message.getText().split("#token=", 2)[1].strip();
+    }
+
+    private HttpResponse<String> write(HttpClient browser, String path, Object payload)
+            throws Exception {
+        var csrf = csrf(browser);
+        var body =
+                payload == null
+                        ? HttpRequest.BodyPublishers.noBody()
+                        : HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(payload));
+        return send(
+                browser,
+                request(path)
+                        .header(csrf.headerName(), csrf.value())
+                        .header("Content-Type", "application/json")
+                        .POST(body));
+    }
+
     private HttpRequest.Builder preflight(String origin) {
         return request("/login")
                 .method("OPTIONS", HttpRequest.BodyPublishers.noBody())
@@ -248,8 +429,11 @@ class AuthIntegrationTest {
     }
 
     private HttpRequest.Builder request(String path) {
-        return HttpRequest.newBuilder(
-                        URI.create("http://127.0.0.1:" + port + "/api/v1/auth" + path))
+        return apiRequest("/auth" + path);
+    }
+
+    private HttpRequest.Builder apiRequest(String path) {
+        return HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + "/api/v1" + path))
                 .timeout(Duration.ofSeconds(10));
     }
 

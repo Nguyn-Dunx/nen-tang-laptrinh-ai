@@ -8,13 +8,17 @@ import org.springframework.stereotype.Repository;
 @Repository
 class AccountRepository {
 
+    private static final String ACCOUNT_COLUMNS =
+            "id, email, password_hash, role, email_verified_at IS NOT NULL AS verified, credential_version";
     private static final RowMapper<Account> ACCOUNT =
             (row, index) ->
                     new Account(
                             row.getLong("id"),
                             row.getString("email"),
                             row.getString("password_hash"),
-                            Account.Role.valueOf(row.getString("role")));
+                            Account.Role.valueOf(row.getString("role")),
+                            row.getBoolean("verified"),
+                            row.getLong("credential_version"));
 
     private final JdbcClient jdbc;
 
@@ -28,8 +32,9 @@ class AccountRepository {
                 INSERT INTO account (email, password_hash, role)
                 VALUES (:email, :passwordHash, 'LEARNER')
                 ON CONFLICT (email) DO NOTHING
-                RETURNING id, email, password_hash, role
-                """)
+                RETURNING
+                """
+                                + ACCOUNT_COLUMNS)
                 .param("email", email)
                 .param("passwordHash", passwordHash)
                 .query(ACCOUNT)
@@ -37,16 +42,51 @@ class AccountRepository {
     }
 
     Optional<Account> findByEmail(String email) {
-        return jdbc.sql("SELECT id, email, password_hash, role FROM account WHERE email = :email")
+        return jdbc.sql("SELECT " + ACCOUNT_COLUMNS + " FROM account WHERE email = :email")
                 .param("email", email)
                 .query(ACCOUNT)
                 .optional();
     }
 
-    Optional<Long> findIdByEmail(String email) {
-        return jdbc.sql("SELECT id FROM account WHERE email = :email")
+    Optional<Account> lockByEmail(String email) {
+        return jdbc.sql(
+                        "SELECT "
+                                + ACCOUNT_COLUMNS
+                                + " FROM account WHERE email = :email FOR UPDATE")
+                .param("email", email)
+                .query(ACCOUNT)
+                .optional();
+    }
+
+    Optional<Long> findCredentialVersion(String email) {
+        return jdbc.sql("SELECT credential_version FROM account WHERE email = :email")
                 .param("email", email)
                 .query(Long.class)
                 .optional();
+    }
+
+    void verifyEmail(long id) {
+        jdbc.sql("UPDATE account SET email_verified_at = CURRENT_TIMESTAMP WHERE id = :id")
+                .param("id", id)
+                .update();
+    }
+
+    String changePassword(long id, String passwordHash) {
+        return jdbc.sql(
+                        """
+                UPDATE account SET password_hash = :passwordHash,
+                    credential_version = credential_version + 1
+                WHERE id = :id RETURNING email
+                """)
+                .param("passwordHash", passwordHash)
+                .param("id", id)
+                .query(String.class)
+                .single();
+    }
+
+    void revokeSessions(String email) {
+        jdbc.sql("DELETE FROM spring_session WHERE principal_name = :email")
+                .param("email", email)
+                .update();
     }
 }
