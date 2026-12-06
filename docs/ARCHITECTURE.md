@@ -1,6 +1,6 @@
 - **Mục đích** Chốt ranh giới nghiệp vụ và đường đi của dữ liệu.
 - **Đối tượng đọc** Dev, reviewer và vận hành.
-- **Cập nhật lần cuối** 2026-11-25
+- **Cập nhật lần cuối** 2026-12-03
 - **Owner** Backend
 
 # Kiến trúc backend
@@ -14,7 +14,7 @@ flowchart LR
     Learner["Khách và học viên"] -->|"Học, nộp bài, hỏi AI"| Product["Nền tảng học lập trình"]
     Staff["Tác giả và quản trị"] -->|"Soạn và xuất bản"| Product
     Product -->|"Chấm bài"| Judge["Judge0 cô lập"]
-    Product -.->|"Gia sư AI trong lộ trình"| Provider["Nhà cung cấp LLM"]
+    Product -->|"Gia sư AI khi bật"| Provider["OpenAI"]
 ```
 
 ```mermaid
@@ -34,6 +34,8 @@ flowchart LR
     end
     Users -->|"HTTPS"| Web
     Worker -->|"API chấm qua mạng riêng"| Judge["Judge0 trên máy hoặc VM riêng"]
+    API -->|"Xác minh và reset"| Mail["SMTP"]
+    API -->|"Gợi ý khi bật"| Tutor["OpenAI"]
 ```
 
 ## Ranh giới
@@ -41,22 +43,22 @@ flowchart LR
 | Module | Kiến trúc nội bộ | Trạng thái |
 | --- | --- | --- |
 | `content` | `CatalogController → CatalogService → CatalogRepository` cho API đọc. `CourseAdminController → CourseAdminService → CourseAdminRepository` cho biên tập và xuất bản. | Catalog, điều hướng, quản trị ADMIN và tìm bài tập theo slug. |
-| `identity` | `AuthController → AuthService → AccountRepository`. Spring Security cấp quyền, Spring Session JDBC lưu phiên. `CurrentUser` cung cấp ID cho module khác. | Email, hồ sơ, đổi và thu hồi phiên hoạt động. |
+| `identity` | Auth service và account action service quản lý credential, token, phiên. `CurrentUser` cung cấp ID và kiểm tra email cho thao tác giới hạn. | Tài khoản, hồ sơ, xác minh, reset mật khẩu và hạn mức. |
 | `sandbox` | `ExerciseController → ExerciseService → ExerciseRepository` đọc bài tập và view test công khai. `SandboxClient` là port, `Judge0Client` là adapter của worker. | API bài tập, cấu hình giới hạn và adapter có test với stub. |
 | `submission` | `SubmissionController → SubmissionService → SubmissionRepository`. Worker dùng `GradingService` và `GradingRepository`, nối Redis qua `SubmissionQueue`. | Nộp bài, polling, lịch sử và verdict Python có kiểm thử. |
-| `common` | Security filter, health, request ID và Problem Detail. | Dùng chung cho các API. |
-| `learning` | Roadmap và tiến độ theo người học, theo thiết kế. | Backlog. |
-| `tutor` | Bậc gợi ý và adapter LLM, theo thiết kế. | Backlog. |
+| `common` | Security filter, health, request ID, Problem Detail và Redis window limiter. | Dùng chung cho các API. |
+| `learning` | `LearningController → LearningService → LearningRepository`. Ghi bảng tiến độ, đọc `PublishedCatalog` và view `published_lesson`. | Tiến độ, Tiếp tục học và roadmap chỉ đọc. |
+| `tutor` | Controller và service gọi `TutorContextReader`, Redis quota, rồi `TutorProvider` qua HTTP. | Gợi ý theo bài, bậc theo verdict của chủ sở hữu, adapter OpenAI bật qua cấu hình. |
 
 - Mỗi module ghi bảng của mình qua repository nội bộ. Module gọi nhau qua API Java công khai và model biên. Một PR thêm dependency phải kiểm tra hướng phụ thuộc và tránh chu trình để giữ khả năng tách module.
 - PostgreSQL là nguồn dữ liệu chuẩn cho bài nộp. Sau commit, API enqueue ID qua Redis. Worker có thể lấy bài chờ từ PostgreSQL, cập nhật lease trước từng test case và chỉ ghi kết quả nếu còn giữ đúng attempt. Rollout runner thực cần môi trường cô lập và nghiệm thu riêng. [Thiết kế Sandbox](sandbox/ARCHITECTURE.md)
 - Khóa học sở hữu view `published_lesson` để Catalog, Sandbox và Submission dùng chung quy tắc hiển thị. `ExerciseCatalog` cho phép Catalog đọc tóm tắt bài tập theo ID nội bộ của bài học. [Hợp đồng Khóa học](COURSE_MODULE.md) · [OpenAPI](api/openapi.yaml)
 
-Ví dụ ranh giới Java cho module tương lai.
+Ví dụ ranh giới Java khi đọc ngữ cảnh công khai.
 
 ```java
 // ✅ Tutor đọc ngữ cảnh công khai qua hợp đồng của Content.
-var context = lessonContextReader.getPublishedLesson(courseSlug, lessonSlug);
+var context = publishedCatalog.findLessonRef(courseSlug, lessonSlug);
 // ❌ Tutor truy cập trực tiếp repository nội bộ của Content.
 // var context = catalogRepository.findPublishedLesson(courseSlug, lessonSlug);
 ```

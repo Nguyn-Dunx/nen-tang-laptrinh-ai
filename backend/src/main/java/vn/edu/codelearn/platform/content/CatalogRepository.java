@@ -55,7 +55,7 @@ class CatalogRepository {
                 .optional();
     }
 
-    List<CatalogViews.LessonSummary> findPublishedLessons(String courseSlug) {
+    List<PublishedCatalog.LessonSummary> findPublishedLessons(String courseSlug) {
         return jdbc.sql(
                         """
                 SELECT slug, title, position
@@ -66,7 +66,7 @@ class CatalogRepository {
                 .param("courseSlug", courseSlug)
                 .query(
                         (row, index) ->
-                                new CatalogViews.LessonSummary(
+                                new PublishedCatalog.LessonSummary(
                                         row.getString("slug"),
                                         row.getString("title"),
                                         row.getInt("position")))
@@ -100,14 +100,18 @@ class CatalogRepository {
                 .optional();
     }
 
-    Optional<Long> findPublishedLessonId(String courseSlug, String lessonSlug) {
+    Optional<PublishedCatalog.LessonRef> findPublishedLessonRef(
+            String courseSlug, String lessonSlug) {
         return jdbc.sql(
                         """
-                SELECT id FROM published_lesson WHERE course_slug = :courseSlug AND slug = :lessonSlug
+                SELECT id, title FROM published_lesson WHERE course_slug = :courseSlug AND slug = :lessonSlug
                 """)
                 .param("courseSlug", courseSlug)
                 .param("lessonSlug", lessonSlug)
-                .query(Long.class)
+                .query(
+                        (row, index) ->
+                                new PublishedCatalog.LessonRef(
+                                        row.getLong("id"), row.getString("title")))
                 .optional();
     }
 }

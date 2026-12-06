@@ -72,6 +72,12 @@ jobs:
         run: bash ./mvnw --batch-mode --no-transfer-progress verify
       - name: Validate Compose configuration
         working-directory: .
-        run: docker compose --env-file .env.example -f infra/docker-compose.dev.yml --profile app config --quiet
+        env:
+          BACKEND_IMAGE: codelearn/backend:ci
+          OPS_METRICS_TOKEN: ci-metrics-token-unused-outside-config
+        run: |
+          docker compose --env-file .env.example -f infra/docker-compose.dev.yml --profile app config --quiet
+          docker compose --env-file .env.example -f infra/docker-compose.staging.yml --profile grading config --quiet
+          bash -n infra/verify-postgres-restore.sh
       - name: Build backend image
         run: docker build --tag codelearn/backend:ci .

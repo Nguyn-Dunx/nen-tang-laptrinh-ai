@@ -6,12 +6,34 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
 @Repository
-class SubmissionRepository {
+class SubmissionRepository implements GradingHistory {
 
     private final JdbcClient jdbc;
 
     SubmissionRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    @Override
+    public Outcome summarize(long userId, long exerciseId) {
+        return jdbc.sql(
+                        """
+                SELECT count(*) FILTER (WHERE verdict <> 'ACCEPTED') AS unsuccessful,
+                       (SELECT latest.verdict FROM submission latest
+                        WHERE latest.user_id = :userId AND latest.exercise_id = :exerciseId
+                            AND latest.status = 'DONE'
+                        ORDER BY latest.created_at DESC, latest.id DESC LIMIT 1) AS latest_verdict
+                FROM submission
+                WHERE user_id = :userId AND exercise_id = :exerciseId AND status = 'DONE'
+                """)
+                .param("userId", userId)
+                .param("exerciseId", exerciseId)
+                .query(
+                        (row, index) ->
+                                new Outcome(
+                                        row.getLong("unsuccessful"),
+                                        row.getString("latest_verdict")))
+                .single();
     }
 
     boolean publishedExerciseExists(long exerciseId) {

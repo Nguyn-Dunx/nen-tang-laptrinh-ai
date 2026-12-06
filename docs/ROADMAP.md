@@ -12,7 +12,7 @@ Cả nhóm chia nhau biên soạn nội dung và kiểm thử. Báo cáo giả �
 
 ## Điểm bắt đầu
 
-Bộ khung có catalog, tài khoản và API nộp bài Python. Worker và Judge0 adapter đã có luồng kiểm thử với stub. Mốc tiếp theo là hoàn thiện biên tập, xuất bản Khóa học và nối bài học với Sandbox. Roadmap bên dưới mô tả phạm vi 16 tuần của toàn hệ thống. [Kế hoạch Khóa học 6 tuần](COURSE_MODULE_PLAN.md) · [Hiện trạng](PROJECT_STATUS.md) · [OpenAPI](api/openapi.yaml)
+Repo có luồng Khóa học và Sandbox đã nối FE, cùng backend cho bảo mật tài khoản, tiến độ, Tiếp tục học, roadmap tuyến tính và Tutor. Roadmap dưới đây giữ phạm vi 16 tuần của cả hệ thống. Dùng tài liệu hiện trạng và bàn giao để đối chiếu hạng mục nào đã kiểm thử. [Hiện trạng](PROJECT_STATUS.md) · [Bàn giao FE](FRONTEND_HANDOFF.md) · [OpenAPI](api/openapi.yaml)
 
 ## Tuần 1–2 Khởi động và thiết kế
 

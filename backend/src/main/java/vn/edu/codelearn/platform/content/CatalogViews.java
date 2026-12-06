@@ -10,10 +10,6 @@ final class CatalogViews {
 
     record CoursePage(List<CourseSummary> items, int page, int size, long totalElements) {}
 
-    record CourseDetail(String slug, String title, String summary, List<LessonSummary> lessons) {}
-
-    record LessonSummary(String slug, String title, int position) {}
-
     record LessonDetail(
             String courseSlug,
             String slug,

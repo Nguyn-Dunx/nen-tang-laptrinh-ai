@@ -3,6 +3,7 @@ package vn.edu.codelearn.platform.submission;
 import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,23 +25,29 @@ class SubmissionService {
     private final SandboxLimitRepository limits;
     private final SubmissionQueue queue;
     private final SubmissionRateLimiter rateLimiter;
+    private final boolean acceptingSubmissions;
 
     SubmissionService(
             CurrentUser currentUser,
             SubmissionRepository submissions,
             SandboxLimitRepository limits,
             SubmissionQueue queue,
-            SubmissionRateLimiter rateLimiter) {
+            SubmissionRateLimiter rateLimiter,
+            @Value("${app.sandbox.submissions-enabled}") boolean acceptingSubmissions) {
         this.currentUser = currentUser;
         this.submissions = submissions;
         this.limits = limits;
         this.queue = queue;
         this.rateLimiter = rateLimiter;
+        this.acceptingSubmissions = acceptingSubmissions;
     }
 
     @Transactional
     SubmissionViews.Receipt submit(long exerciseId, SubmissionViews.CreateSubmission request) {
-        long userId = currentUser.id();
+        long userId = currentUser.idForRestrictedAction();
+        if (!acceptingSubmissions) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "GRADER_UNAVAILABLE");
+        }
         if (!submissions.publishedExerciseExists(exerciseId)) {
             throw new ApiException(HttpStatus.NOT_FOUND, "EXERCISE_NOT_FOUND");
         }

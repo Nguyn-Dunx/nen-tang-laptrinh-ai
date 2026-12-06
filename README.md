@@ -1,6 +1,6 @@
 - **Mục đích** Chạy API local và tìm tài liệu theo công việc.
 - **Đối tượng đọc** Dev, reviewer, người tích hợp frontend.
-- **Cập nhật lần cuối** 2026-11-25
+- **Cập nhật lần cuối** 2026-12-03
 - **Owner** Backend
 
 # Backend nền tảng học lập trình
@@ -41,6 +41,7 @@ Invoke-RestMethod http://127.0.0.1:8080/api/v1/courses/python-co-ban/lessons/xin
 - Tích hợp và thay đổi API. [Hướng dẫn API](docs/API.md) · [OpenAPI](docs/api/openapi.yaml) · [Quy ước API](docs/API_GUIDELINES.md)
 - Chạy và kiểm thử nộp bài/chấm Sandbox. [Thử nộp bài từ một bài học](docs/ENVIRONMENT_SETUP.md#thử-nộp-bài-từ-một-bài-học) · [Trạng thái hiện tại](docs/PROJECT_STATUS.md) · [Đặc tả Sandbox](docs/sandbox/)
 - Dùng và kiểm tra module Khóa học. [API và quy trình quản trị](docs/COURSE_MODULE.md) · [Kế hoạch Khóa học 6 tuần](docs/COURSE_MODULE_PLAN.md)
+- Tích hợp tài khoản, tiến độ, roadmap và AI Tutor. [Bàn giao frontend](docs/FRONTEND_HANDOFF.md)
 - Hiểu module, migration và mốc triển khai. [Kiến trúc](docs/ARCHITECTURE.md) · [Cấu trúc thư mục](docs/FOLDER_STRUCTURE.md) · [Dữ liệu](docs/DATABASE.md) · [Lộ trình](docs/ROADMAP.md)
 - Bắt đầu một thay đổi. [Onboarding](docs/ONBOARDING.md) · [Đóng góp](CONTRIBUTING.md) · [Hướng dẫn agent](AGENTS.md) · [Changelog](CHANGELOG.md)
 - Kiểm tra mức sẵn sàng của bộ khung. [Tự rà soát và rủi ro còn lại](docs/RELEASE_READINESS.md)

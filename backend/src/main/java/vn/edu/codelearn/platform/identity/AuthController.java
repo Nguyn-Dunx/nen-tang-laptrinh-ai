@@ -25,14 +25,17 @@ import org.springframework.web.bind.annotation.RestController;
 class AuthController {
 
     private final AuthService auth;
+    private final AuthRateLimits limits;
     private final SessionAuthenticationStrategy sessions;
     private final SecurityContextRepository contexts;
 
     AuthController(
             AuthService auth,
+            AuthRateLimits limits,
             SessionAuthenticationStrategy sessions,
             SecurityContextRepository contexts) {
         this.auth = auth;
+        this.limits = limits;
         this.sessions = sessions;
         this.contexts = contexts;
     }
@@ -49,13 +52,14 @@ class AuthController {
             @Valid @RequestBody AuthDtos.Credentials credentials,
             HttpServletRequest request,
             HttpServletResponse response) {
+        limits.check("register", request.getRemoteAddr(), credentials.email());
         var account = auth.register(credentials);
         var authentication =
                 UsernamePasswordAuthenticationToken.authenticated(
                         account.email(),
                         null,
                         AuthorityUtils.createAuthorityList("ROLE_" + account.role().name()));
-        startSession(authentication, request, response);
+        startSession(authentication, 0, request, response);
         return ResponseEntity.created(URI.create("/api/v1/auth/me")).body(account);
     }
 
@@ -64,7 +68,10 @@ class AuthController {
             @Valid @RequestBody AuthDtos.Credentials credentials,
             HttpServletRequest request,
             HttpServletResponse response) {
-        startSession(auth.authenticate(credentials), request, response);
+        limits.check("login", request.getRemoteAddr(), credentials.email());
+        var authentication = auth.authenticate(credentials);
+        var principal = (AccountPrincipal) authentication.getPrincipal();
+        startSession(authentication, principal.credentialVersion(), request, response);
         return ResponseEntity.noContent().build();
     }
 
@@ -75,11 +82,15 @@ class AuthController {
 
     private void startSession(
             Authentication authentication,
+            long credentialVersion,
             HttpServletRequest request,
             HttpServletResponse response) {
         sessions.onAuthentication(authentication, request, response);
+        request.getSession().setAttribute(AccountSessions.CREDENTIAL_VERSION, credentialVersion);
         var context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(authentication);
+        context.setAuthentication(
+                UsernamePasswordAuthenticationToken.authenticated(
+                        authentication.getName(), null, authentication.getAuthorities()));
         SecurityContextHolder.setContext(context);
         contexts.saveContext(context, request, response);
     }

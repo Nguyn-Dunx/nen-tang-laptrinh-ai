@@ -1,6 +1,7 @@
 package vn.edu.codelearn.platform.sandbox;
 
 import java.util.List;
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,11 @@ class ExerciseService implements ExerciseCatalog {
     @Transactional(readOnly = true)
     public List<ExerciseSummary> listForPublishedLesson(long lessonId) {
         return exercises.findForPublishedLesson(lessonId);
+    }
+
+    @Override
+    public Optional<PromptExercise> findPromptExercise(long lessonId, long exerciseId) {
+        return exercises.findPromptExercise(lessonId, exerciseId);
     }
 
     @Transactional(readOnly = true)

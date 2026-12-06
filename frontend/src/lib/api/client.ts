@@ -23,7 +23,7 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOptions = { signal?: AbortSignal };
+type RequestOptions = { signal?: AbortSignal; timeoutMs?: number };
 type RequestMethod = "GET" | "POST" | "PUT" | "DELETE";
 
 function readString(value: unknown): string | undefined {
@@ -54,7 +54,7 @@ async function request<T>(
     throw new Error("API paths must be relative to /api/v1.");
   }
 
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const timeout = AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS);
   const signal = options.signal
     ? AbortSignal.any([options.signal, timeout])
     : timeout;
@@ -82,7 +82,8 @@ async function request<T>(
     if (!response.ok) throw await responseError(response);
     if (response.status === 204) return undefined as T;
 
-    return (await response.json()) as T;
+    const responseBody = await response.text();
+    return responseBody ? (JSON.parse(responseBody) as T) : (undefined as T);
   } catch (error) {
     if (error instanceof ApiError || options.signal?.aborted) throw error;
     if (timeout.aborted) throw new ApiError(0, "REQUEST_TIMEOUT");
@@ -115,6 +116,16 @@ const errorMessages: Record<string, string> = {
   TOO_MANY_PENDING_SUBMISSIONS:
     "Bạn đang có nhiều bài chờ chấm. Hãy chờ kết quả trước khi nộp tiếp.",
   GRADER_UNAVAILABLE: "Dịch vụ chấm bài đang bận. Vui lòng thử lại sau.",
+  AUTH_RATE_LIMITED: "Bạn thao tác quá nhanh. Vui lòng chờ rồi thử lại.",
+  AUTH_UNAVAILABLE: "Tài khoản đang tạm thời không khả dụng. Vui lòng thử lại.",
+  EMAIL_DELIVERY_UNAVAILABLE: "Chưa thể gửi email. Vui lòng thử lại sau.",
+  EMAIL_VERIFICATION_REQUIRED: "Hãy xác minh email để sử dụng chức năng này.",
+  ACCOUNT_TOKEN_INVALID:
+    "Liên kết đã hết hạn hoặc đã dùng. Hãy yêu cầu liên kết mới.",
+  TUTOR_RATE_LIMITED: "Bạn gửi câu hỏi quá nhanh. Vui lòng chờ rồi thử lại.",
+  TUTOR_QUOTA_EXCEEDED: "Hạn mức trợ lý hôm nay đã hết. Vui lòng quay lại sau.",
+  TUTOR_UNAVAILABLE: "Trợ lý hiện chưa khả dụng.",
+  TUTOR_PROVIDER_UNAVAILABLE: "Trợ lý chưa trả lời được. Vui lòng thử lại.",
   COURSE_SLUG_TAKEN: "Đường dẫn khóa học đã được sử dụng.",
   LESSON_SLUG_TAKEN: "Đường dẫn bài học đã được sử dụng trong khóa này.",
   COURSE_IS_PUBLISHED: "Hãy thu hồi xuất bản khóa học trước khi chỉnh sửa.",

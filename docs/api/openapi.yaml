@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: CodeLearn API
   version: 0.1.0
-  description: Hợp đồng API cho tài khoản, danh mục khóa học, bài học, bài tập đã xuất bản và trạng thái dịch vụ.
+  description: Hợp đồng API cho tài khoản, Khóa học, Sandbox, tiến độ, roadmap và AI Tutor.
 servers:
   - url: http://localhost:8080
     description: Backend cục bộ
@@ -17,6 +17,10 @@ tags:
     description: Bài tập lập trình đã xuất bản và test công khai.
   - name: Health
     description: Trạng thái ứng dụng và kết nối cơ sở dữ liệu.
+  - name: Learning
+    description: Tiến độ riêng của tài khoản và roadmap công khai theo thứ tự bài học.
+  - name: Tutor
+    description: Gợi ý theo nội dung công khai và kết quả chấm của học viên.
 paths:
   /api/v1/courses/{courseSlug}/lessons/{lessonSlug}/exercises:
     get:
@@ -452,6 +456,10 @@ paths:
           $ref: '#/components/responses/AuthForbidden'
         '409':
           $ref: '#/components/responses/EmailConflict'
+        '429':
+          $ref: '#/components/responses/AuthRateLimited'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/v1/auth/login:
@@ -482,6 +490,10 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/AuthForbidden'
+        '429':
+          $ref: '#/components/responses/AuthRateLimited'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
         '500':
           $ref: '#/components/responses/InternalError'
   /api/v1/auth/me:
@@ -524,6 +536,236 @@ paths:
           $ref: '#/components/responses/AuthForbidden'
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/auth/email-verification/request:
+    post:
+      tags: [Identity]
+      operationId: requestEmailVerification
+      summary: Gửi liên kết xác minh cho tài khoản hiện tại
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      responses:
+        '202':
+          description: Yêu cầu được tiếp nhận. Tài khoản đã xác minh giữ nguyên trạng thái.
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '429':
+          $ref: '#/components/responses/AuthRateLimited'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+  /api/v1/auth/email-verification/confirm:
+    post:
+      tags: [Identity]
+      operationId: confirmEmailVerification
+      summary: Xác minh email bằng token dùng một lần
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerificationToken'
+      responses:
+        '204':
+          description: Email đã xác minh. Gọi hồ sơ để đọc emailVerified.
+        '400':
+          $ref: '#/components/responses/AccountTokenInvalid'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '429':
+          $ref: '#/components/responses/AuthRateLimited'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+  /api/v1/auth/password-reset/request:
+    post:
+      tags: [Identity]
+      operationId: requestPasswordReset
+      summary: Yêu cầu liên kết đặt lại mật khẩu
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetEmail'
+      responses:
+        '202':
+          description: Phản hồi giống nhau với email tồn tại và email chưa đăng ký.
+        '400':
+          $ref: '#/components/responses/InvalidCredentialsBody'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '429':
+          $ref: '#/components/responses/AuthRateLimited'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+  /api/v1/auth/password-reset/confirm:
+    post:
+      tags: [Identity]
+      operationId: confirmPasswordReset
+      summary: Đổi mật khẩu và thu hồi phiên cũ
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmPasswordReset'
+      responses:
+        '204':
+          description: Mật khẩu mới đã lưu. Lấy lại CSRF và đăng nhập lại.
+        '400':
+          $ref: '#/components/responses/AccountTokenInvalid'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '429':
+          $ref: '#/components/responses/AuthRateLimited'
+        '503':
+          $ref: '#/components/responses/AuthUnavailable'
+  /api/v1/me/learning/courses/{courseSlug}:
+    get:
+      tags: [Learning]
+      operationId: getCourseProgress
+      summary: Đọc tiến độ của tài khoản trong một khóa
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CourseSlug'
+      responses:
+        '200':
+          description: Tiến độ trên các bài đã xuất bản theo thứ tự hiển thị.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseProgress'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/ContentNotFound'
+  /api/v1/me/learning/courses/{courseSlug}/lessons/{lessonSlug}:
+    put:
+      tags: [Learning]
+      operationId: updateLessonProgress
+      summary: Ghi lần mở bài hoặc đánh dấu hoàn thành
+      description: IN_PROGRESS cập nhật lần mở. COMPLETED lưu mốc hoàn thành đầu tiên. Mở lại bài giữ mốc đã hoàn thành.
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CourseSlug'
+        - $ref: '#/components/parameters/LessonSlug'
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProgress'
+      responses:
+        '200':
+          description: Tiến độ sau khi lưu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonProgress'
+        '400':
+          $ref: '#/components/responses/InvalidLearningBody'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/CourseResourceNotFound'
+  /api/v1/me/learning/continue:
+    get:
+      tags: [Learning]
+      operationId: getContinueLearning
+      summary: Đọc gợi ý tiếp tục học
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: item có thể null nếu chưa học hoặc đã hoàn thành các khóa đã mở.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContinueLearning'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /api/v1/roadmaps/{courseSlug}:
+    get:
+      tags: [Learning]
+      operationId: getPublishedRoadmap
+      summary: Đọc roadmap tuyến tính của khóa đã xuất bản
+      parameters:
+        - $ref: '#/components/parameters/CourseSlug'
+      responses:
+        '200':
+          description: Node và liên kết điều hướng của các bài công khai. ID node là slug bài trong khóa.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublishedRoadmap'
+        '404':
+          $ref: '#/components/responses/ContentNotFound'
+  /api/v1/tutor/hints:
+    post:
+      tags: [Tutor]
+      operationId: createTutorHint
+      summary: Nhận gợi ý cho bài học hoặc bài tập đang mở
+      description: Dùng ngữ cảnh công khai và bản tóm tắt verdict của chính phiên. Kết quả là văn bản. Hạn mức ngày tính theo UTC.
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TutorHintRequest'
+      responses:
+        '200':
+          description: Gợi ý và bậc xác định từ dữ liệu backend.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutorHint'
+        '400':
+          $ref: '#/components/responses/InvalidLearningBody'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/VerifiedActionForbidden'
+        '404':
+          description: LESSON_NOT_FOUND hoặc EXERCISE_NOT_FOUND. Bài tập phải thuộc đúng bài học.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '429':
+          description: TUTOR_RATE_LIMITED hoặc TUTOR_QUOTA_EXCEEDED.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '502':
+          description: TUTOR_PROVIDER_UNAVAILABLE. Backend hoàn lượt ngày khi provider lỗi.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '503':
+          description: TUTOR_UNAVAILABLE. Tính năng đang tắt hoặc bộ đếm hạn mức chưa sẵn sàng.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
   /api/v1/health:
     get:
       tags: [Health]
@@ -708,7 +950,7 @@ paths:
         '401':
           $ref: '#/components/responses/Unauthenticated'
         '403':
-          $ref: '#/components/responses/AuthForbidden'
+          $ref: '#/components/responses/VerifiedActionForbidden'
         '404':
           $ref: '#/components/responses/ContentNotFound'
         '413':
@@ -898,6 +1140,36 @@ components:
         type: string
         format: uuid
   responses:
+    AuthRateLimited:
+      description: Vượt hạn mức thao tác tài khoản. Mã lỗi AUTH_RATE_LIMITED.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    AuthUnavailable:
+      description: AUTH_UNAVAILABLE hoặc EMAIL_DELIVERY_UNAVAILABLE.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    AccountTokenInvalid:
+      description: ACCOUNT_TOKEN_INVALID cho token đã dùng, hết hạn hoặc sai loại. VALIDATION_ERROR cho payload sai.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    InvalidLearningBody:
+      description: Dữ liệu gửi không hợp lệ. Mã lỗi VALIDATION_ERROR.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
+    VerifiedActionForbidden:
+      description: FORBIDDEN nếu thiếu CSRF hoặc quyền. EMAIL_VERIFICATION_REQUIRED nếu cần xác minh email.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/ProblemDetail'
     CourseValidationError:
       description: Payload, phân trang hoặc thứ tự bài không hợp lệ. Mã lỗi VALIDATION_ERROR hoặc INVALID_LESSON_ORDER.
       headers:
@@ -1151,7 +1423,7 @@ components:
               minLength: 15
     AccountView:
       type: object
-      required: [id, email, role]
+      required: [id, email, role, emailVerified]
       properties:
         id:
           type: integer
@@ -1162,6 +1434,99 @@ components:
         role:
           type: string
           enum: [LEARNER, AUTHOR, ADMIN]
+        emailVerified:
+          type: boolean
+    VerificationToken:
+      type: object
+      required: [token]
+      properties:
+        token: {type: string, minLength: 43, maxLength: 43, pattern: '^[A-Za-z0-9_-]{43}$'}
+    PasswordResetEmail:
+      type: object
+      required: [email]
+      properties:
+        email: {type: string, format: email, maxLength: 254}
+    ConfirmPasswordReset:
+      type: object
+      required: [token, password]
+      properties:
+        token: {type: string, minLength: 43, maxLength: 43, pattern: '^[A-Za-z0-9_-]{43}$'}
+        password: {type: string, minLength: 15, maxLength: 128}
+    UpdateProgress:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [IN_PROGRESS, COMPLETED]}
+    LessonProgress:
+      type: object
+      required: [lessonSlug, status, lastViewedAt, completedAt]
+      properties:
+        lessonSlug: {type: string}
+        status: {type: string, enum: [NOT_STARTED, IN_PROGRESS, COMPLETED]}
+        lastViewedAt: {type: string, format: date-time, nullable: true}
+        completedAt: {type: string, format: date-time, nullable: true}
+    CourseProgress:
+      type: object
+      required: [courseSlug, completedLessons, totalLessons, percent, lessons]
+      properties:
+        courseSlug: {type: string}
+        completedLessons: {type: integer, minimum: 0}
+        totalLessons: {type: integer, minimum: 0}
+        percent: {type: integer, minimum: 0, maximum: 100}
+        lessons:
+          type: array
+          items:
+            $ref: '#/components/schemas/LessonProgress'
+    ContinueLearning:
+      type: object
+      required: [item]
+      properties:
+        item:
+          type: object
+          nullable: true
+          required: [courseSlug, lessonSlug, title]
+          properties:
+            courseSlug: {type: string}
+            lessonSlug: {type: string}
+            title: {type: string}
+    PublishedRoadmap:
+      type: object
+      required: [courseSlug, title, nodes, edges]
+      properties:
+        courseSlug: {type: string}
+        title: {type: string}
+        nodes:
+          type: array
+          items:
+            type: object
+            required: [id, lessonSlug, title, position]
+            properties:
+              id: {type: string}
+              lessonSlug: {type: string}
+              title: {type: string}
+              position: {type: integer, minimum: 1}
+        edges:
+          type: array
+          items:
+            type: object
+            required: [from, to]
+            properties:
+              from: {type: string}
+              to: {type: string}
+    TutorHintRequest:
+      type: object
+      required: [courseSlug, lessonSlug, question]
+      properties:
+        courseSlug: {type: string, minLength: 1, maxLength: 100}
+        lessonSlug: {type: string, minLength: 1, maxLength: 100}
+        exerciseId: {type: integer, format: int64, minimum: 1}
+        question: {type: string, minLength: 1, maxLength: 1000}
+    TutorHint:
+      type: object
+      required: [answer, hintLevel]
+      properties:
+        answer: {type: string}
+        hintLevel: {type: integer, minimum: 1, maximum: 3}
     HealthStatus:
       type: object
       required: [status]

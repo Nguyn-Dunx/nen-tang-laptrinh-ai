@@ -72,6 +72,6 @@ npm run check
 
 Để kiểm tra thủ công, đi qua khóa Python → bài Nhập dữ liệu → bài tập → đăng ký/đăng nhập → nộp Python → kết quả → lịch sử → dùng lại mã. Với tài khoản quản trị, tạo khóa nháp, thêm bài, xuất bản bài rồi khóa, kiểm tra ở giao diện học viên và thử đổi thứ tự bài. Dùng bộ dữ liệu riêng cho thử nghiệm.
 
-## Hạng mục tiếp theo
+## Tích hợp tiếp và nghiệm thu
 
-Nối roadmap cá nhân, tiến độ và trợ lý AI khi các API tương ứng được hoàn thiện. Trước pilot, nghiệm thu Judge0 thực cùng backend, kiểm tra tải chấm bài, hạn mức đăng nhập và môi trường HTTPS. Khi triển khai FE và BE, giữ định tuyến `/api/v1` và cấu hình origin/cookie theo môi trường.
+Backend đã có hợp đồng cho tiến độ, Tiếp tục học, roadmap chỉ đọc, xác minh email, đặt lại mật khẩu và Tutor. Dùng kiểu đã sinh và client hiện có để nối màn hình. Chạy `npx playwright install chromium` một lần rồi `npm run e2e` để kiểm tra browser, chấm qua stub và khôi phục hàng đợi trên Compose tách biệt. [Bàn giao frontend](../docs/FRONTEND_HANDOFF.md)

@@ -18,10 +18,12 @@ WHERE course.slug = 'python-co-ban' AND lesson.slug = 'bien-va-gia-tri'
   );
 
 INSERT INTO exercise_reference_solution (exercise_id, language, source_code)
-SELECT id, 'python', 'a, b = map(int, input().split())
+SELECT exercise.id, 'python', 'a, b = map(int, input().split())
 print(a + b)'
 FROM exercise
-WHERE title = 'Tính tổng hai số'
+JOIN lesson ON lesson.id = exercise.lesson_id AND lesson.slug = 'bien-va-gia-tri'
+JOIN course ON course.id = lesson.course_id AND course.slug = 'python-co-ban'
+WHERE exercise.title = 'Tính tổng hai số'
   AND NOT EXISTS (
       SELECT 1 FROM exercise_reference_solution solution WHERE solution.exercise_id = exercise.id
   );
@@ -29,6 +31,8 @@ WHERE title = 'Tính tổng hai số'
 INSERT INTO test_case (exercise_id, position, stdin, expected_output, is_public, weight)
 SELECT exercise.id, cases.position, cases.stdin, cases.expected_output, cases.is_public, cases.weight
 FROM exercise
+JOIN lesson ON lesson.id = exercise.lesson_id AND lesson.slug = 'bien-va-gia-tri'
+JOIN course ON course.id = lesson.course_id AND course.slug = 'python-co-ban'
 CROSS JOIN (VALUES
     (1, '2 3', '5', true, 1),
     (2, '-4 9', '5', false, 1)
