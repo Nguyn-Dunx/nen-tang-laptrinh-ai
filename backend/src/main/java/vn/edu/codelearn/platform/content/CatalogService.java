@@ -48,6 +48,11 @@ class CatalogService implements PublishedCatalog {
         return catalog.findPublishedLessonRef(courseSlug, lessonSlug);
     }
 
+    @Override
+    public Optional<LessonSource> findLessonSource(String courseSlug, String lessonSlug) {
+        return catalog.findPublishedLessonSource(courseSlug, lessonSlug);
+    }
+
     CatalogViews.LessonDetail getLesson(String courseSlug, String lessonSlug) {
         return catalog.findPublishedLesson(courseSlug, lessonSlug)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));

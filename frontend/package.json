@@ -11,7 +11,7 @@
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --test src/lib/api/client.test.mjs",
+    "test": "node --experimental-strip-types --test src/lib/api/client.test.mjs src/features/*/*.test.mjs",
     "format": "prettier --write src next.config.ts eslint.config.mjs tsconfig.json package.json",
     "api:generate": "openapi-typescript ../docs/api/openapi.yaml -o src/lib/api/schema.d.ts",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",

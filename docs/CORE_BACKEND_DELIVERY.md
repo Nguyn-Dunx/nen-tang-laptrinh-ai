@@ -5,7 +5,15 @@
 
 # Bàn giao các luồng backend cốt lõi
 
-Bản này triển khai ưu tiên bài học, lộ trình nhiều khóa và Tutor trên nhánh `feat/core-backend`. Hợp đồng nằm trong OpenAPI. Các màn Bàn biên soạn, duyệt bằng tệp và dựng Roadmap đang phát triển ở workspace FE cần nối API trong một đợt tích hợp. [OpenAPI](api/openapi.yaml) · [Bàn giao FE hiện có](FRONTEND_HANDOFF.md)
+Mốc `feat/core-backend` triển khai ưu tiên bài học, lộ trình nhiều khóa và Tutor. Nhánh tích hợp pilot `feat/pilot-azure` nối màn tác giả, Admin duyệt bài, Roadmap và bài đầu vào với các hợp đồng này. [OpenAPI](api/openapi.yaml) · [Bàn giao FE](FRONTEND_HANDOFF.md) · [Triển khai Azure và cấu hình provider](AZURE_DEPLOYMENT.md)
+
+## Cập nhật tích hợp pilot
+
+- Admin phân công tác giả tại trang khóa học. Tác giả chọn khóa được giao, lưu bản trên máy chủ và gửi duyệt. Admin xử lý hàng đợi, đối chiếu bản công khai và phát hành. Các thao tác trao đổi bằng tệp vẫn có trên bàn soạn.
+- Roadmap có màn lưu và mở bản máy chủ, xuất bản, kéo-thả vị trí, gắn khóa, bài học hoặc bài tập và quản lý câu hỏi đầu vào. Người học đọc bản đã phát hành, làm bài đầu vào và xem tiến độ theo node.
+- Admin tạo và sửa bản nháp bài tập Python, tách test công khai và ẩn, rồi phát hành bộ test cố định. Chức năng này dùng quyền Admin. Luồng tác giả gửi duyệt bài tập và quản lý vòng đời phiên bản bài tập cần làm tiếp.
+- FE nghe SSE cho bài đang chấm và dùng GET để tải chi tiết hoặc tiếp tục polling khi stream đóng. Nút lời giải gọi API riêng và kiểm tra đủ điều kiện tại server.
+- Tutor dùng trích đoạn bài học công khai và hỗ trợ OpenAI, Azure OpenAI v1, hoặc gateway tương thích OpenAI qua biến môi trường. Nghiệm thu LLM, Judge0 và SMTP thật thực hiện trên staging.
 
 ## Biên tập và phát hành bài học
 
@@ -68,33 +76,34 @@ Bản này triển khai ưu tiên bài học, lộ trình nhiều khóa và Tuto
 `POST /tutor/hints` giữ payload và response JSON hiện có. Adapter sử dụng Spring AI 2.0.3 `ChatClient` với OpenAI Chat Completions trên Spring Boot 4.1. Phiên môi trường vẫn dùng cờ `TUTOR_ENABLED`, `OPENAI_API_KEY` và `OPENAI_MODEL`. Cấu hình mặc định 30 lượt/ngày/tài khoản UTC, giới hạn toàn hệ thống và theo phút vẫn áp dụng. [Spring AI và phiên bản Spring Boot](https://spring.io/blog/2026/11/20/spring-ai-2-1-0-GA-available-now/) · [OpenAI Chat trong Spring AI](https://docs.spring.io/spring-ai/reference/2.0/api/chat/openai-chat.html)
 
 - Backend tính gợi ý bậc 1, 2 và 3 từ mốc 0, 2 và 4 verdict chưa đạt của đúng tài khoản và bài tập. Bài chưa hoàn tất và lỗi hạ tầng được bỏ qua. Lời giải đầy đủ qua `GET /exercises/{exerciseId}/solution` khi đã Accepted hoặc có ít nhất sáu lần chưa đạt. `423 SOLUTION_LOCKED` giữ nút lời giải ở trạng thái khóa. API lời giải đọc PostgreSQL, hoạt động cả khi Tutor tắt và giữ lời giải riêng khỏi prompt.
-- Dữ liệu gửi provider là tiêu đề bài học, đề công khai, verdict tổng hợp và câu hỏi đã che email. Hệ thống phân tách chỉ dẫn và dữ liệu người dùng trong các message. Request có `store:false`, timeout và không tự gửi lại. FE không tự gửi code editor, code bài nộp hoặc log cá nhân trong đợt này.
+- Dữ liệu gửi provider là tiêu đề, trích đoạn công khai, đề công khai, verdict tổng hợp và câu hỏi đã che email. Hệ thống phân tách chỉ dẫn và dữ liệu người dùng trong các message. Request có timeout và không tự gửi lại. Chế độ OpenAI đặt `store:false`. FE giữ code editor, code bài nộp và lỗi thô ngoài prompt tự động.
 - Cần bộ đánh giá gợi ý trên provider thật trước pilot. Nội dung bài đầy đủ, code đang viết, lỗi đã lọc, hội thoại dài và SSE cần được chốt thêm về dữ liệu và trải nghiệm. [Cấu hình Tutor](../backend/src/main/java/vn/edu/codelearn/platform/tutor/TutorConfiguration.java)
 
 ## Kiểm thử trước bàn giao
 
 | Phạm vi | Kết quả đã kiểm tra |
 | --- | --- |
-| Backend | `mvnw clean verify` đạt 75/75 với PostgreSQL và Redis. Có các ca phân quyền và CSRF, xung đột phiên bản, lịch sử duyệt và khôi phục bài, đồ thị sai, đề đầu vào cũ, riêng tư tiến độ, ngưỡng lời giải và nâng cấp Flyway đến V14. Spotless và Checkstyle đạt. |
-| Hợp đồng AI | HTTP stub kiểm tra thông điệp, giới hạn token, `store:false`, xử lý lỗi provider và số lần gửi. |
-| Frontend | `npm run check` đạt lint, TypeScript, 5 unit test và production build. OpenAPI đã sinh lại type TypeScript. |
-| Docker và Chromium | Compose dev/staging hợp lệ. Hai luồng E2E hiện có đạt, gồm học viên nộp bài và xem lại kết quả, Admin xuất bản và khách đọc bài. Judge0 stub đạt 30 lượt nộp đồng thời, sáu verdict, che test ẩn và khôi phục bài chờ chấm sau khi khởi động lại Redis và worker. |
+| Backend | `mvnw clean verify` đạt 82/82 với PostgreSQL và Redis. Có các ca phân quyền, CSRF, xung đột phiên bản, lịch sử duyệt, đồ thị sai, ngưỡng lời giải, dữ liệu riêng trên SSE, phát hành bài tập và nâng cấp Flyway đến V15. Spotless và Checkstyle đạt. |
+| Hợp đồng AI | HTTP stub kiểm tra OpenAI, Azure OpenAI v1 và OpenAI-compatible, thông điệp và trích đoạn bài, tham số giới hạn token, xử lý lỗi và số lần gửi. |
+| Frontend | `npm run check` đạt lint, TypeScript, 24 unit test và production build. OpenAPI sinh lại type TypeScript nhất quán. |
+| Docker | Compose dev/staging hợp lệ. Image Next.js standalone chạy non-root và trả HTTP 200 khi chạy Docker. |
+| E2E | 30/30 ca Chromium đạt, gồm hai tác giả có quyền tách biệt, vòng yêu cầu sửa và phát hành bài, Roadmap và Placement, CMS bài tập và mở khóa lời giải bằng kết quả chấm. Kiểm tra thêm 30 bài nộp đồng thời, sáu verdict, dữ liệu test ẩn, quyền đọc SSE và phục hồi qua lần khởi động lại Redis và worker. |
 
-UAT cần giao diện đã nối API mới, khóa provider dành cho staging và Judge0 trên hạ tầng của nhóm. Bản bàn giao dùng dữ liệu kiểm thử riêng cho hai tích hợp bên ngoài.
+Nghiệm thu staging cần provider và Judge0 trên hạ tầng của nhóm. Bộ kiểm thử local dùng dữ liệu và dịch vụ giả lập riêng cho hai tích hợp bên ngoài.
 
 ## Đối chiếu phạm vi báo cáo
 
 | Nhóm | Có trong bản bàn giao và hệ thống hiện tại | Còn thiếu để đủ phạm vi |
 | --- | --- | --- |
-| RM | Đồ thị API năm cấp, bản nháp và phát hành, kiểm tra đầu vào, tiến độ node. FE đang có trình dựng và sơ đồ nội bộ. | Nối trình kéo-thả, đồ thị, form câu hỏi và tiến độ với API mới. Biên soạn và duyệt đồ thị năng lực thực tế. Thêm loại node quiz khi có module quiz. |
+| RM | Đồ thị năm cấp, kéo-thả trong trình dựng, bản nháp và phát hành, kiểm tra đầu vào và tiến độ theo node đã nối API. | Biên soạn, duyệt đồ thị năng lực thực tế và bổ sung node quiz khi có module quiz. |
 | CR | CMS Markdown cũ, phân công và vòng đời bài học qua review, lịch sử và restore. | Blog, bookmark, ghi chú, quiz, MDX theo danh sách component an toàn, lọc danh mục theo ngôn ngữ và cấp độ, quy trình duyệt khóa, blog, bài tập. Duyệt bộ nội dung theo cấu trúc bài chuẩn. |
-| SB | Redis queue, worker, adapter Judge0, sáu verdict, bài nộp và lịch sử riêng, test công khai và ẩn. FE đang có Try it Web bằng iframe. | Pyodide, CMS bài tập và bộ test, SSE. Nghiệm thu Judge0 thật, cô lập mạng, giới hạn thật và tải trên hạ tầng nhóm. Lưu test ẩn và lời giải dùng để đánh giá qua kênh nội dung riêng, tách khỏi seed demo trong repo. |
-| AI | Spring AI, ba bậc gợi ý, lời giải đủ điều kiện, quota 30 lượt/ngày/tài khoản mặc định. | Tích hợp nút lời giải, hội thoại và streaming nếu cần. Chốt bản code/lỗi nào được gửi, kiểm thử chống lộ dữ liệu và đánh giá chất lượng với provider thật. |
+| SB | Redis queue, worker, adapter Judge0, sáu verdict, SSE và polling dự phòng, test công khai và ẩn, Admin CMS bài tập. FE có Try it Web bằng iframe. | Pyodide, duyệt bản nháp bài tập từ tác giả, thu hồi/phiên bản thay thế. Nghiệm thu Judge0 thật, cô lập mạng, giới hạn thật và tải trên hạ tầng nhóm. Lưu test ẩn của bài đánh giá qua CMS riêng, tách khỏi seed demo. |
+| AI | Spring AI, ba cấu hình provider, trích đoạn bài học, ba bậc gợi ý, nút lời giải đủ điều kiện, quota 30 lượt/ngày/tài khoản mặc định. | Hội thoại lưu trên server và streaming AI nếu cần. Chốt giới hạn dữ liệu code/lỗi và đánh giá chất lượng với provider thật. |
 | CM | Có khu luyện tập lấy bài từ khóa. | Q&A và kiểm duyệt, bảng xếp hạng, phỏng vấn thử. |
 | AC/AD | Khách ẩn danh, ba role có tài khoản, email/password, reset, xác minh, Tiếp tục học, phân công tác giả, review và Roadmap Admin. | Google/GitHub OAuth, quản lý tài khoản và thay quyền trên UI, cấu hình AI/Sandbox trên Admin, audit tập trung và thống kê nghiệp vụ. |
 
-1. Nối FE với các API trong đợt này và chạy UAT với hai tác giả, quản trị, học viên và khách. Duyệt một Roadmap có nhánh rẽ, hội tụ và bài đầu vào. Chạy staging với các migration V13 và V14, xác minh SMTP và luồng phân công.
-2. Hoàn thiện CMS bài tập và bộ test. Dựng Judge0 trên hạ tầng cô lập của nhóm, đo chấm đủ verdict và tải. Giữ polling làm fallback khi bổ sung SSE.
+1. Chạy staging với migration đến V15 và xác minh SMTP thật. Duyệt nội dung pilot, lộ trình mẫu có nhánh rẽ và thử với hai tác giả, quản trị, học viên và khách.
+2. Dựng Judge0 trên hạ tầng cô lập của nhóm. Đo đủ verdict, tải và fallback polling qua HTTPS. Bổ sung vòng duyệt bài tập từ tác giả và quy trình thay thế bài đã phát hành.
 3. Đánh giá Tutor trên API thật theo từng bậc. Chốt dữ liệu riêng và giới hạn chi phí trước khi thêm ngữ cảnh, đồng thời làm quiz, bookmark và ghi chú.
 4. Bổ sung blog, OAuth, quản trị và thống kê theo phạm vi pilot. Sau đó triển khai Q&A, xếp hạng và phỏng vấn thử.
 

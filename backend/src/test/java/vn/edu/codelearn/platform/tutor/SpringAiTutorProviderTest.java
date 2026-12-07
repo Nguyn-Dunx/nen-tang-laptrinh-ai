@@ -20,7 +20,8 @@ class SpringAiTutorProviderTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final TutorContextReader.Context CONTEXT =
-            new TutorContextReader.Context("Python lesson", null, "WRONG_ANSWER", 2);
+            new TutorContextReader.Context(
+                    "Python lesson", "So sánh hai giá trị.", null, "WRONG_ANSWER", 2);
 
     private final AtomicReference<Request> request = new AtomicReference<>();
     private final AtomicInteger calls = new AtomicInteger();
@@ -35,9 +36,10 @@ class SpringAiTutorProviderTest {
         server.createContext("/v1/chat/completions", this::respond);
         server.start();
         provider =
-                TutorConfiguration.openAi(
+                TutorConfiguration.chatProvider(
                         "qa-only-key",
                         "test-model",
+                        "openai",
                         "http://127.0.0.1:" + server.getAddress().getPort() + "/v1");
     }
 
@@ -64,6 +66,7 @@ class SpringAiTutorProviderTest {
         var user = JSON.readTree(payload);
         assertThat(user.path("question").asString()).isEqualTo("Explain the {threshold}.");
         assertThat(user.path("hintLevel").asInt()).isEqualTo(2);
+        assertThat(user.path("lessonExcerpt").asString()).isEqualTo("So sánh hai giá trị.");
         assertThat(user.path("latestVerdict").asString()).isEqualTo("WRONG_ANSWER");
         assertThat(body.hasNonNull("tools")).isFalse();
     }
@@ -76,6 +79,63 @@ class SpringAiTutorProviderTest {
                 .isInstanceOf(TutorProvider.Unavailable.class)
                 .hasMessage("Tutor provider unavailable");
         assertThat(calls.get()).isEqualTo(1);
+    }
+
+    @Test
+    void configuresCompatibleProviderWithoutOpenAiSpecificFields() {
+        var custom =
+                TutorConfiguration.chatProvider(
+                        "qa-only-key",
+                        "custom-model",
+                        "openai-compatible",
+                        "http://127.0.0.1:" + server.getAddress().getPort() + "/v1/");
+        custom.generate(CONTEXT, "A question");
+        var body = request.get().body();
+        assertThat(body.path("model").asString()).isEqualTo("custom-model");
+        assertThat(body.path("max_tokens").asInt()).isEqualTo(450);
+        assertThat(body.hasNonNull("max_completion_tokens")).isFalse();
+        assertThat(body.hasNonNull("store")).isFalse();
+    }
+
+    @Test
+    void sendsAzureDeploymentNameAndKeyToV1ChatPath() {
+        server.createContext("/openai/v1/chat/completions", this::respond);
+        var azure =
+                TutorConfiguration.chatProvider(
+                        "azure-fixture",
+                        "deployment-name",
+                        "azure-openai",
+                        "http://127.0.0.1:" + server.getAddress().getPort() + "/openai/v1");
+        azure.generate(CONTEXT, "A question");
+        assertThat(request.get().authorization()).isEqualTo("Bearer azure-fixture");
+        assertThat(request.get().body().path("model").asString()).isEqualTo("deployment-name");
+        assertThat(request.get().body().path("max_completion_tokens").asInt()).isEqualTo(450);
+        assertThat(request.get().body().hasNonNull("store")).isFalse();
+    }
+
+    @Test
+    void rejectsMissingAndInsecureProviderConfiguration() {
+        assertThatThrownBy(
+                        () ->
+                                TutorConfiguration.chatProvider(
+                                        "fixture", "model", "openai-compatible", ""))
+                .hasMessageContaining("TUTOR_API_BASE_URL");
+        assertThatThrownBy(
+                        () ->
+                                TutorConfiguration.chatProvider(
+                                        "fixture",
+                                        "model",
+                                        "azure-openai",
+                                        "https://example.test/v1"))
+                .hasMessageContaining("TUTOR_API_BASE_URL");
+        assertThatThrownBy(
+                        () ->
+                                TutorConfiguration.chatProvider(
+                                        "fixture",
+                                        "model",
+                                        "openai-compatible",
+                                        "http://example.test/v1"))
+                .hasMessageContaining("TUTOR_API_BASE_URL");
     }
 
     @Test

@@ -1,0 +1,155 @@
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { ErrorState, LoadingState } from "@/components/feedback";
+import { useAuth } from "@/features/auth/use-auth";
+import { api } from "@/lib/api/client";
+import { coursePath, lessonPath } from "@/lib/catalog";
+import {
+  fromLearningPath,
+  levelLabel,
+  ownRoadmapPath,
+  publicRoadmapPath,
+  type LearningPathProgress,
+  type PublishedLearningPath,
+} from "./learning-path-api";
+import { RoadmapGraph } from "./roadmap-graph";
+import { PlacementForm } from "./placement-form";
+import styles from "./roadmap.module.css";
+
+export function PublishedRoadmap({ slug }: { slug: string }) {
+  const path = useQuery({
+    queryKey: ["learning-path-public", slug],
+    queryFn: ({ signal }) =>
+      api.get<PublishedLearningPath>(publicRoadmapPath(slug), { signal }),
+  });
+  if (path.isPending) return <LoadingState label="Đang tải sơ đồ lộ trình…" />;
+  if (path.isError)
+    return <ErrorState error={path.error} retry={() => void path.refetch()} />;
+  return <GraphDetails key={path.data.id} path={path.data} />;
+}
+
+function GraphDetails({ path }: { path: PublishedLearningPath }) {
+  const { user } = useAuth();
+  const [nodeId, setNodeId] = useState<string>();
+  const draft = useMemo(() => fromLearningPath(path), [path]);
+  const progress = useQuery({
+    queryKey: ["learning-path-progress", user?.id, path.id, path.version],
+    queryFn: ({ signal }) =>
+      api.get<LearningPathProgress>(ownRoadmapPath(path.id) + "/progress", {
+        signal,
+      }),
+    enabled: Boolean(user),
+  });
+  const percentages = new Map(
+    progress.data?.nodes
+      .filter((item) => item.status !== "UNAVAILABLE")
+      .map((item) => [item.nodeId, item.percent]),
+  );
+  const node = path.nodes.find((item) => item.id === nodeId) ?? path.nodes[0];
+  if (!node) return <p>Lộ trình chưa có nút khả dụng.</p>;
+  let href: string | null = null;
+  const { type, courseSlug, lessonSlug, exerciseId } = node.resource;
+  if (node.available) {
+    if (type === "COURSE" && courseSlug) href = coursePath(courseSlug);
+    else if (type === "LESSON" && courseSlug && lessonSlug)
+      href = lessonPath(courseSlug, lessonSlug);
+    else if (type === "EXERCISE" && exerciseId)
+      href = "/exercises/" + exerciseId;
+  }
+  const related = [
+    [
+      "Tiên quyết",
+      path.edges
+        .filter(({ toNodeId }) => toNodeId === node.id)
+        .map(({ fromNodeId }) => fromNodeId),
+    ],
+    [
+      "Bước tiếp theo",
+      path.edges
+        .filter(({ fromNodeId }) => fromNodeId === node.id)
+        .map(({ toNodeId }) => toNodeId),
+    ],
+  ] as const;
+  return (
+    <>
+      <div className={styles.intro}>
+        <div>
+          <h2>{path.title}</h2>
+          {path.description && <p>{path.description}</p>}
+        </div>
+        {progress.data && (
+          <span className={styles.badge}>Tiến độ {progress.data.percent}%</span>
+        )}
+      </div>
+      {progress.isError && (
+        <ErrorState
+          error={progress.error}
+          retry={() => void progress.refetch()}
+        />
+      )}
+      <div className={styles.layout}>
+        <RoadmapGraph
+          draft={draft}
+          selection={node.id}
+          onSelect={setNodeId}
+          progress={percentages}
+        />
+        <aside className={styles.inspector} aria-label="Năng lực được chọn">
+          <div aria-live="polite">
+            <span className={styles.badge}>{levelLabel(node.level)}</span>
+            <h2>{node.title}</h2>
+            <p>{node.description}</p>
+          </div>
+          {href && (
+            <Link className="button button-primary" href={href}>
+              {type === "COURSE"
+                ? "Mở khóa học"
+                : type === "LESSON"
+                  ? "Mở bài học"
+                  : "Mở bài tập"}
+            </Link>
+          )}
+          {!node.available && <p>Tài nguyên đang được cập nhật.</p>}
+          {related.map(([label, ids]) => (
+            <div className={styles.connections} key={label}>
+              <h3>{label}</h3>
+              {ids.length ? (
+                <ul>
+                  {ids.map((id) => (
+                    <li key={id}>
+                      <button
+                        className={styles.nodeLink}
+                        type="button"
+                        onClick={() => setNodeId(id)}
+                      >
+                        {path.nodes.find((item) => item.id === id)?.title}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>Không có nút liên kết.</p>
+              )}
+            </div>
+          ))}
+        </aside>
+      </div>
+      {path.hasPlacement &&
+        (user ? (
+          <PlacementForm
+            key={user.id + "-" + path.version}
+            path={path}
+            userId={user.id}
+            goTo={setNodeId}
+          />
+        ) : (
+          <Link className="text-link" href="/login?returnTo=%2Froadmaps">
+            Đăng nhập để làm bài kiểm tra đầu vào
+          </Link>
+        ))}
+    </>
+  );
+}

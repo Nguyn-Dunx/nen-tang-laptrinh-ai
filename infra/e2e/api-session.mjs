@@ -16,6 +16,10 @@ export class ApiSession {
       headers,
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(20_000),
+    }).catch((cause) => {
+      throw new Error(`${method} ${path} could not reach the isolated API`, {
+        cause,
+      });
     });
     for (const cookie of response.headers.getSetCookie()) {
       if (cookie.startsWith("CODELEARN_SESSION="))

@@ -528,6 +528,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/submissions/{submissionId}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Theo dõi trạng thái bài nộp của phiên hiện tại qua SSE
+         * @description Event status chứa submission_id và status (QUEUED, RUNNING, DONE, FAILED).
+         *     Stream phát trạng thái đầu tiên, cập nhật khi đổi và đóng sau trạng thái cuối hoặc tối đa 60 giây.
+         *     Client tải GET /submissions/{submissionId} khi kết thúc hoặc dùng polling khi kết nối không khả dụng.
+         */
+        get: operations["watchSubmissionStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/submissions/{submissionId}/detail": {
         parameters: {
             query?: never;
@@ -973,6 +995,82 @@ export interface paths {
         get: operations["getEditorialExerciseSolution"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courses/{courseSlug}/lessons/{lessonSlug}/exercise-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+            };
+            cookie?: never;
+        };
+        /** Liệt kê bản nháp bài tập trong bài học */
+        get: operations["listExerciseDrafts"];
+        put?: never;
+        /** Tạo bản nháp bài tập Python */
+        post: operations["createExerciseDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courses/{courseSlug}/lessons/{lessonSlug}/exercise-drafts/{draftId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+                draftId: number;
+            };
+            cookie?: never;
+        };
+        /** Đọc nội dung và test case trong bản nháp Admin */
+        get: operations["getExerciseDraft"];
+        /** Lưu một phiên bản bản nháp mới */
+        put: operations["reviseExerciseDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courses/{courseSlug}/lessons/{lessonSlug}/exercise-drafts/{draftId}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+                draftId: number;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xuất bản bất biến đề bài và bộ test */
+        post: operations["publishExerciseDraft"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1605,6 +1703,56 @@ export interface components {
                 /** @enum {string} */
                 status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "UNAVAILABLE";
             }[];
+        };
+        ExerciseDraftTestCase: {
+            stdin: string;
+            expectedOutput: string;
+            public: boolean;
+            weight: number;
+        };
+        ExerciseDraftContent: {
+            title: string;
+            /** @enum {string} */
+            difficulty: "EASY" | "MEDIUM" | "HARD";
+            statementMarkdown: string;
+            starterCode: string;
+            referenceSolution?: string | null;
+            maxScore: number;
+            testCases: components["schemas"]["ExerciseDraftTestCase"][];
+        };
+        ExerciseDraftUpdate: {
+            /** Format: int64 */
+            revision: number;
+            content: components["schemas"]["ExerciseDraftContent"];
+        };
+        ExerciseDraftItem: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            revision: number;
+            title: string;
+            /** Format: int64 */
+            exerciseId: number | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+        };
+        ExerciseDraft: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            exerciseId: number | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            content: components["schemas"]["ExerciseDraftContent"];
+        };
+        ExerciseDraftPage: {
+            items: components["schemas"]["ExerciseDraftItem"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
         };
         ExerciseSolution: {
             /** Format: int64 */
@@ -2954,6 +3102,46 @@ export interface operations {
             };
         };
     };
+    watchSubmissionStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                submissionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Luồng trạng thái của bài nộp thuộc tài khoản. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example event:status
+                     *     data:{"submission_id":42,"status":"DONE"}
+                     */
+                    "text/event-stream": string;
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            /** @description Vượt số luồng theo dõi đang mở. Mã lỗi SUBMISSION_STREAM_LIMIT. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
     getSubmissionDetail: {
         parameters: {
             query?: never;
@@ -3890,6 +4078,196 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
+        };
+    };
+    listExerciseDrafts: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bản nháp hoặc trạng thái xuất bản của bài tập. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseDraftPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    createExerciseDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExerciseDraftContent"];
+            };
+        };
+        responses: {
+            /** @description Bản nháp hoặc trạng thái xuất bản của bài tập. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    Location: components["headers"]["CreatedLocation"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseDraft"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    getExerciseDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+                draftId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Bản nháp hoặc trạng thái xuất bản của bài tập. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseDraft"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    reviseExerciseDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+                draftId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExerciseDraftUpdate"];
+            };
+        };
+        responses: {
+            /** @description Bản nháp hoặc trạng thái xuất bản của bài tập. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseDraft"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    publishExerciseDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+                draftId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpectedRevision"];
+            };
+        };
+        responses: {
+            /** @description Bản nháp hoặc trạng thái xuất bản của bài tập. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseDraft"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
         };
     };
 }

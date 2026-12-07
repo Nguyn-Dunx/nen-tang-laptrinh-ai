@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { FormEvent } from "react";
+import { ExerciseDraftAdmin } from "./exercise-draft-admin";
 import {
   adminApi,
   adminKeys,
@@ -60,6 +61,9 @@ function LessonEditor({
       queryClient.invalidateQueries({ queryKey: ["course"] }),
       queryClient.invalidateQueries({ queryKey: ["lesson"] }),
       queryClient.invalidateQueries({ queryKey: ["lesson-exercises"] }),
+      queryClient.invalidateQueries({ queryKey: ["roadmap"] }),
+      queryClient.invalidateQueries({ queryKey: ["learning"] }),
+      queryClient.invalidateQueries({ queryKey: ["exercise"] }),
     ]);
   }
   const save = useMutation({
@@ -98,12 +102,14 @@ function LessonEditor({
             Bài {lesson.position} · /{lesson.slug}
           </p>
         </div>
-        <Link
-          href={`/courses/${encodeURIComponent(courseSlug)}/lessons/${encodeURIComponent(lesson.slug)}`}
-          className="button button-secondary"
-        >
-          Mở bài học <ArrowUpRight size={16} aria-hidden="true" />
-        </Link>
+        {lesson.publishedAt && (
+          <Link
+            href={`/courses/${encodeURIComponent(courseSlug)}/lessons/${encodeURIComponent(lesson.slug)}`}
+            className="button button-secondary"
+          >
+            Mở bài học <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        )}
       </header>
       <div className="admin-grid admin-lesson-grid">
         <section className="panel">
@@ -157,6 +163,11 @@ function LessonEditor({
           </button>
         </section>
       </div>
+      <ExerciseDraftAdmin
+        course={courseSlug}
+        lesson={lesson.slug}
+        canPublish={Boolean(lesson.publishedAt)}
+      />
     </>
   );
 }

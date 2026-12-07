@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { setTimeout as delay } from "node:timers/promises";
 import { api, ApiSession, register } from "./api-session.mjs";
+import { verifySession } from "./mailpit.mjs";
 
 const solution = 'print("PASS" if int(input()) >= 5 else "RETRY")';
 const cases = [
@@ -40,13 +41,21 @@ async function poll(session, id) {
 }
 
 export async function checkSandbox(compose, metricsToken) {
+  console.log(
+    "Sandbox: preparing 30 learner sessions for the submission check.",
+  );
   const catalog = await new ApiSession().request(
     "/api/v1/courses/python-co-ban/lessons/dieu-kien/exercises",
   );
   assert.equal(catalog.status, 200);
   const exercise = catalog.value[0].id;
   const sessions = await Promise.all(
-    Array.from({ length: 30 }, (_, i) => register(`load-${i}@example.test`)),
+    Array.from({ length: 30 }, async (_, i) => {
+      const email = `load-${i}@example.test`;
+      const session = await register(email);
+      await verifySession(session, email);
+      return session;
+    }),
   );
   const submissions = await Promise.all(
     sessions.map((session, index) =>
@@ -77,10 +86,22 @@ export async function checkSandbox(compose, metricsToken) {
     "Sandbox: 30 simultaneous submissions, distinct IDs, six verdicts and hidden-case redaction passed.",
   );
 
-  compose("stop", "worker");
+  await compose("stop", "worker");
   const recoveryId = await submit(sessions[0], exercise, solution);
   const resultUrl = `/api/v1/submissions/${recoveryId}`;
   assert.equal((await sessions[0].request(resultUrl)).value.status, "QUEUED");
+  const denied = await fetch(api + resultUrl + "/events", {
+    headers: { Cookie: sessions[1].cookie, Accept: "text/event-stream" },
+    signal: AbortSignal.timeout(5_000),
+  });
+  assert.equal(denied.status, 404);
+  const eventStream = await fetch(api + resultUrl + "/events", {
+    headers: { Cookie: sessions[0].cookie, Accept: "text/event-stream" },
+    signal: AbortSignal.timeout(60_000),
+  });
+  assert.equal(eventStream.status, 200);
+  assert.match(eventStream.headers.get("content-type"), /^text\/event-stream/);
+  const eventText = eventStream.text();
   const scrape = await fetch(api + "/actuator/prometheus", {
     headers: { Authorization: `Bearer ${metricsToken}` },
   });
@@ -91,7 +112,7 @@ export async function checkSandbox(compose, metricsToken) {
   );
   assert.equal((await fetch(api + "/actuator/prometheus")).status, 403);
 
-  compose(
+  await compose(
     "exec",
     "-T",
     "redis",
@@ -99,11 +120,15 @@ export async function checkSandbox(compose, metricsToken) {
     "-c",
     'REDISCLI_AUTH="$REDIS_PASSWORD" redis-cli DEL sandbox:submissions',
   );
-  compose("restart", "redis");
-  compose("up", "-d", "--wait", "redis");
-  compose("up", "-d", "worker");
+  await compose("restart", "redis");
+  await compose("up", "-d", "--wait", "redis");
+  await compose("up", "-d", "worker");
   const recovered = await poll(sessions[0], recoveryId);
   assert.equal(recovered.verdict, "ACCEPTED");
+  const events = await eventText;
+  assert.match(events, /"status":"QUEUED"/);
+  assert.match(events, /"status":"DONE"/);
+  assert.doesNotMatch(events, /expected_output|actual_output|source_code/);
   console.log(
     "Sandbox: queued submission recovered from PostgreSQL after Redis and worker restart.",
   );

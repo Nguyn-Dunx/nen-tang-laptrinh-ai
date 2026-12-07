@@ -14,6 +14,11 @@ import Link from "next/link";
 import { useState } from "react";
 import { ErrorState, LoadingState } from "@/components/feedback";
 import { Markdown } from "@/components/markdown";
+import { useAuth } from "@/features/auth/use-auth";
+import { learningQueries } from "@/features/learning/learning-api";
+import { LessonProgress } from "@/features/learning/lesson-progress";
+import { CourseProgress } from "@/features/learning/course-progress";
+import { TutorPanel } from "@/features/tutor/tutor-panel";
 import {
   catalogQueries,
   coursePath,
@@ -31,6 +36,8 @@ export function LessonReader({
   const course = useQuery(catalogQueries.course(courseSlug));
   const lesson = useQuery(catalogQueries.lesson(courseSlug, lessonSlug));
   const exercises = useQuery(catalogQueries.exercises(courseSlug, lessonSlug));
+  const auth = useAuth();
+  const progress = useQuery(learningQueries.course(auth.user?.id, courseSlug));
   const [outlineOpen, setOutlineOpen] = useState(false);
   if (lesson.isPending)
     return (
@@ -68,6 +75,7 @@ export function LessonReader({
           <BookOpen size={18} />
           <h2>Nội dung khóa học</h2>
         </div>
+        <CourseProgress courseSlug={courseSlug} compact />
         {course.isPending ? (
           <LoadingState />
         ) : course.isError ? (
@@ -85,7 +93,15 @@ export function LessonReader({
                   aria-current={item.slug === lessonSlug ? "page" : undefined}
                   onClick={() => setOutlineOpen(false)}
                 >
-                  <span>{String(item.position).padStart(2, "0")}</span>
+                  <span>
+                    {progress.data?.lessons.find(
+                      (lesson) => lesson.lessonSlug === item.slug,
+                    )?.status === "COMPLETED" ? (
+                      <Check size={14} aria-label="Đã hoàn thành" />
+                    ) : (
+                      String(item.position).padStart(2, "0")
+                    )}
+                  </span>
                   <span>{item.title}</span>
                   {item.slug === lessonSlug && (
                     <span className="current-indicator" />
@@ -116,7 +132,7 @@ export function LessonReader({
             </span>
             <h1>{data.title}</h1>
           </div>
-          <Markdown>{data.bodyMarkdown}</Markdown>
+          <Markdown tryWebExamples>{data.bodyMarkdown}</Markdown>
         </article>
         <section className="lesson-exercises">
           <div className="section-heading">
@@ -158,6 +174,11 @@ export function LessonReader({
             </p>
           )}
         </section>
+        <LessonProgress
+          key={`${courseSlug}/${lessonSlug}/${auth.user?.id ?? "guest"}`}
+          courseSlug={courseSlug}
+          lessonSlug={lessonSlug}
+        />
         <nav className="lesson-navigation" aria-label="Chuyển bài học">
           {data.previousLessonSlug ? (
             <Link
@@ -191,22 +212,8 @@ export function LessonReader({
           )}
         </nav>
       </div>
-      <aside className="lesson-companion">
-        <span className="companion-icon">
-          <Code2 size={26} />
-        </span>
-        <h2>Học bằng cách làm</h2>
-        <p>
-          Đọc kỹ ví dụ, thử thay đổi một giá trị và tự dự đoán kết quả trước khi
-          mở bài tập.
-        </p>
-        <hr />
-        <p className="small-copy">
-          Không cần nhớ mọi cú pháp. Hãy hiểu cách chương trình hoạt động.
-        </p>
-        <Link href="#main-content" className="text-link">
-          Đọc lại từ đầu <ArrowRight size={15} />
-        </Link>
+      <aside className="lesson-tutor">
+        <TutorPanel courseSlug={courseSlug} lessonSlug={lessonSlug} />
       </aside>
     </main>
   );

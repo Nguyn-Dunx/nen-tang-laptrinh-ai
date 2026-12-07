@@ -9,9 +9,13 @@ public interface PublishedCatalog {
 
     Optional<LessonRef> findLessonRef(String courseSlug, String lessonSlug);
 
+    Optional<LessonSource> findLessonSource(String courseSlug, String lessonSlug);
+
     record Course(String slug, String title, String summary, List<LessonSummary> lessons) {}
 
     record LessonSummary(String slug, String title, int position) {}
 
     record LessonRef(long id, String title) {}
+
+    record LessonSource(long id, String title, String bodyMarkdown) {}
 }

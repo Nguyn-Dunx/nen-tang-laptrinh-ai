@@ -2,6 +2,12 @@ import type { CsrfToken } from "./types";
 
 const API_BASE = "/api/v1";
 const REQUEST_TIMEOUT_MS = 15_000;
+let writeSession = new AbortController();
+
+export function cancelSessionWrites() {
+  writeSession.abort();
+  writeSession = new AbortController();
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -55,9 +61,13 @@ async function request<T>(
   }
 
   const timeout = AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS);
-  const signal = options.signal
-    ? AbortSignal.any([options.signal, timeout])
-    : timeout;
+  const isAuth = path.startsWith("/auth/");
+  const sessionSignal =
+    method !== "GET" && !isAuth ? writeSession.signal : null;
+  const signals = [timeout];
+  if (options.signal) signals.push(options.signal);
+  if (sessionSignal) signals.push(sessionSignal);
+  const signal = AbortSignal.any(signals);
   const headers = new Headers({ Accept: "application/json" });
 
   try {
@@ -70,6 +80,8 @@ async function request<T>(
     }
     if (body !== undefined) headers.set("Content-Type", "application/json");
 
+    // The session can change while a write is waiting for its CSRF token.
+    signal.throwIfAborted();
     const response = await fetch(`${API_BASE}${path}`, {
       method,
       credentials: "include",
@@ -85,7 +97,17 @@ async function request<T>(
     const responseBody = await response.text();
     return responseBody ? (JSON.parse(responseBody) as T) : (undefined as T);
   } catch (error) {
-    if (error instanceof ApiError || options.signal?.aborted) throw error;
+    if (options.signal?.aborted || sessionSignal?.aborted) throw signal.reason;
+    if (
+      error instanceof ApiError &&
+      error.status === 401 &&
+      !isAuth &&
+      !signal.aborted &&
+      typeof window !== "undefined"
+    ) {
+      window.dispatchEvent(new Event("edusky-session-expired"));
+    }
+    if (error instanceof ApiError) throw error;
     if (timeout.aborted) throw new ApiError(0, "REQUEST_TIMEOUT");
     throw new ApiError(0, "NETWORK_ERROR");
   }
@@ -126,6 +148,29 @@ const errorMessages: Record<string, string> = {
   TUTOR_QUOTA_EXCEEDED: "Hạn mức trợ lý hôm nay đã hết. Vui lòng quay lại sau.",
   TUTOR_UNAVAILABLE: "Trợ lý hiện chưa khả dụng.",
   TUTOR_PROVIDER_UNAVAILABLE: "Trợ lý chưa trả lời được. Vui lòng thử lại.",
+  SOLUTION_LOCKED:
+    "Lời giải mở khi bạn đã Accepted hoặc có ít nhất 6 lượt chấm chưa đạt.",
+  SOLUTION_NOT_FOUND: "Bài tập chưa có lời giải khả dụng.",
+  DRAFT_REVISION_CONFLICT:
+    "Máy chủ đã có bản mới hơn. Hãy đối chiếu chỉnh sửa trước khi tải lại.",
+  REVIEW_STATE_CONFLICT:
+    "Trạng thái duyệt đã thay đổi. Hãy tải lại bản đang làm.",
+  CONTENT_TARGET_CHANGED:
+    "Bài đang công khai đã thay đổi. Yêu cầu tác giả đối chiếu và gửi duyệt lại.",
+  AUTHOR_NOT_FOUND: "Tài khoản này không có vai trò tác giả.",
+  EXERCISE_DRAFT_PUBLISHED:
+    "Bài tập đã phát hành. Hãy tạo bản nháp mới để bảo toàn các kết quả chấm.",
+  EXERCISE_LESSON_NOT_PUBLISHED:
+    "Xuất bản khóa và bài học trước khi phát hành bài tập.",
+  EXERCISE_TESTS_REQUIRED:
+    "Thêm ít nhất một test case trước khi xuất bản bài tập.",
+  ROADMAP_REVISION_CONFLICT:
+    "Lộ trình đã có phiên bản mới. Hãy tải lại trước khi tiếp tục.",
+  ROADMAP_NODE_RESOURCE_CHANGED:
+    "Nút đã xuất bản cần giữ tài nguyên cũ. Hãy tạo nút khác để đổi tài nguyên.",
+  ROADMAP_RESOURCE_UNAVAILABLE:
+    "Một tài nguyên chưa được công khai. Hãy kiểm tra các nút đã gắn tài nguyên.",
+  ROADMAP_SLUG_TAKEN: "Đường dẫn lộ trình đã được dùng.",
   COURSE_SLUG_TAKEN: "Đường dẫn khóa học đã được sử dụng.",
   LESSON_SLUG_TAKEN: "Đường dẫn bài học đã được sử dụng trong khóa này.",
   COURSE_IS_PUBLISHED: "Hãy thu hồi xuất bản khóa học trước khi chỉnh sửa.",

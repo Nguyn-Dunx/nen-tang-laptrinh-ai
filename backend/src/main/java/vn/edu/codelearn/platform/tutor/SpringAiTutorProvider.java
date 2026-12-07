@@ -72,6 +72,7 @@ final class SpringAiTutorProvider implements TutorProvider {
     private String asJson(TutorContextReader.Context context, String question) {
         var body = new LinkedHashMap<String, Object>();
         body.put("lesson", context.lessonTitle());
+        body.put("lessonExcerpt", context.lessonExcerpt());
         body.put("hintLevel", context.hintLevel());
         if (context.exercise() != null) {
             body.put("exercise", context.exercise());

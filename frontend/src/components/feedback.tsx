@@ -3,6 +3,7 @@
 import { AlertCircle, ArrowRight, BookOpen, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { ApiError, getErrorMessage } from "@/lib/api/client";
+import { ErrorReference } from "./error-reference";
 
 export function ErrorState({
   error,
@@ -24,9 +25,7 @@ export function ErrorState({
           "Kết nối bị gián đoạn. Bạn hãy thử tải lại sau một chút.",
         )}
       </p>
-      {error instanceof ApiError && error.traceId && (
-        <small>Mã tra cứu {error.traceId}</small>
-      )}
+      <ErrorReference error={error} />
       {retry && (
         <button className="button button-secondary" onClick={retry}>
           <RefreshCw size={16} /> Thử lại

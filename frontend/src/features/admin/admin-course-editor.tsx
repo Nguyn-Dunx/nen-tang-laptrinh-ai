@@ -1,5 +1,7 @@
 "use client";
 
+import { CourseAuthors } from "./course-authors";
+
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -55,6 +57,9 @@ function CourseEditor({ course }: { course: AdminCourse }) {
       queryClient.invalidateQueries({ queryKey: ["course"] }),
       queryClient.invalidateQueries({ queryKey: ["lesson"] }),
       queryClient.invalidateQueries({ queryKey: ["lesson-exercises"] }),
+      queryClient.invalidateQueries({ queryKey: ["roadmap"] }),
+      queryClient.invalidateQueries({ queryKey: ["learning"] }),
+      queryClient.invalidateQueries({ queryKey: ["exercise"] }),
     ]);
   }
   const update = useMutation({
@@ -99,12 +104,14 @@ function CourseEditor({ course }: { course: AdminCourse }) {
           <h1>{course.title}</h1>
           <p>/{course.slug}</p>
         </div>
-        <Link
-          className="button button-secondary"
-          href={`/courses/${encodeURIComponent(course.slug)}`}
-        >
-          Mở trang học viên <ArrowUpRight size={16} aria-hidden="true" />
-        </Link>
+        {course.publishedAt && (
+          <Link
+            className="button button-secondary"
+            href={`/courses/${encodeURIComponent(course.slug)}`}
+          >
+            Mở trang học viên <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        )}
       </header>
       <div className="admin-grid">
         <div className="admin-stack">
@@ -215,6 +222,7 @@ function CourseEditor({ course }: { course: AdminCourse }) {
             </button>
           </section>
           <NewLesson courseSlug={course.slug} onCreated={refresh} />
+          <CourseAuthors slug={course.slug} />
         </div>
       </div>
     </>

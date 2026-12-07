@@ -56,7 +56,7 @@ cd backend
 bash ./mvnw -Dspring-boot.run.profiles=worker spring-boot:run
 ```
 
-Submission API, quyền truy cập, mã lỗi và polling được mô tả trong [OpenAPI](api/openapi.yaml). SSE chưa được triển khai.
+Submission API hỗ trợ SSE tại `GET /api/v1/submissions/{submissionId}/events`. FE dùng polling dự phòng khi stream đóng hoặc không kết nối được. [OpenAPI](api/openapi.yaml)
 
 ### Thử nộp bài từ một bài học
 

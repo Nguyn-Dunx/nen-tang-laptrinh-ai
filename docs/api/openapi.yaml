@@ -1050,6 +1050,49 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+  /api/v1/submissions/{submissionId}/events:
+    get:
+      tags: [Sandbox]
+      operationId: watchSubmissionStatus
+      summary: Theo dõi trạng thái bài nộp của phiên hiện tại qua SSE
+      description: |
+        Event status chứa submission_id và status (QUEUED, RUNNING, DONE, FAILED).
+        Stream phát trạng thái đầu tiên, cập nhật khi đổi và đóng sau trạng thái cuối hoặc tối đa 60 giây.
+        Client tải GET /submissions/{submissionId} khi kết thúc hoặc dùng polling khi kết nối không khả dụng.
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: submissionId
+          in: path
+          required: true
+          schema: {type: integer, format: int64, minimum: 1}
+      responses:
+        '200':
+          description: Luồng trạng thái của bài nộp thuộc tài khoản.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            text/event-stream:
+              schema:
+                type: string
+              example: |
+                event:status
+                data:{"submission_id":42,"status":"DONE"}
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '429':
+          description: Vượt số luồng theo dõi đang mở. Mã lỗi SUBMISSION_STREAM_LIMIT.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
   /api/v1/submissions/{submissionId}/detail:
     get:
       tags: [Sandbox]
@@ -2076,6 +2119,183 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
+  /api/v1/admin/courses/{courseSlug}/lessons/{lessonSlug}/exercise-drafts:
+    parameters:
+      - $ref: '#/components/parameters/CourseSlug'
+      - $ref: '#/components/parameters/LessonSlug'
+    get:
+      tags: [Sandbox]
+      operationId: listExerciseDrafts
+      summary: Liệt kê bản nháp bài tập trong bài học
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 50, default: 20}
+      responses:
+        '200':
+          description: Bản nháp hoặc trạng thái xuất bản của bài tập.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseDraftPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+    post:
+      tags: [Sandbox]
+      operationId: createExerciseDraft
+      summary: Tạo bản nháp bài tập Python
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExerciseDraftContent'
+      responses:
+        '201':
+          description: Bản nháp hoặc trạng thái xuất bản của bài tập.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            Location:
+              $ref: '#/components/headers/CreatedLocation'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseDraft'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+  /api/v1/admin/courses/{courseSlug}/lessons/{lessonSlug}/exercise-drafts/{draftId}:
+    parameters:
+      - $ref: '#/components/parameters/CourseSlug'
+      - $ref: '#/components/parameters/LessonSlug'
+      - name: draftId
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    get:
+      tags: [Sandbox]
+      operationId: getExerciseDraft
+      summary: Đọc nội dung và test case trong bản nháp Admin
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Bản nháp hoặc trạng thái xuất bản của bài tập.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseDraft'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+    put:
+      tags: [Sandbox]
+      operationId: reviseExerciseDraft
+      summary: Lưu một phiên bản bản nháp mới
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExerciseDraftUpdate'
+      responses:
+        '200':
+          description: Bản nháp hoặc trạng thái xuất bản của bài tập.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseDraft'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/StateConflict'
+  /api/v1/admin/courses/{courseSlug}/lessons/{lessonSlug}/exercise-drafts/{draftId}/publication:
+    parameters:
+      - $ref: '#/components/parameters/CourseSlug'
+      - $ref: '#/components/parameters/LessonSlug'
+      - name: draftId
+        in: path
+        required: true
+        schema: {type: integer, format: int64, minimum: 1}
+    post:
+      tags: [Sandbox]
+      operationId: publishExerciseDraft
+      summary: Xuất bản bất biến đề bài và bộ test
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExpectedRevision'
+      responses:
+        '200':
+          description: Bản nháp hoặc trạng thái xuất bản của bài tập.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExerciseDraft'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/StateConflict'
 components:
   securitySchemes:
     SessionCookie:
@@ -3578,6 +3798,66 @@ components:
               status:
                 type: string
                 enum: [NOT_STARTED, IN_PROGRESS, COMPLETED, UNAVAILABLE]
+    ExerciseDraftTestCase:
+      type: object
+      required: [stdin, expectedOutput, public, weight]
+      properties:
+        stdin: {type: string, maxLength: 4096}
+        expectedOutput: {type: string, maxLength: 4096}
+        public: {type: boolean}
+        weight: {type: integer, minimum: 1, maximum: 100}
+    ExerciseDraftContent:
+      type: object
+      required: [title, difficulty, statementMarkdown, starterCode, maxScore, testCases]
+      properties:
+        title: {type: string, minLength: 1, maxLength: 200}
+        difficulty: {type: string, enum: [EASY, MEDIUM, HARD]}
+        statementMarkdown: {type: string, minLength: 1, maxLength: 10000}
+        starterCode: {type: string, maxLength: 16000}
+        referenceSolution: {type: string, maxLength: 16000, nullable: true}
+        maxScore: {type: integer, minimum: 1, maximum: 1000}
+        testCases:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ExerciseDraftTestCase'
+    ExerciseDraftUpdate:
+      type: object
+      required: [revision, content]
+      properties:
+        revision: {type: integer, format: int64, minimum: 1}
+        content:
+          $ref: '#/components/schemas/ExerciseDraftContent'
+    ExerciseDraftItem:
+      type: object
+      required: [id, revision, title, exerciseId, publishedAt]
+      properties:
+        id: {type: integer, format: int64, minimum: 1}
+        revision: {type: integer, format: int64, minimum: 1}
+        title: {type: string}
+        exerciseId: {type: integer, format: int64, nullable: true}
+        publishedAt: {type: string, format: date-time, nullable: true}
+    ExerciseDraft:
+      type: object
+      required: [id, revision, exerciseId, publishedAt, content]
+      properties:
+        id: {type: integer, format: int64, minimum: 1}
+        revision: {type: integer, format: int64, minimum: 1}
+        exerciseId: {type: integer, format: int64, nullable: true}
+        publishedAt: {type: string, format: date-time, nullable: true}
+        content:
+          $ref: '#/components/schemas/ExerciseDraftContent'
+    ExerciseDraftPage:
+      type: object
+      required: [items, page, size, totalElements]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExerciseDraftItem'
+        page: {type: integer, minimum: 0}
+        size: {type: integer, minimum: 1}
+        totalElements: {type: integer, format: int64, minimum: 0}
     ExerciseSolution:
       type: object
       required: [exerciseId, language, sourceCode]

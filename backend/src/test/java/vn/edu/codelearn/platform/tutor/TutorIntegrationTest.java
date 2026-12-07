@@ -82,6 +82,7 @@ class TutorIntegrationTest {
         var question = ArgumentCaptor.forClass(String.class);
         verify(provider).generate(context.capture(), question.capture());
         assertThat(context.getValue().latestVerdict()).isEqualTo("WRONG_ANSWER");
+        assertThat(context.getValue().lessonExcerpt()).isNotBlank().doesNotContain("```");
         assertThat(context.getValue().exercise().title()).isEqualTo("Qua ngưỡng điểm");
         assertThat(question.getValue()).contains("[email]").doesNotContain("private@example.test");
         assertThat(context.getValue().toString()).doesNotContain("PRIVATE-LEARNER-SOURCE");

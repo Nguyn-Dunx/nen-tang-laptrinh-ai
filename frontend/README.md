@@ -1,6 +1,6 @@
 # EduSky frontend
 
-Frontend cho các API Khóa học, Tài khoản và Sandbox hiện có. Giao diện dựa trên EduSky v2 trong Figma, dùng font Be Vietnam Pro, JetBrains Mono, nền sáng, màu navy, cam và teal. Các trang học và thực hành có bố cục responsive.
+Frontend EduSky dùng Next.js, React và TypeScript. Giao diện kế thừa hệ màu và kiểu chữ EduSky v2 trên các màn học, thực hành, lộ trình và tài khoản.
 
 ## Chạy local
 
@@ -10,7 +10,7 @@ Từ thư mục `frontend` chạy các lệnh sau.
 
 ```powershell
 npm ci
-Copy-Item .env.example .env.local
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run dev
 ```
 
@@ -22,25 +22,36 @@ Trình duyệt gọi `/api/v1` cùng origin với FE. Next.js chuyển yêu cầ
 
 | Route | Chức năng |
 | --- | --- |
-| `/`, `/courses` | Khóa đã xuất bản, phân trang và lọc trong trang hiện tại |
-| `/courses/[courseSlug]` | Chi tiết khóa, mục lục và mở bài đầu tiên |
-| `/courses/[courseSlug]/lessons/[lessonSlug]` | Markdown, điều hướng bài trước/sau và tìm bài tập liên quan |
+| `/`, `/courses` | Khóa đã xuất bản, phân trang, lọc trong trang và mở bài học tiếp theo |
+| `/courses/[courseSlug]` | Chi tiết khóa, mục lục và tiến độ |
+| `/courses/[courseSlug]/lessons/[lessonSlug]` | Đọc Markdown, lưu tiến độ, đánh dấu hoàn thành và hỏi Tutor theo bài |
+| `/dashboard` | Tiếp tục học theo gợi ý của backend, xem tiến độ từng khóa và trạng thái xác minh |
+| `/roadmaps` | Roadmap công khai năm cấp, quan hệ tiên quyết, kiểm tra đầu vào và tiến độ theo node. Có sơ đồ mẫu khi danh sách chưa có bản phát hành |
+| `/roadmaps/[courseSlug]` | Mục lục bài học và tiến độ theo khóa lấy từ Backend |
 | `/practice` | Chọn khóa và mở các bài tập đã xuất bản |
-| `/exercises/[exerciseId]` | Soạn Python, nộp bài, theo dõi chấm, test công khai/ẩn, lịch sử và dùng lại mã |
+| `/playground` | Chạy thử HTML, CSS và JavaScript trong iframe riêng, có thể mở trực tiếp từ ví dụ Web trong bài học |
+| `/exercises/[exerciseId]` | Soạn và nộp Python, xem kết quả qua SSE và polling dự phòng, dùng lại mã và mở lời giải khi đủ điều kiện |
 | `/login`, `/register` | Phiên cookie, CSRF và quay về tác vụ đang làm |
+| `/account`, `/verify-email`, `/reset-password` | Hồ sơ và trạng thái email, gửi và xác nhận liên kết, đặt lại mật khẩu và đăng nhập lại |
+| `/author` | Lưu bản nháp bài học trong khóa được phân công, gửi duyệt và xem lịch sử. Có mẫu, xem trước và trao đổi bằng tệp |
 | `/admin/courses` | Danh mục quản trị và tạo khóa nháp |
-| `/admin/courses/[courseSlug]` | Biên tập, xuất bản/thu hồi, thêm và đổi thứ tự bài |
-| `/admin/courses/[courseSlug]/lessons/[lessonSlug]` | Biên tập Markdown và xuất bản/thu hồi bài |
+| `/admin/roadmaps` | Dựng lộ trình, kéo-thả, nối cạnh, quản lý đề đầu vào, lưu và xuất bản bản trên máy chủ |
+| `/admin/reviews` | Mở hàng đợi, đối chiếu snapshot, yêu cầu sửa, duyệt, xuất bản và khôi phục |
+| `/admin/courses/[courseSlug]` | Biên tập khóa, thêm và đổi thứ tự bài, phân công tác giả |
+| `/admin/courses/[courseSlug]/lessons/[lessonSlug]` | Biên tập Markdown, quản lý bản nháp bài tập Python và phát hành bộ test |
 
-Đăng ký tạo học viên. Để sử dụng quản trị, đăng nhập bằng tài khoản có role `ADMIN` do môi trường backend cấp. Phân quyền và quyền sở hữu được kiểm tra lại trên backend với mỗi yêu cầu.
+Đăng ký tạo học viên. Trang đến mặc định theo `/auth/me` là Góc học tập cho `LEARNER`, Bàn biên soạn cho `AUTHOR` và Quản trị khóa học cho `ADMIN`. Các liên kết quay lại màn hợp lệ vẫn hoạt động. Backend cấp vai trò tác giả và quản trị, đồng thời kiểm tra quyền và chủ sở hữu theo yêu cầu.
+
+Quy trình bài học dùng bản nháp và quyết định duyệt lưu trên máy chủ. Các công cụ nhập/xuất Markdown và trao đổi JSON vẫn có trong Bàn biên soạn. FE dọn bản thảo lưu trong tab khi đổi phiên. [Bàn giao tích hợp](../docs/CORE_BACKEND_DELIVERY.md)
 
 Sandbox dùng luồng nộp bài bất đồng bộ của backend. FE theo dõi `QUEUED` và `RUNNING`, hiển thị `DONE` cùng verdict, hoặc lỗi hạ tầng `FAILED`. Sau 90 giây, người học có thể chủ động tiếp tục kiểm tra. Bản nháp mã được giữ trong `sessionStorage`, theo từng bài và tài khoản. Khi trình duyệt chặn storage, bản nháp được giữ trong bộ nhớ của tab.
 
 ## Nền tảng kỹ thuật
 
 - Next.js App Router và React, TypeScript strict. Route và layout tách khỏi module nghiệp vụ.
-- TanStack Query quản lý tải dữ liệu, cache, mutation và polling. Query riêng tư có ID tài khoản trong khóa cache. Đổi phiên sẽ hủy request và reset dữ liệu đã tải.
-- `lib/api/client.ts` tập trung cookie, timeout, CSRF mới cho mỗi lần ghi và ánh xạ Problem Detail. Các mutation gửi một lần để tránh nộp trùng khi kết nối lỗi.
+- TanStack Query quản lý tải dữ liệu, cache, mutation và polling. Khóa cache tiến độ và bài nộp chứa ID tài khoản. Khi đổi phiên, FE hủy yêu cầu đang chờ, xóa cache và mã nháp riêng tư.
+- `lib/api/client.ts` xử lý cookie, timeout, CSRF mới cho mỗi lần ghi và Problem Detail. Với lỗi từ API, người dùng có thể sao chép mã hỗ trợ. Token trong liên kết email được xóa khỏi URL khi mở và giữ trong bộ nhớ của trang.
+- Tiến độ lấy trạng thái và tỷ lệ từ backend. Tutor dùng timeout 25 giây, giới hạn 1.000 ký tự Unicode, trả gợi ý theo bậc và giữ câu hỏi khi lỗi. Các lượt hỏi hiển thị trong trang hiện tại.
 - CodeMirror tải phía client, hỗ trợ Python và thao tác bàn phím. Font và editor được đóng gói cùng ứng dụng.
 - React Markdown và remark-gfm render bài học. HTML nhúng bị bỏ qua, URL dùng bộ lọc của React Markdown.
 - CSS semantic token ở `app/globals.css`, CSS sandbox trong module. Kích thước và tương phản thích ứng cho desktop, tablet và điện thoại, có chế độ giảm chuyển động.
@@ -50,8 +61,14 @@ src/
   app/                  Route, layout và metadata
   components/           Header, footer, Markdown, feedback, provider
   features/
-    auth/               Tài khoản và vòng đời phiên
+    auth/               Tài khoản, xác minh, đặt lại mật khẩu và vòng đời phiên
+    author/             Bàn biên soạn và bản thảo theo tab
+    content/            Nhập, xuất và kiểm tra Markdown của bài học
     courses/            Danh mục, đọc bài và khám phá bài tập
+    learning/           Tiến độ, góc học tập và mục lục theo khóa
+    roadmaps/           Sơ đồ năng lực và trình dựng Roadmap
+    tutor/              Gợi ý theo ngữ cảnh bài học và bài tập
+    playground/         Chạy thử các đoạn mã Web trong iframe
     sandbox/            Editor, bài nộp, polling và lịch sử
     admin/              Quản trị khóa học và bài học
   lib/
@@ -68,10 +85,19 @@ npm run api:generate
 npm run check
 ```
 
-`check` chạy ESLint, TypeScript, các ca kiểm tra client HTTP và production build. Các ca HTTP kiểm tra CSRF sau xoay phiên, phản hồi rỗng, lỗi proxy, hủy request và chống gửi lại mutation. CI chạy độc lập với backend, đồng thời kiểm tra schema đã sinh còn khớp OpenAPI.
+`check` chạy ESLint, TypeScript, test client HTTP, test tài khoản và production build. Bộ test kiểm tra CSRF, phản hồi rỗng, lỗi proxy, hủy yêu cầu khi đổi phiên, xử lý liên kết email và xóa mã nháp. CI đối chiếu kiểu TypeScript sinh từ OpenAPI.
 
 Để kiểm tra thủ công, đi qua khóa Python → bài Nhập dữ liệu → bài tập → đăng ký/đăng nhập → nộp Python → kết quả → lịch sử → dùng lại mã. Với tài khoản quản trị, tạo khóa nháp, thêm bài, xuất bản bài rồi khóa, kiểm tra ở giao diện học viên và thử đổi thứ tự bài. Dùng bộ dữ liệu riêng cho thử nghiệm.
 
-## Tích hợp tiếp và nghiệm thu
+## Kiểm thử tích hợp và nghiệm thu
 
-Backend đã có hợp đồng cho tiến độ, Tiếp tục học, roadmap chỉ đọc, xác minh email, đặt lại mật khẩu và Tutor. Dùng kiểu đã sinh và client hiện có để nối màn hình. Chạy `npx playwright install chromium` một lần rồi `npm run e2e` để kiểm tra browser, chấm qua stub và khôi phục hàng đợi trên Compose tách biệt. [Bàn giao frontend](../docs/FRONTEND_HANDOFF.md)
+Mở Docker Desktop rồi chạy hai lệnh sau trong `frontend/`.
+
+```powershell
+npx playwright install chromium
+npm run e2e
+```
+
+Bộ E2E chạy production build trên Chromium với API Spring Boot, PostgreSQL, Redis và worker trong Compose riêng. Các ca kiểm thử đi qua email Mailpit, phiên và dữ liệu theo tài khoản, lộ trình, Tutor, Sandbox và quản trị. Xem cổng, trace và cách chạy lại tại [hướng dẫn E2E](../infra/e2e/README.md).
+
+Mailpit nhận thư và các fixture cung cấp kết quả Tutor và Judge0 cho bộ test local. Nghiệm thu SMTP, Judge0 và nhà cung cấp Tutor đã chọn trên staging trước khi mở pilot. [Runbook Azure](../docs/AZURE_DEPLOYMENT.md) · [Bàn giao backend](../docs/FRONTEND_HANDOFF.md)

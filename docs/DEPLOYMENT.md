@@ -33,7 +33,7 @@ flowchart LR
 1. Sao chép `infra/staging.env.example` thành `infra/staging.env`. Cấp riêng database, mật khẩu Redis, bearer token metrics và `BACKEND_IMAGE` tại digest đã duyệt. Chỉ bật thêm profile `pilot` nếu môi trường cần khóa mẫu mới. Dùng `API_PROFILES=staging` cho dữ liệu do nhóm tự quản lý.
 2. Proxy HTTPS đưa `/api/v1` tới `127.0.0.1:18080`, hoặc đặt `BACKEND_URL` của Next tới API nội bộ. Chuyển origin HTTPS chính xác vào `FRONTEND_ORIGINS`. Giữ endpoint metrics và giao diện vận hành trong mạng riêng. Đặt hạn mức đăng nhập ở proxy.
 3. Chạy API và chờ readiness `UP` trước khi chạy worker. Đặt `JUDGE0_BASE_URL` tới host runner cô lập, chọn `JUDGE0_PYTHON_LANGUAGE_ID` theo host đó và cấp token nếu runner yêu cầu. Sau khi nghiệm thu, đặt `SANDBOX_SUBMISSIONS_ENABLED=true` rồi tạo lại container API.
-4. Với xác minh và reset, đặt `AUTH_MAIL_ENABLED=true`, `AUTH_MAIL_FROM`, `AUTH_LINK_ORIGIN` và `SPRING_MAIL_*`. Dùng SMTP có STARTTLS ở staging. Với Tutor, cấp `OPENAI_API_KEY`, `OPENAI_MODEL` và bật `TUTOR_ENABLED=true` sau khi chốt quota và chính sách dữ liệu. Chỉ cấp secret cho API.
+4. Với xác minh và reset, đặt `AUTH_MAIL_ENABLED=true`, `AUTH_MAIL_FROM`, `AUTH_LINK_ORIGIN` và `SPRING_MAIL_*`. Dùng SMTP có STARTTLS ở staging. Với Tutor, cấu hình `TUTOR_PROVIDER`, `TUTOR_API_KEY` và `TUTOR_MODEL`, rồi bật `TUTOR_ENABLED=true` sau khi chốt quota và chính sách dữ liệu. Chỉ cấp secret cho API. [Cấu hình Azure và kết nối provider](AZURE_DEPLOYMENT.md)
 
 ```powershell
 docker compose --env-file infra/staging.env -f infra/docker-compose.staging.yml up -d --wait backend

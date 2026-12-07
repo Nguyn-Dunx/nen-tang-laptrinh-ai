@@ -5,6 +5,18 @@ import { useMemo, useSyncExternalStore } from "react";
 const DRAFT_EVENT = "edusky-draft-change";
 const memoryDrafts = new Map<string, string>();
 
+// Keep fallback drafts private even when the editor is unmounted at logout.
+if (typeof window !== "undefined") {
+  window.addEventListener("edusky-session-reset", (event) => {
+    const preserveGuest = (event as CustomEvent<{ preserveGuest: boolean }>)
+      .detail?.preserveGuest;
+    for (const key of memoryDrafts.keys()) {
+      if (!preserveGuest || !key.endsWith(":guest")) memoryDrafts.delete(key);
+    }
+    window.dispatchEvent(new Event(DRAFT_EVENT));
+  });
+}
+
 export function useDraftCode(
   exerciseId: number,
   userId: number | undefined,
@@ -27,10 +39,13 @@ export function useDraftCode(
             sessionStorage.getItem(key) ??
             memoryDrafts.get(key) ??
             sessionStorage.getItem(guestKey) ??
+            memoryDrafts.get(guestKey) ??
             starterCode
           );
         } catch {
-          return memoryDrafts.get(key) ?? starterCode;
+          return (
+            memoryDrafts.get(key) ?? memoryDrafts.get(guestKey) ?? starterCode
+          );
         }
       },
       getServerSnapshot: () => starterCode,

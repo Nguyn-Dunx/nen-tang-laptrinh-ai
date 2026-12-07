@@ -1,0 +1,133 @@
+.lab {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.sources,
+.results {
+  min-width: 0;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.sources {
+  background: var(--navy-deep);
+  color: white;
+  border-color: #27445d;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px;
+  border-bottom: 1px solid #27445d;
+}
+.languages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.languages button {
+  color: #cee1ed;
+  padding: 7px 9px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  background: transparent;
+}
+.languages button:hover,
+.languages button[aria-pressed="true"] {
+  background: #21445f;
+  color: white;
+}
+.sources :focus-visible {
+  outline-color: #80d7d0;
+}
+.source {
+  width: 100%;
+  border: 0;
+  margin: 0;
+  display: block;
+  min-height: 240px;
+  padding: 17px;
+  background: var(--navy-deep);
+  color: #e7f1f9;
+  caret-color: #80d7d0;
+  font: 0.875rem/1.75 var(--font-mono);
+  resize: vertical;
+  tab-size: 2;
+}
+.source:focus-visible {
+  outline-offset: -3px;
+}
+.footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  justify-content: space-between;
+  padding: 10px 14px;
+  color: #cee1ed;
+  border-top: 1px solid #27445d;
+  font-size: 0.8125rem;
+}
+.footer [role="alert"] {
+  color: #ffc3c6;
+}
+.results {
+  display: flex;
+  flex-direction: column;
+}
+.results h2 {
+  font-size: 1rem;
+  margin: 0;
+  padding: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.results iframe {
+  flex: 1;
+  display: block;
+  width: 100%;
+  min-height: 245px;
+  border: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+}
+.empty {
+  flex: 1;
+  padding: 24px;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+  color: var(--muted);
+  min-height: 180px;
+}
+.empty > svg {
+  color: var(--teal);
+}
+.empty p {
+  margin: 0;
+}
+.example {
+  margin: 0 0 24px;
+}
+.example > summary {
+  margin-bottom: 12px;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--teal);
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+@media (max-width: 760px) {
+  .lab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .source {
+    font-size: 1rem;
+  }
+}

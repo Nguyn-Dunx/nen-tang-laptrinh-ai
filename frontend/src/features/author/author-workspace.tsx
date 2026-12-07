@@ -1,0 +1,600 @@
+"use client";
+
+import { ServerLessonDesk } from "./server-lesson-desk";
+
+import {
+  BookOpen,
+  Download,
+  Eye,
+  FileText,
+  LockKeyhole,
+  NotebookPen,
+  Plus,
+  Save,
+  Trash2,
+} from "lucide-react";
+import Link from "next/link";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+} from "react";
+import { ErrorState, LoadingState } from "@/components/feedback";
+import { Markdown } from "@/components/markdown";
+import { roleWorkspaces } from "@/features/auth/role-workspace";
+import { authorDraftKey } from "@/features/auth/session-drafts";
+import { useAuth } from "@/features/auth/use-auth";
+import {
+  LESSON_MARKDOWN_LIMIT,
+  LESSON_TITLE_LIMIT,
+  lessonMarkdownDownload,
+  lessonTextError,
+} from "@/features/content/lesson-markdown";
+import { MarkdownFilePicker } from "@/features/content/markdown-file-picker";
+import {
+  contentKinds,
+  isContentKind,
+  parseReviewFeedback,
+  type ReviewContent,
+} from "@/features/content/content-review";
+import { downloadText } from "@/lib/download-text";
+import styles from "./author-workspace.module.css";
+
+type EditableDraft = ReviewContent & { id: string | null };
+type SavedDraft = ReviewContent & { id: string; savedAt: number };
+const BLANK: EditableDraft = {
+  id: null,
+  title: "",
+  bodyMarkdown: "",
+  kind: "LESSON",
+  reference: "",
+};
+const DRAFT_LIMIT = 12;
+const draftTime = new Intl.DateTimeFormat("vi-VN", {
+  day: "2-digit",
+  month: "2-digit",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function readDrafts(key: string): SavedDraft[] {
+  try {
+    const data: unknown = JSON.parse(sessionStorage.getItem(key) ?? "[]");
+    if (!Array.isArray(data)) return [];
+    return data
+      .filter((entry): entry is SavedDraft =>
+        Boolean(
+          entry &&
+          typeof entry.id === "string" &&
+          typeof entry.title === "string" &&
+          typeof entry.bodyMarkdown === "string" &&
+          typeof entry.savedAt === "number" &&
+          Number.isFinite(new Date(entry.savedAt).getTime()),
+        ),
+      )
+      .slice(0, DRAFT_LIMIT)
+      .map((entry) => ({
+        ...entry,
+        kind: isContentKind(entry.kind) ? entry.kind : "LESSON",
+        reference:
+          typeof entry.reference === "string"
+            ? entry.reference.slice(0, 200)
+            : "",
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export function AuthorWorkspace() {
+  const auth = useAuth();
+
+  return (
+    <main id="main-content" className={`page-container ${styles.page}`}>
+      {auth.isPending ? (
+        <LoadingState label="Đang mở bàn biên soạn…" />
+      ) : auth.error ? (
+        <ErrorState error={auth.error} retry={() => void auth.refetch()} />
+      ) : !auth.user || auth.user.role === "LEARNER" ? (
+        <section className={`panel ${styles.access}`}>
+          <LockKeyhole size={26} aria-hidden="true" />
+          <h1>Bàn biên soạn dành cho tác giả</h1>
+          <p>
+            {auth.user
+              ? "Tài khoản hiện tại dùng không gian làm việc theo vai trò của bạn."
+              : "Đăng nhập bằng tài khoản tác giả để mở bản thảo."}
+          </p>
+          <Link
+            className="button button-primary"
+            href={
+              auth.user
+                ? roleWorkspaces[auth.user.role].home
+                : "/login?returnTo=%2Fauthor"
+            }
+          >
+            {auth.user ? roleWorkspaces[auth.user.role].title : "Đăng nhập"}
+          </Link>
+        </section>
+      ) : (
+        <DraftDesk
+          key={auth.user.id}
+          userId={auth.user.id}
+          storageKey={authorDraftKey(auth.user.id)}
+        />
+      )}
+    </main>
+  );
+}
+
+function DraftDesk({
+  storageKey,
+  userId,
+}: {
+  storageKey: string;
+  userId: number;
+}) {
+  const [drafts, setDrafts] = useState(() => readDrafts(storageKey));
+  const [draft, setDraft] = useState<EditableDraft>(drafts[0] ?? BLANK);
+  const [preview, setPreview] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
+  const [feedback, setFeedback] =
+    useState<ReturnType<typeof parseReviewFeedback>>();
+  const [feedbackError, setFeedbackError] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const titleInput = useRef<HTMLInputElement>(null);
+  const saved = drafts.find(({ id }) => id === draft.id);
+  const dirty =
+    draft.kind !== (saved?.kind ?? BLANK.kind) ||
+    draft.reference !== (saved?.reference ?? "") ||
+    draft.title !== (saved?.title ?? "") ||
+    draft.bodyMarkdown !== (saved?.bodyMarkdown ?? "");
+
+  useEffect(() => {
+    if (!dirty) return;
+    function warn(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
+  function open(next: EditableDraft) {
+    if (dirty) {
+      setError(
+        "Hãy lưu hoặc bỏ thay đổi đang soạn trước khi mở bản thảo khác.",
+      );
+      return;
+    }
+    setDraft(next);
+    setPreview(false);
+    setError(null);
+    setNotice("");
+    setDeleteOpen(false);
+    titleInput.current?.focus({ preventScroll: true });
+  }
+
+  function persist(next: SavedDraft[]) {
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(next));
+      setDrafts(next);
+      return true;
+    } catch {
+      setError(
+        "Trình duyệt chưa lưu được bản thảo. Hãy tải tệp Markdown để giữ nội dung.",
+      );
+      return false;
+    }
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const invalid = lessonTextError(draft);
+    setError(invalid);
+    if (invalid) return;
+    if (!saved && drafts.length >= DRAFT_LIMIT) {
+      setError(
+        "Tab này đã có 12 bản thảo. Tải về và xóa một bản cũ để lưu thêm.",
+      );
+      return;
+    }
+    const next = {
+      ...draft,
+      id: draft.id ?? crypto.randomUUID(),
+      title: draft.title.trim(),
+      bodyMarkdown: draft.bodyMarkdown,
+      savedAt: Date.now(),
+    };
+    if (!persist([next, ...drafts.filter(({ id }) => id !== next.id)])) return;
+    setDraft(next);
+    setDeleteOpen(false);
+    setNotice("Đã lưu bản thảo trong tab này.");
+  }
+
+  function removeDraft() {
+    if (!saved || !persist(drafts.filter(({ id }) => id !== saved.id))) return;
+    setDraft(BLANK);
+    setPreview(false);
+    setError(null);
+    setDeleteOpen(false);
+    setNotice("Đã xóa bản thảo khỏi tab này.");
+    titleInput.current?.focus({ preventScroll: true });
+  }
+
+  function download(format: "markdown" | "review") {
+    const invalid = lessonTextError(draft);
+    setError(invalid);
+    if (invalid) return;
+    const { kind, title, bodyMarkdown, reference } = draft;
+    const file = lessonMarkdownDownload(draft);
+    if (format === "review") {
+      const content = {
+        kind,
+        title: title.trim(),
+        bodyMarkdown,
+        reference: reference.trim(),
+      };
+      downloadText(
+        file.name.replace(/\.md$/, ".review.json"),
+        JSON.stringify(
+          { format: "edusky-content-review-v1", content },
+          null,
+          2,
+        ),
+        "application/json",
+      );
+      setNotice(
+        "Đã tải gói gửi duyệt. Chuyển tệp này cho quản trị viên để nhận phản hồi.",
+      );
+    } else {
+      downloadText(file.name, file.text, "text/markdown;charset=utf-8");
+      setNotice("Đã chuẩn bị tệp Markdown để tải về.");
+    }
+  }
+
+  async function openFeedback(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    try {
+      if (file.size > 512_000) throw new Error("Tệp phản hồi vượt quá 512 KB.");
+      setFeedback(parseReviewFeedback(await file.text()));
+      setFeedbackError("");
+    } catch (reason) {
+      setFeedbackError(
+        reason instanceof Error ? reason.message : "Chưa mở được phản hồi.",
+      );
+    }
+  }
+
+  return (
+    <>
+      <header className={styles.heading}>
+        <div>
+          <h1>Bàn biên soạn</h1>
+          <p>
+            Soạn khóa học, bài học, blog và bài tập. Tải gói gửi duyệt để chuyển
+            cho quản trị viên.
+          </p>
+        </div>
+        <button
+          className={`button button-primary ${styles.newButton}`}
+          type="button"
+          onClick={() => open(BLANK)}
+        >
+          <Plus size={18} aria-hidden="true" /> Soạn bài mới
+        </button>
+      </header>
+
+      <ServerLessonDesk userId={userId} />
+
+      <section className={styles.feedback} aria-label="Phản hồi duyệt">
+        <label className="button button-secondary">
+          <FileText size={16} aria-hidden="true" /> Mở phản hồi duyệt
+          <input
+            type="file"
+            accept=".json,application/json"
+            className="sr-only"
+            aria-label="Tệp phản hồi duyệt"
+            onChange={openFeedback}
+          />
+        </label>
+        {feedbackError && (
+          <p role="alert" className="error-message">
+            {feedbackError}
+          </p>
+        )}
+        {feedback && (
+          <div className="panel">
+            <h2>
+              {feedback.decision === "APPROVE"
+                ? "Đồng ý nội dung"
+                : "Yêu cầu chỉnh sửa"}
+            </h2>
+            <p>
+              <strong>{feedback.content.title}</strong>
+            </p>
+            {feedback.comment && <p>{feedback.comment}</p>}
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={() => open({ id: null, ...feedback.content })}
+            >
+              Mở bản đã được rà soát
+            </button>
+          </div>
+        )}
+      </section>
+
+      <div className={styles.workspace}>
+        <aside className={styles.library} aria-labelledby="draft-library-title">
+          <div className={styles.libraryHeading}>
+            <NotebookPen size={19} aria-hidden="true" />
+            <h2 id="draft-library-title">Bản thảo đã lưu</h2>
+            <span>{drafts.length}</span>
+          </div>
+          {drafts.length === 0 ? (
+            <p className={styles.emptyLibrary}>
+              Bài đã lưu sẽ xuất hiện ở đây để bạn có thể mở lại và tiếp tục
+              soạn.
+            </p>
+          ) : (
+            <ul className={styles.draftList}>
+              {drafts.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    aria-pressed={draft.id === item.id}
+                    onClick={() => open(item)}
+                  >
+                    <FileText size={17} aria-hidden="true" />
+                    <span>
+                      <strong>{item.title}</strong>
+                      <small>
+                        {contentKinds[item.kind].label} ·{" "}
+                        <time dateTime={new Date(item.savedAt).toISOString()}>
+                          {draftTime.format(item.savedAt)}
+                        </time>
+                      </small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className={styles.storageNote}>
+            Bản thảo lưu trong tab và được xóa khi đăng xuất. Tải Markdown để
+            giữ bản sao.
+          </p>
+          <Link className={styles.publicLink} href="/courses">
+            <BookOpen size={16} aria-hidden="true" /> Xem nội dung đã xuất bản
+          </Link>
+        </aside>
+
+        <form
+          className={styles.editor}
+          aria-labelledby="draft-editor-title"
+          onSubmit={save}
+        >
+          <div className={styles.editorHeading}>
+            <div>
+              <h2 id="draft-editor-title">
+                {saved ? "Chỉnh sửa bản thảo" : "Bản thảo mới"}
+              </h2>
+              <p>
+                {dirty
+                  ? "Có thay đổi chưa lưu"
+                  : saved
+                    ? "Đã lưu trong tab này"
+                    : "Bản thảo mới"}
+              </p>
+            </div>
+            <MarkdownFilePicker
+              onImport={(lesson) =>
+                open({ ...BLANK, kind: draft.kind, ...lesson })
+              }
+            />
+          </div>
+
+          <div className={styles.metadata}>
+            <label className="form-field">
+              <span>Loại nội dung</span>
+              <select
+                className="input"
+                value={draft.kind}
+                onChange={(event) => {
+                  const kind = event.target.value;
+                  if (isContentKind(kind)) setDraft({ ...draft, kind });
+                }}
+              >
+                {Object.entries(contentKinds).map(([kind, { label }]) => (
+                  <option key={kind} value={kind}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="form-field">
+              <span>Khóa học hoặc bài liên quan (tùy chọn)</span>
+              <input
+                className="input"
+                maxLength={200}
+                value={draft.reference}
+                onChange={(event) =>
+                  setDraft({ ...draft, reference: event.target.value })
+                }
+              />
+            </label>
+          </div>
+          <div className={`form-field ${styles.titleField}`}>
+            <label htmlFor="draft-title">
+              {draft.kind === "LESSON" ? "Tiêu đề bài học" : "Tiêu đề bản thảo"}
+            </label>
+            <input
+              id="draft-title"
+              ref={titleInput}
+              className="input"
+              value={draft.title}
+              onChange={(event) => {
+                setDraft({ ...draft, title: event.target.value });
+                setNotice("");
+              }}
+              maxLength={LESSON_TITLE_LIMIT}
+              required
+            />
+          </div>
+
+          {!draft.bodyMarkdown && (
+            <button
+              className="button button-secondary button-small"
+              type="button"
+              onClick={() =>
+                setDraft({
+                  ...draft,
+                  bodyMarkdown: contentKinds[draft.kind].template,
+                })
+              }
+            >
+              Chèn mẫu {contentKinds[draft.kind].label.toLowerCase()}
+            </button>
+          )}
+
+          <div
+            className={styles.editModes}
+            role="group"
+            aria-label="Chế độ biên soạn"
+          >
+            <button
+              type="button"
+              aria-pressed={!preview}
+              onClick={() => setPreview(false)}
+            >
+              <NotebookPen size={16} aria-hidden="true" /> Soạn Markdown
+            </button>
+            <button
+              type="button"
+              aria-pressed={preview}
+              onClick={() => setPreview(true)}
+            >
+              <Eye size={16} aria-hidden="true" /> Xem trước
+            </button>
+          </div>
+          {preview ? (
+            <section className={styles.preview} aria-label="Xem trước bài học">
+              <h3>{draft.title.trim() || "Tiêu đề bài học"}</h3>
+              {draft.bodyMarkdown.trim() ? (
+                <Markdown allowImages={false}>{draft.bodyMarkdown}</Markdown>
+              ) : (
+                <p className="muted">Nội dung Markdown sẽ hiển thị tại đây.</p>
+              )}
+            </section>
+          ) : (
+            <div className="form-field">
+              <label className="sr-only" htmlFor="draft-body">
+                Nội dung Markdown
+              </label>
+              <textarea
+                id="draft-body"
+                className={`textarea ${styles.markdownInput}`}
+                aria-describedby="draft-markdown-help"
+                value={draft.bodyMarkdown}
+                onChange={(event) => {
+                  setDraft({ ...draft, bodyMarkdown: event.target.value });
+                  setNotice("");
+                }}
+                rows={15}
+                spellCheck={false}
+                maxLength={LESSON_MARKDOWN_LIMIT}
+                placeholder={
+                  "## Mục tiêu\n\nHọc viên sẽ làm được gì sau bài này?\n\n## Ví dụ\n\nThêm một ví dụ và bài luyện tập ngắn."
+                }
+              />
+              <small id="draft-markdown-help">
+                Hỗ trợ tiêu đề, danh sách và khối mã. Tối đa 50.000 ký tự.
+              </small>
+            </div>
+          )}
+
+          {error && (
+            <p className="error-message" role="alert">
+              {error}
+            </p>
+          )}
+          <p className={styles.notice} role="status">
+            {notice}
+          </p>
+          {deleteOpen ? (
+            <div className={styles.confirmDelete}>
+              <p>Xóa bản thảo này khỏi tab?</p>
+              <button
+                className="button button-secondary"
+                type="button"
+                onClick={() => setDeleteOpen(false)}
+              >
+                Giữ lại
+              </button>
+              <button
+                className={`button button-secondary ${styles.danger}`}
+                type="button"
+                onClick={removeDraft}
+              >
+                Xóa bản thảo
+              </button>
+            </div>
+          ) : (
+            <div className={styles.editorActions}>
+              {dirty && (
+                <button
+                  className="button button-ghost"
+                  type="button"
+                  onClick={() => {
+                    setDraft(saved ?? BLANK);
+                    setError(null);
+                    setNotice("");
+                  }}
+                >
+                  Bỏ thay đổi
+                </button>
+              )}
+              {saved && !dirty && (
+                <button
+                  className={`button button-ghost ${styles.danger}`}
+                  type="button"
+                  onClick={() => setDeleteOpen(true)}
+                >
+                  <Trash2 size={16} aria-hidden="true" /> Xóa
+                </button>
+              )}
+              <div className={styles.mainActions}>
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  onClick={() => download("markdown")}
+                >
+                  <Download size={17} aria-hidden="true" /> Tải Markdown
+                </button>
+                <button
+                  className="button button-secondary"
+                  type="button"
+                  onClick={() => download("review")}
+                >
+                  <Download size={17} aria-hidden="true" /> Tải gói gửi duyệt
+                </button>
+                <button
+                  className="button button-primary"
+                  type="submit"
+                  disabled={Boolean(saved) && !dirty}
+                >
+                  <Save size={17} aria-hidden="true" /> Lưu bản thảo
+                </button>
+              </div>
+            </div>
+          )}
+        </form>
+      </div>
+    </>
+  );
+}

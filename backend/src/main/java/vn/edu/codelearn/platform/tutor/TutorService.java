@@ -2,7 +2,6 @@ package vn.edu.codelearn.platform.tutor;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
-import java.util.regex.Pattern;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -11,9 +10,6 @@ import vn.edu.codelearn.platform.identity.CurrentUser;
 
 @Service
 class TutorService {
-
-    private static final Pattern EMAIL =
-            Pattern.compile("(?i)[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}");
 
     private final CurrentUser currentUser;
     private final TutorContextReader contexts;
@@ -44,7 +40,7 @@ class TutorService {
         var reservation = quota.reserve(userId);
         var timer = Timer.start(metrics);
         try {
-            String question = EMAIL.matcher(request.question().strip()).replaceAll("[email]");
+            String question = TutorText.redact(request.question());
             var result = provider.generate(context, question);
             metrics.counter("codelearn.tutor.tokens", "kind", "input")
                     .increment(result.inputTokens());

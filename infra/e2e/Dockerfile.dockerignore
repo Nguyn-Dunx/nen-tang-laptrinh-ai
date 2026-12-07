@@ -1,0 +1,13 @@
+**
+!backend/
+!backend/.mvn/
+!backend/.mvn/**
+!backend/mvnw
+!backend/pom.xml
+!backend/src/
+!backend/src/main/
+!backend/src/main/**
+!infra/
+!infra/e2e/
+!infra/e2e/fixtures/
+!infra/e2e/fixtures/**

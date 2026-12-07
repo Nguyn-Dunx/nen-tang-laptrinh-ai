@@ -1,10 +1,31 @@
 "use client";
 
-import { ArrowUpRight, BookOpen, Code2, LogOut, Menu, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  BookOpen,
+  Code2,
+  LogOut,
+  Menu,
+  X,
+  Route,
+  GraduationCap,
+  UserRound,
+  NotebookPen,
+  ShieldCheck,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { useAuth } from "@/features/auth/use-auth";
+import { isInArea, roleWorkspaces } from "@/features/auth/role-workspace";
+
+type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  active: boolean;
+};
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -12,31 +33,95 @@ export function SiteHeader() {
   const [logoutError, setLogoutError] = useState(false);
   const auth = useAuth();
   const expanded = expandedAt === pathname;
-  const links = [
+  const role = auth.user?.role;
+  const workspace = role && roleWorkspaces[role];
+  const authorDesk = role === "AUTHOR" && isInArea(pathname, "/author");
+  const adminDesk = role === "ADMIN" && isInArea(pathname, "/admin");
+  const learningLinks: NavItem[] = [
     {
       href: "/courses",
       label: "Khóa học",
       icon: BookOpen,
-      active: pathname === "/" || pathname.startsWith("/courses"),
+      active: pathname === "/" || isInArea(pathname, "/courses"),
+    },
+    {
+      href: "/roadmaps",
+      label: "Lộ trình",
+      icon: Route,
+      active: isInArea(pathname, "/roadmaps"),
     },
     {
       href: "/practice",
       label: "Thực hành",
       icon: Code2,
       active:
-        pathname.startsWith("/practice") || pathname.startsWith("/exercises"),
+        isInArea(pathname, "/practice") ||
+        isInArea(pathname, "/exercises") ||
+        isInArea(pathname, "/playground"),
     },
+    ...(role
+      ? [
+          {
+            href: "/dashboard",
+            label: "Góc học tập",
+            icon: GraduationCap,
+            active: isInArea(pathname, "/dashboard"),
+          },
+        ]
+      : []),
   ];
+  const roleLink: NavItem | null =
+    role === "AUTHOR"
+      ? {
+          href: "/author",
+          label: "Bàn biên soạn",
+          icon: NotebookPen,
+          active: authorDesk,
+        }
+      : role === "ADMIN"
+        ? {
+            href: "/admin/courses",
+            label: "Quản trị khóa học",
+            icon: ShieldCheck,
+            active: adminDesk,
+          }
+        : null;
+  const links =
+    roleLink && (authorDesk || adminDesk)
+      ? [
+          roleLink,
+          {
+            href: "/courses",
+            label: "Xem khu học",
+            icon: BookOpen,
+            active: false,
+          },
+        ]
+      : [...learningLinks, ...(roleLink ? [roleLink] : [])];
 
   return (
-    <header className="site-header">
+    <header
+      className="site-header"
+      data-workspace={authorDesk ? "author" : adminDesk ? "admin" : "learning"}
+    >
       <div className="header-inner">
-        <Link href="/" className="brand" aria-label="EduSky — Trang chủ">
-          <span className="brand-mark">
-            <Code2 size={23} strokeWidth={2.4} />
-          </span>
-          EduSky<span className="brand-dot">.</span>
-        </Link>
+        <div className="header-identity">
+          <Link
+            href={workspace?.home ?? "/"}
+            className="brand"
+            aria-label={`EduSky — ${workspace?.title ?? "Trang chủ"}`}
+          >
+            <span className="brand-mark">
+              <Code2 size={23} strokeWidth={2.4} aria-hidden="true" />
+            </span>
+            EduSky<span className="brand-dot">.</span>
+          </Link>
+          {workspace && (
+            <span className="header-role" data-role={role}>
+              {workspace.label}
+            </span>
+          )}
+        </div>
         <nav className="desktop-nav" aria-label="Điều hướng chính">
           {links.map(({ href, label, active }) => (
             <Link
@@ -48,16 +133,6 @@ export function SiteHeader() {
               {label}
             </Link>
           ))}
-          {auth.user?.role === "ADMIN" && (
-            <Link
-              href="/admin/courses"
-              className={
-                pathname.startsWith("/admin") ? "nav-link active" : "nav-link"
-              }
-            >
-              Quản trị
-            </Link>
-          )}
         </nav>
         <div className="header-actions">
           {auth.isPending ? (
@@ -67,9 +142,27 @@ export function SiteHeader() {
             />
           ) : auth.user ? (
             <>
-              <span className="account-email" title={auth.user.email}>
+              <Link
+                href="/account"
+                className="account-email"
+                title={auth.user.email}
+                aria-label="Tài khoản của bạn"
+              >
                 {auth.user.email}
-              </span>
+                {!auth.user.emailVerified && (
+                  <span
+                    className="account-unverified-dot"
+                    title="Email chưa xác minh"
+                  />
+                )}
+              </Link>
+              <Link
+                href="/account"
+                className="icon-button account-mobile"
+                aria-label="Tài khoản của bạn"
+              >
+                <UserRound size={19} />
+              </Link>
               <button
                 className="icon-button"
                 aria-label="Đăng xuất"
@@ -121,15 +214,22 @@ export function SiteHeader() {
           className="mobile-nav"
           aria-label="Điều hướng trên điện thoại"
         >
-          {links.map(({ href, label, icon: Icon }) => (
-            <Link href={href} key={href} onClick={() => setExpandedAt(null)}>
-              <Icon size={18} />
+          {workspace && <p className="mobile-role">{workspace.label}</p>}
+          {links.map(({ href, label, icon: Icon, active }) => (
+            <Link
+              href={href}
+              key={href}
+              aria-current={active ? "page" : undefined}
+              onClick={() => setExpandedAt(null)}
+            >
+              <Icon size={18} aria-hidden="true" />
               {label}
             </Link>
           ))}
-          {auth.user?.role === "ADMIN" && (
-            <Link href="/admin/courses" onClick={() => setExpandedAt(null)}>
-              Quản trị khóa học
+          {auth.user && (
+            <Link href="/account" onClick={() => setExpandedAt(null)}>
+              <UserRound size={18} />
+              Tài khoản
             </Link>
           )}
         </nav>

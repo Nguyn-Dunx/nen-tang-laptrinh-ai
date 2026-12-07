@@ -84,6 +84,8 @@ class SecurityConfiguration {
             pathPattern(HttpMethod.GET, "/api/v1/submissions/{submissionId}");
     private static final PathPatternRequestMatcher SUBMISSION_DETAIL =
             pathPattern(HttpMethod.GET, "/api/v1/submissions/{submissionId}/detail");
+    private static final PathPatternRequestMatcher SUBMISSION_EVENTS =
+            pathPattern(HttpMethod.GET, "/api/v1/submissions/{submissionId}/events");
     private static final PathPatternRequestMatcher SUBMISSION_HISTORY =
             pathPattern(HttpMethod.GET, "/api/v1/exercises/{exerciseId}/submissions");
 
@@ -155,7 +157,11 @@ class SecurityConfiguration {
                 .requestMatchers(COURSE_ADMIN, CORE_ADMIN)
                 .hasRole("ADMIN")
                 .requestMatchers(
-                        SUBMISSION_CREATE, SUBMISSION_READ, SUBMISSION_DETAIL, SUBMISSION_HISTORY)
+                        SUBMISSION_CREATE,
+                        SUBMISSION_READ,
+                        SUBMISSION_DETAIL,
+                        SUBMISSION_EVENTS,
+                        SUBMISSION_HISTORY)
                 .hasAnyRole("LEARNER", "AUTHOR", "ADMIN")
                 .anyRequest()
                 .denyAll();
@@ -212,6 +218,7 @@ class SecurityConfiguration {
                 || SUBMISSION_CREATE.matches(request)
                 || SUBMISSION_READ.matches(request)
                 || SUBMISSION_DETAIL.matches(request)
+                || SUBMISSION_EVENTS.matches(request)
                 || SUBMISSION_HISTORY.matches(request);
     }
 
