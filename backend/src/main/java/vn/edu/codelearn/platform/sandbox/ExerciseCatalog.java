@@ -9,7 +9,11 @@ public interface ExerciseCatalog {
 
     Optional<PromptExercise> findPromptExercise(long lessonId, long exerciseId);
 
+    Optional<ReferenceSolution> findReferenceSolution(long exerciseId);
+
     record ExerciseSummary(long id, String title, String language) {}
 
     record PromptExercise(String title, String language, String statement) {}
+
+    record ReferenceSolution(long exerciseId, String language, String sourceCode) {}
 }

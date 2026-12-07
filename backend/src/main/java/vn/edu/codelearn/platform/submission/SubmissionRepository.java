@@ -19,6 +19,7 @@ class SubmissionRepository implements GradingHistory {
         return jdbc.sql(
                         """
                 SELECT count(*) FILTER (WHERE verdict <> 'ACCEPTED') AS unsuccessful,
+                       COALESCE(bool_or(verdict = 'ACCEPTED'), false) AS accepted,
                        (SELECT latest.verdict FROM submission latest
                         WHERE latest.user_id = :userId AND latest.exercise_id = :exerciseId
                             AND latest.status = 'DONE'
@@ -32,7 +33,8 @@ class SubmissionRepository implements GradingHistory {
                         (row, index) ->
                                 new Outcome(
                                         row.getLong("unsuccessful"),
-                                        row.getString("latest_verdict")))
+                                        row.getString("latest_verdict"),
+                                        row.getBoolean("accepted")))
                 .single();
     }
 

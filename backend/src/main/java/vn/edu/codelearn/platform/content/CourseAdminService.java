@@ -12,9 +12,11 @@ import vn.edu.codelearn.platform.common.ApiException;
 class CourseAdminService {
 
     private final CourseAdminRepository courses;
+    private final EditorialRepository drafts;
 
-    CourseAdminService(CourseAdminRepository courses) {
+    CourseAdminService(CourseAdminRepository courses, EditorialRepository drafts) {
         this.courses = courses;
+        this.drafts = drafts;
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -67,6 +69,9 @@ class CourseAdminService {
     CourseAdminDtos.LessonDetail createLesson(
             String courseSlug, CourseAdminDtos.CreateLesson request) {
         var course = lockCourse(courseSlug);
+        if (drafts.reserved(course.id(), request.slug())) {
+            throw conflict("LESSON_SLUG_TAKEN");
+        }
         return courses.insertLesson(course.id(), request)
                 .orElseThrow(() -> conflict("LESSON_SLUG_TAKEN"));
     }

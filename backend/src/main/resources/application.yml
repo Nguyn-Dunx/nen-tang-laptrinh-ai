@@ -76,7 +76,7 @@ app:
     openai-key: ${OPENAI_API_KEY:}
     model: ${OPENAI_MODEL:}
     max-per-minute: ${TUTOR_MAX_PER_MINUTE:4}
-    max-per-user-day: ${TUTOR_MAX_PER_USER_DAY:15}
+    max-per-user-day: ${TUTOR_MAX_PER_USER_DAY:30}
     max-total-per-day: ${TUTOR_MAX_TOTAL_PER_DAY:150}
 
 logging:

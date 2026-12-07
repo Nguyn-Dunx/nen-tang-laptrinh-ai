@@ -171,7 +171,7 @@ class CourseAdminRepository {
             long courseId, String slug, CourseAdminDtos.UpdateLesson input) {
         return jdbc.sql(
                         """
-                UPDATE lesson SET title = :title, body_markdown = :body, updated_at = CURRENT_TIMESTAMP
+                UPDATE lesson SET title = :title, body_markdown = :body, updated_at = clock_timestamp()
                 WHERE course_id = :courseId AND slug = :slug
                 RETURNING slug, title, position, body_markdown, published_at
                 """)
@@ -189,7 +189,7 @@ class CourseAdminRepository {
                         """
                 UPDATE lesson
                 SET published_at = CASE WHEN :published THEN CURRENT_TIMESTAMP ELSE NULL END,
-                    updated_at = CURRENT_TIMESTAMP
+                    updated_at = clock_timestamp()
                 WHERE course_id = :courseId AND slug = :slug
                 RETURNING slug, title, position, body_markdown, published_at
                 """)
@@ -203,7 +203,7 @@ class CourseAdminRepository {
     void orderLessons(long courseId, List<String> slugs) {
         jdbc.sql(
                         """
-                UPDATE lesson SET position = requested.position, updated_at = CURRENT_TIMESTAMP
+                UPDATE lesson SET position = requested.position, updated_at = clock_timestamp()
                 FROM unnest(CAST(:slugs AS text[])) WITH ORDINALITY AS requested(slug, position)
                 WHERE lesson.course_id = :courseId AND lesson.slug = requested.slug
                   AND lesson.position <> requested.position

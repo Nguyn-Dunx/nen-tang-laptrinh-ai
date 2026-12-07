@@ -8,6 +8,7 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -25,6 +26,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.annotation.Transactional;
 
 @EnabledIfEnvironmentVariable(named = "TEST_DB_URL", matches = "jdbc:postgresql:.+")
 @SpringBootTest(
@@ -124,6 +126,52 @@ class TutorIntegrationTest {
                 .andExpect(status().isForbidden());
         mvc.perform(post(HINTS).with(csrf()).contentType("application/json").content(body))
                 .andExpect(status().isUnauthorized());
+        verifyNoInteractions(provider);
+    }
+
+    @Test
+    @Transactional
+    void protectsAuthorSolutionUntilSixOwnedIncorrectGrades() throws Exception {
+        String outsider = "other-" + learner;
+        insertWrongAttempts(insertAccount(outsider), 6);
+        String url = "/api/v1/exercises/" + exerciseId + "/solution";
+        mvc.perform(get(url)).andExpect(status().isUnauthorized());
+        insertWrongAttempts(ownerId, 5);
+        insertInfrastructureFailure(ownerId);
+        mvc.perform(get(url).with(user(learner)))
+                .andExpect(status().isLocked())
+                .andExpect(jsonPath("$.code").value("SOLUTION_LOCKED"))
+                .andExpect(jsonPath("$.sourceCode").doesNotExist());
+        insertWrongAttempts(ownerId, 1);
+        mvc.perform(get(url).with(user(learner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.language").value("python"));
+        verifyNoInteractions(provider);
+    }
+
+    @Test
+    @Transactional
+    void unlocksAfterAcceptedAndStillChecksPublication() throws Exception {
+        jdbc.sql(
+                        """
+                INSERT INTO submission (user_id, exercise_id, language, source_code, status, verdict)
+                VALUES (:user, :exercise, 'python', 'fixture', 'DONE', 'ACCEPTED')
+                """)
+                .param("user", ownerId)
+                .param("exercise", exerciseId)
+                .update();
+        String url = "/api/v1/exercises/" + exerciseId + "/solution";
+        mvc.perform(get(url).with(user(learner)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.sourceCode").isNotEmpty());
+        jdbc.sql(
+                        """
+                UPDATE lesson SET published_at = NULL
+                WHERE id = (SELECT lesson_id FROM exercise WHERE id = :exercise)
+                """)
+                .param("exercise", exerciseId)
+                .update();
+        mvc.perform(get(url).with(user(learner))).andExpect(status().isNotFound());
         verifyNoInteractions(provider);
     }
 

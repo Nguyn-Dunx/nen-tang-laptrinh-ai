@@ -34,6 +34,7 @@ import org.springframework.security.web.csrf.CsrfAuthenticationStrategy;
 import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.security.web.csrf.HttpSessionCsrfTokenRepository;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import org.springframework.web.server.ResponseStatusException;
@@ -45,6 +46,12 @@ class SecurityConfiguration {
 
     private static final String AUTH_API = "/api/v1/auth";
     private static final String COURSE_ADMIN_API = "/api/v1/admin/courses/**";
+    private static final String AUTHOR_API = "/api/v1/author/**";
+    private static final String ADMIN_REVIEWS_API = "/api/v1/admin/reviews/**";
+    private static final String ADMIN_REVIEW_QUEUE = "/api/v1/admin/review-queue";
+    private static final String ADMIN_PATHS_API = "/api/v1/admin/learning-paths/**";
+    private static final String OWN_PATHS_API = "/api/v1/me/learning-paths/**";
+    private static final String EXERCISE_SOLUTION = "/api/v1/exercises/{exerciseId}/solution";
     private static final String LEARNING_API = "/api/v1/me/learning";
     private static final String COURSE_PROGRESS = LEARNING_API + "/courses/{courseSlug}";
     private static final String LESSON_PROGRESS = COURSE_PROGRESS + "/lessons/{lessonSlug}";
@@ -60,6 +67,15 @@ class SecurityConfiguration {
     private static final PathPatternRequestMatcher CONTINUE_READ =
             pathPattern(HttpMethod.GET, CONTINUE_LEARNING);
     private static final PathPatternRequestMatcher COURSE_ADMIN = pathPattern(COURSE_ADMIN_API);
+    private static final PathPatternRequestMatcher AUTHOR = pathPattern(AUTHOR_API);
+    private static final OrRequestMatcher CORE_ADMIN =
+            new OrRequestMatcher(
+                    pathPattern(ADMIN_REVIEWS_API),
+                    pathPattern(ADMIN_REVIEW_QUEUE),
+                    pathPattern(ADMIN_PATHS_API));
+    private static final OrRequestMatcher CORE_LEARNER =
+            new OrRequestMatcher(
+                    pathPattern(OWN_PATHS_API), pathPattern(HttpMethod.GET, EXERCISE_SOLUTION));
     private static final PathPatternRequestMatcher PROFILE =
             pathPattern(HttpMethod.GET, AUTH_API + "/me");
     private static final PathPatternRequestMatcher SUBMISSION_CREATE =
@@ -131,9 +147,12 @@ class SecurityConfiguration {
                         COURSE_PROGRESS_READ,
                         LESSON_PROGRESS_WRITE,
                         CONTINUE_READ,
-                        TUTOR)
+                        TUTOR,
+                        CORE_LEARNER)
                 .authenticated()
-                .requestMatchers(COURSE_ADMIN)
+                .requestMatchers(AUTHOR)
+                .hasAnyRole("AUTHOR", "ADMIN")
+                .requestMatchers(COURSE_ADMIN, CORE_ADMIN)
                 .hasRole("ADMIN")
                 .requestMatchers(
                         SUBMISSION_CREATE, SUBMISSION_READ, SUBMISSION_DETAIL, SUBMISSION_HISTORY)
@@ -155,6 +174,9 @@ class SecurityConfiguration {
                         "/api/v1/courses/{courseSlug}/lessons/{lessonSlug}",
                         "/api/v1/courses/{courseSlug}/lessons/{lessonSlug}/exercises",
                         "/api/v1/roadmaps/{courseSlug}",
+                        "/api/v1/learning-paths",
+                        "/api/v1/learning-paths/{slug}",
+                        "/api/v1/learning-paths/{slug}/placement",
                         "/api/v1/exercises/{exerciseId}",
                         "/actuator/health/liveness",
                         "/actuator/health/readiness",
@@ -183,6 +205,9 @@ class SecurityConfiguration {
                 || LESSON_PROGRESS_WRITE.matches(request)
                 || CONTINUE_READ.matches(request)
                 || TUTOR.matches(request)
+                || AUTHOR.matches(request)
+                || CORE_ADMIN.matches(request)
+                || CORE_LEARNER.matches(request)
                 || COURSE_ADMIN.matches(request)
                 || SUBMISSION_CREATE.matches(request)
                 || SUBMISSION_READ.matches(request)
@@ -230,7 +255,16 @@ class SecurityConfiguration {
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration(AUTH_API + "/**", authenticated);
+        source.registerCorsConfiguration(
+                "/api/v1/admin/courses/*/authors/**",
+                credentialedCors(config, List.of("GET", "PUT", "DELETE")));
         source.registerCorsConfiguration(COURSE_ADMIN_API, courseAdmin);
+        source.registerCorsConfiguration(AUTHOR_API, courseAdmin);
+        source.registerCorsConfiguration(ADMIN_REVIEWS_API, authenticated);
+        source.registerCorsConfiguration(ADMIN_REVIEW_QUEUE, authenticated);
+        source.registerCorsConfiguration(ADMIN_PATHS_API, courseAdmin);
+        source.registerCorsConfiguration(OWN_PATHS_API, authenticated);
+        source.registerCorsConfiguration(EXERCISE_SOLUTION, authenticated);
         source.registerCorsConfiguration(
                 LEARNING_API + "/**", credentialedCors(config, List.of("GET", "PUT")));
         source.registerCorsConfiguration("/api/v1/tutor/hints", authenticated);
@@ -244,6 +278,7 @@ class SecurityConfiguration {
         var config = new CorsConfiguration(defaults);
         config.setAllowedMethods(methods);
         config.setAllowedHeaders(List.of("Content-Type", "X-CSRF-TOKEN"));
+        config.setExposedHeaders(List.of(RequestIdFilter.HEADER, "Location"));
         config.setAllowCredentials(true);
         config.validateAllowCredentials();
         return config;

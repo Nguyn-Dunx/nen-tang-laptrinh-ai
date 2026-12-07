@@ -5,6 +5,8 @@
 
 # Bàn giao frontend EduSky
 
+Các API phân công, biên tập có duyệt, Roadmap tổng thể và lời giải theo điều kiện được mô tả trong phần bàn giao mới. [Bàn giao backend cốt lõi](CORE_BACKEND_DELIVERY.md)
+
 Backend bàn giao trên nhánh `feat/pilot-backend-handoff`, phát triển từ `master` tại `b663e60`. Hợp đồng REST ở OpenAPI và kiểu đã sinh trong frontend. Chạy đồng thời cả hai thư mục từ cùng một checkout để khớp hợp đồng. [OpenAPI](api/openapi.yaml) · [Kiểu TypeScript](../frontend/src/lib/api/types.ts) · [Hiện trạng](PROJECT_STATUS.md)
 
 ## 1. Chạy và kiểm tra trong 5 phút
@@ -117,7 +119,7 @@ export function askTutor(input: TutorHintRequest): Promise<TutorHint> {
 - Render `answer` như văn bản, có trạng thái đang chờ. Hiển thị bậc từ response. Giữ input khi lỗi và cho người dùng chủ động gửi lại. UI nhắc người học chỉ gửi câu hỏi và tránh thông tin cá nhân.
 - Backend gửi tiêu đề bài, đề công khai ngắn, verdict tổng hợp và câu hỏi tới OpenAI khi cấu hình bật. Email trong câu hỏi được che theo mẫu. Dữ liệu tài khoản, mã bài nộp, input/output test ẩn và lời giải tham khảo ở lại backend.
 - `429 TUTOR_RATE_LIMITED` là giới hạn theo phút, `TUTOR_QUOTA_EXCEEDED` là hạn mức ngày UTC. Lỗi provider trả `502 TUTOR_PROVIDER_UNAVAILABLE` và backend hoàn lượt ngày khi Redis còn khả dụng. `503 TUTOR_UNAVAILABLE` cần trạng thái trợ lý tạm thời tắt.
-- Mốc này dùng một lượt hỏi độc lập. Giao diện có thể giữ lịch sử hiển thị theo phiên trình duyệt. Luồng streaming và hội thoại lưu trên server thuộc một vòng thiết kế khác. [Responses API](https://developers.openai.com/api/reference/resources/responses/methods/create)
+- Mốc này dùng một lượt hỏi độc lập. Giao diện có thể giữ lịch sử hiển thị theo phiên trình duyệt. Luồng streaming và hội thoại lưu trên server thuộc một vòng thiết kế khác. [Spring AI OpenAI Chat](https://docs.spring.io/spring-ai/reference/2.0/api/chat/openai-chat.html)
 
 ## 7. Môi trường và nghiệm thu
 

@@ -4,5 +4,5 @@ public interface GradingHistory {
 
     Outcome summarize(long userId, long exerciseId);
 
-    record Outcome(long unsuccessfulAttempts, String latestVerdict) {}
+    record Outcome(long unsuccessfulAttempts, String latestVerdict, boolean accepted) {}
 }

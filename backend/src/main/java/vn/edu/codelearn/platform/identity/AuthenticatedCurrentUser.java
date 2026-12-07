@@ -27,6 +27,12 @@ class AuthenticatedCurrentUser implements CurrentUser {
     }
 
     @Override
+    public Actor actor() {
+        var account = account();
+        return new Actor(account.id(), account.role() == Account.Role.ADMIN);
+    }
+
+    @Override
     public long idForRestrictedAction() {
         var account = account();
         if (requireVerifiedEmail && !account.emailVerified()) {
