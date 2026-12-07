@@ -13,6 +13,7 @@ const frontend = fileURLToPath(new URL("../../frontend/", import.meta.url));
 const project = `codelearn-e2e-${randomUUID().slice(0, 8)}`;
 const adminEmail = "admin-e2e@example.test";
 const authorEmail = "author-e2e@example.test";
+const secondAuthorEmail = "author-other-e2e@example.test";
 const prepareOnly = process.env.E2E_PREPARE_ONLY === "1";
 const keepRunning = prepareOnly || process.env.E2E_KEEP_RUNNING === "1";
 const fixtureEnv = {
@@ -30,6 +31,7 @@ const fixtureEnv = {
   E2E_ADMIN_EMAIL: adminEmail,
   E2E_ADMIN_PASSWORD: password,
   E2E_AUTHOR_EMAIL: authorEmail,
+  E2E_SECOND_AUTHOR_EMAIL: secondAuthorEmail,
   E2E_COMPOSE_PROJECT: project,
 };
 const env = { ...process.env, ...fixtureEnv };
@@ -86,7 +88,11 @@ try {
   await waitForApi();
   await compose("up", "-d", "worker", "backend-limited");
   await waitForApi("http://127.0.0.1:18090");
-  await Promise.all([register(adminEmail), register(authorEmail)]);
+  await Promise.all([
+    register(adminEmail),
+    register(authorEmail),
+    register(secondAuthorEmail),
+  ]);
   await compose(
     "exec",
     "-T",
@@ -99,7 +105,7 @@ try {
     "-d",
     env.DB_NAME,
     "-c",
-    "UPDATE account SET role = 'ADMIN' WHERE email = 'admin-e2e@example.test'; UPDATE account SET role = 'AUTHOR' WHERE email = 'author-e2e@example.test'",
+    "UPDATE account SET role = 'ADMIN' WHERE email = 'admin-e2e@example.test'; UPDATE account SET role = 'AUTHOR' WHERE email IN ('author-e2e@example.test', 'author-other-e2e@example.test')",
   );
   if (keepRunning) {
     await mkdir(new URL("../../.local/", import.meta.url), { recursive: true });

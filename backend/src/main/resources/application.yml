@@ -10,6 +10,8 @@ spring:
       host: ${REDIS_HOST}
       port: ${REDIS_PORT}
       password: ${REDIS_PASSWORD}
+      ssl:
+        enabled: ${REDIS_TLS:false}
   flyway:
     locations: classpath:db/migration
   session:
@@ -73,8 +75,10 @@ app:
     metrics-token: ${OPS_METRICS_TOKEN:}
   tutor:
     enabled: ${TUTOR_ENABLED:false}
-    openai-key: ${OPENAI_API_KEY:}
-    model: ${OPENAI_MODEL:}
+    provider: ${TUTOR_PROVIDER:openai}
+    api-base-url: ${TUTOR_API_BASE_URL:}
+    api-key: ${TUTOR_API_KEY:${OPENAI_API_KEY:}}
+    model: ${TUTOR_MODEL:${OPENAI_MODEL:}}
     max-per-minute: ${TUTOR_MAX_PER_MINUTE:4}
     max-per-user-day: ${TUTOR_MAX_PER_USER_DAY:30}
     max-total-per-day: ${TUTOR_MAX_TOTAL_PER_DAY:150}

@@ -117,7 +117,7 @@ export function askTutor(input: TutorHintRequest): Promise<TutorHint> {
 
 - Bậc 1 cho phần giải thích. Mở bậc 2 sau 2 lượt chấm chưa đạt và bậc 3 sau 4 lượt. Backend chỉ đếm verdict hoàn tất của đúng tài khoản và bài tập. Lỗi hạ tầng không được tính.
 - Render `answer` như văn bản, có trạng thái đang chờ. Hiển thị bậc từ response. Giữ input khi lỗi và cho người dùng chủ động gửi lại. UI nhắc người học chỉ gửi câu hỏi và tránh thông tin cá nhân.
-- Backend gửi tiêu đề bài, đề công khai ngắn, verdict tổng hợp và câu hỏi tới OpenAI khi cấu hình bật. Email trong câu hỏi được che theo mẫu. Dữ liệu tài khoản, mã bài nộp, input/output test ẩn và lời giải tham khảo ở lại backend.
+- Backend gửi tiêu đề, trích đoạn bài học và đề công khai, verdict tổng hợp và câu hỏi tới provider đã cấu hình. Email được che theo mẫu. Dữ liệu tài khoản, mã bài nộp, input/output test ẩn và lời giải tham khảo ở lại backend.
 - `429 TUTOR_RATE_LIMITED` là giới hạn theo phút, `TUTOR_QUOTA_EXCEEDED` là hạn mức ngày UTC. Lỗi provider trả `502 TUTOR_PROVIDER_UNAVAILABLE` và backend hoàn lượt ngày khi Redis còn khả dụng. `503 TUTOR_UNAVAILABLE` cần trạng thái trợ lý tạm thời tắt.
 - Mốc này dùng một lượt hỏi độc lập. Giao diện có thể giữ lịch sử hiển thị theo phiên trình duyệt. Luồng streaming và hội thoại lưu trên server thuộc một vòng thiết kế khác. [Spring AI OpenAI Chat](https://docs.spring.io/spring-ai/reference/2.0/api/chat/openai-chat.html)
 
@@ -125,7 +125,7 @@ export function askTutor(input: TutorHintRequest): Promise<TutorHint> {
 
 - `infra/docker-compose.staging.yml` chạy API, PostgreSQL và Redis bằng cấu hình riêng, có opt-in `pilot` nạp khóa mẫu. Worker dùng cùng image qua profile Compose `grading`. Bật nhận bài sau khi runner riêng và hạn mức đã nghiệm thu. [Triển khai staging](DEPLOYMENT.md)
 - Giữ API tại loopback phía máy chủ. Proxy HTTPS phục vụ frontend và `/api/v1` cùng origin. Prometheus scrape `/actuator/prometheus` từ mạng vận hành với bearer token. Màn báo lỗi chỉ cần truyền `traceId`, loại token và nội dung bài nộp khỏi log phía FE. [Observability](OBSERVABILITY.md)
-- Để mở pilot cần môi trường staging do nhóm cấp, Judge0 thật trong vùng cô lập, SMTP gửi nhận thật, chính sách và key OpenAI nếu bật Tutor, người nhận cảnh báo và giảng viên hoặc đồng đội duyệt nội dung. Kịch bản CI dùng PostgreSQL, Redis và các test double, nên kết quả kiểm thử runner/provider thật ghi riêng.
+- Để mở pilot cần môi trường staging do nhóm cấp, Judge0 thật trong vùng cô lập, SMTP gửi nhận thật, chính sách và key provider nếu bật Tutor, người nhận cảnh báo và người duyệt nội dung. Kịch bản CI dùng PostgreSQL, Redis và các test double. Ghi kết quả nghiệm thu runner và provider thật riêng. [Triển khai Azure](AZURE_DEPLOYMENT.md)
 
 ### Kết quả kiểm tra bản bàn giao
 

@@ -148,6 +148,29 @@ const errorMessages: Record<string, string> = {
   TUTOR_QUOTA_EXCEEDED: "Hạn mức trợ lý hôm nay đã hết. Vui lòng quay lại sau.",
   TUTOR_UNAVAILABLE: "Trợ lý hiện chưa khả dụng.",
   TUTOR_PROVIDER_UNAVAILABLE: "Trợ lý chưa trả lời được. Vui lòng thử lại.",
+  SOLUTION_LOCKED:
+    "Lời giải mở khi bạn đã Accepted hoặc có ít nhất 6 lượt chấm chưa đạt.",
+  SOLUTION_NOT_FOUND: "Bài tập chưa có lời giải khả dụng.",
+  DRAFT_REVISION_CONFLICT:
+    "Máy chủ đã có bản mới hơn. Hãy đối chiếu chỉnh sửa trước khi tải lại.",
+  REVIEW_STATE_CONFLICT:
+    "Trạng thái duyệt đã thay đổi. Hãy tải lại bản đang làm.",
+  CONTENT_TARGET_CHANGED:
+    "Bài đang công khai đã thay đổi. Yêu cầu tác giả đối chiếu và gửi duyệt lại.",
+  AUTHOR_NOT_FOUND: "Tài khoản này không có vai trò tác giả.",
+  EXERCISE_DRAFT_PUBLISHED:
+    "Bài tập đã phát hành. Hãy tạo bản nháp mới để bảo toàn các kết quả chấm.",
+  EXERCISE_LESSON_NOT_PUBLISHED:
+    "Xuất bản khóa và bài học trước khi phát hành bài tập.",
+  EXERCISE_TESTS_REQUIRED:
+    "Thêm ít nhất một test case trước khi xuất bản bài tập.",
+  ROADMAP_REVISION_CONFLICT:
+    "Lộ trình đã có phiên bản mới. Hãy tải lại trước khi tiếp tục.",
+  ROADMAP_NODE_RESOURCE_CHANGED:
+    "Nút đã xuất bản cần giữ tài nguyên cũ. Hãy tạo nút khác để đổi tài nguyên.",
+  ROADMAP_RESOURCE_UNAVAILABLE:
+    "Một tài nguyên chưa được công khai. Hãy kiểm tra các nút đã gắn tài nguyên.",
+  ROADMAP_SLUG_TAKEN: "Đường dẫn lộ trình đã được dùng.",
   COURSE_SLUG_TAKEN: "Đường dẫn khóa học đã được sử dụng.",
   LESSON_SLUG_TAKEN: "Đường dẫn bài học đã được sử dụng trong khóa này.",
   COURSE_IS_PUBLISHED: "Hãy thu hồi xuất bản khóa học trước khi chỉnh sửa.",

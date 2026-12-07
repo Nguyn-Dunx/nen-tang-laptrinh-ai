@@ -134,6 +134,15 @@ class SubmissionRepository implements GradingHistory {
                 .optional();
     }
 
+    Optional<String> statusForUser(long submissionId, long userId) {
+        return jdbc.sql(
+                        "SELECT status FROM submission WHERE id = :submissionId AND user_id = :userId")
+                .param("submissionId", submissionId)
+                .param("userId", userId)
+                .query(String.class)
+                .optional();
+    }
+
     Optional<SubmissionViews.DetailRow> findDetailForUser(long submissionId, long userId) {
         return jdbc.sql(
                         """

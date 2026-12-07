@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { FormEvent } from "react";
+import { ExerciseDraftAdmin } from "./exercise-draft-admin";
 import {
   adminApi,
   adminKeys,
@@ -162,6 +163,11 @@ function LessonEditor({
           </button>
         </section>
       </div>
+      <ExerciseDraftAdmin
+        course={courseSlug}
+        lesson={lesson.slug}
+        canPublish={Boolean(lesson.publishedAt)}
+      />
     </>
   );
 }

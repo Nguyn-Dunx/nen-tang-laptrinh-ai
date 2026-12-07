@@ -1,5 +1,7 @@
 "use client";
 
+import { CourseAuthors } from "./course-authors";
+
 import Link from "next/link";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -220,6 +222,7 @@ function CourseEditor({ course }: { course: AdminCourse }) {
             </button>
           </section>
           <NewLesson courseSlug={course.slug} onCreated={refresh} />
+          <CourseAuthors slug={course.slug} />
         </div>
       </div>
     </>

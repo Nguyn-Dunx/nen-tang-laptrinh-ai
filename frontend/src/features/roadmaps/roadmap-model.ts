@@ -1,3 +1,7 @@
+import type { components } from "@/lib/api/schema";
+
+type PlacementDraftQuestion = components["schemas"]["PlacementDraftQuestion"];
+
 export const roadmapLevels = [
   "Beginner",
   "Foundation",
@@ -13,11 +17,17 @@ export type RoadmapNode = {
   title: string;
   description: string;
   courseSlug: string;
+  lessonSlug?: string;
+  exerciseId?: number;
+  x?: number | null;
+  y?: number | null;
 };
 export type RoadmapEdge = { from: string; to: string };
 export type RoadmapDraft = {
   version: 1;
   title: string;
+  description?: string;
+  placement?: PlacementDraftQuestion[];
   nodes: RoadmapNode[];
   edges: RoadmapEdge[];
 };
@@ -84,12 +94,24 @@ function isNode(value: unknown): value is RoadmapNode {
     roadmapLevels.some((level) => level === value.level) &&
     typeof value.title === "string" &&
     value.title.trim().length > 0 &&
-    value.title.length <= 100 &&
+    value.title.length <= 200 &&
     typeof value.description === "string" &&
     value.description.length <= 700 &&
     typeof value.courseSlug === "string" &&
     value.courseSlug.length <= 100 &&
-    validCourseSlug.test(value.courseSlug)
+    validCourseSlug.test(value.courseSlug) &&
+    (value.lessonSlug === undefined ||
+      (typeof value.lessonSlug === "string" &&
+        validCourseSlug.test(value.lessonSlug))) &&
+    (value.exerciseId === undefined ||
+      (typeof value.exerciseId === "number" &&
+        Number.isSafeInteger(value.exerciseId) &&
+        value.exerciseId > 0)) &&
+    [value.x, value.y].every(
+      (coordinate) =>
+        coordinate == null ||
+        (typeof coordinate === "number" && Math.abs(coordinate) <= 100_000),
+    )
   );
 }
 
@@ -106,7 +128,11 @@ export function parseRoadmap(text: string): RoadmapDraft {
     !object(value) ||
     value.version !== 1 ||
     typeof value.title !== "string" ||
-    value.title.length > 120 ||
+    value.title.length > 200 ||
+    (value.description !== undefined &&
+      (typeof value.description !== "string" ||
+        value.description.length > 1000)) ||
+    (value.placement !== undefined && !validPlacement(value.placement)) ||
     !Array.isArray(value.nodes) ||
     value.nodes.length > MAX_NODES ||
     !value.nodes.every(isNode) ||
@@ -119,6 +145,10 @@ export function parseRoadmap(text: string): RoadmapDraft {
   const draft: RoadmapDraft = {
     version: 1,
     title: value.title,
+    ...(typeof value.description === "string"
+      ? { description: value.description }
+      : {}),
+    ...(validPlacement(value.placement) ? { placement: value.placement } : {}),
     nodes: value.nodes,
     edges: [],
   };
@@ -134,4 +164,27 @@ export function parseRoadmap(text: string): RoadmapDraft {
     draft.edges.push({ from: edge.from, to: edge.to });
   }
   return draft;
+}
+
+function validPlacement(value: unknown): value is PlacementDraftQuestion[] {
+  return (
+    Array.isArray(value) &&
+    value.length <= 25 &&
+    value.every(
+      (item) =>
+        object(item) &&
+        typeof item.id === "string" &&
+        typeof item.prompt === "string" &&
+        typeof item.correctChoiceId === "string" &&
+        Array.isArray(item.choices) &&
+        item.choices.length >= 2 &&
+        item.choices.length <= 6 &&
+        item.choices.every(
+          (choice) =>
+            object(choice) &&
+            typeof choice.id === "string" &&
+            typeof choice.label === "string",
+        ),
+    )
+  );
 }

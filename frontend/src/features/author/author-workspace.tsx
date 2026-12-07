@@ -1,5 +1,7 @@
 "use client";
 
+import { ServerLessonDesk } from "./server-lesson-desk";
+
 import {
   BookOpen,
   Download,
@@ -118,6 +120,7 @@ export function AuthorWorkspace() {
       ) : (
         <DraftDesk
           key={auth.user.id}
+          userId={auth.user.id}
           storageKey={authorDraftKey(auth.user.id)}
         />
       )}
@@ -125,7 +128,13 @@ export function AuthorWorkspace() {
   );
 }
 
-function DraftDesk({ storageKey }: { storageKey: string }) {
+function DraftDesk({
+  storageKey,
+  userId,
+}: {
+  storageKey: string;
+  userId: number;
+}) {
   const [drafts, setDrafts] = useState(() => readDrafts(storageKey));
   const [draft, setDraft] = useState<EditableDraft>(drafts[0] ?? BLANK);
   const [preview, setPreview] = useState(false);
@@ -279,6 +288,8 @@ function DraftDesk({ storageKey }: { storageKey: string }) {
           <Plus size={18} aria-hidden="true" /> Soạn bài mới
         </button>
       </header>
+
+      <ServerLessonDesk userId={userId} />
 
       <section className={styles.feedback} aria-label="Phản hồi duyệt">
         <label className="button button-secondary">

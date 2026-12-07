@@ -114,4 +114,22 @@ class CatalogRepository {
                                         row.getLong("id"), row.getString("title")))
                 .optional();
     }
+
+    Optional<PublishedCatalog.LessonSource> findPublishedLessonSource(
+            String courseSlug, String lessonSlug) {
+        return jdbc.sql(
+                        """
+                SELECT id, title, body_markdown FROM published_lesson
+                WHERE course_slug = :courseSlug AND slug = :lessonSlug
+                """)
+                .param("courseSlug", courseSlug)
+                .param("lessonSlug", lessonSlug)
+                .query(
+                        (row, index) ->
+                                new PublishedCatalog.LessonSource(
+                                        row.getLong("id"),
+                                        row.getString("title"),
+                                        row.getString("body_markdown")))
+                .optional();
+    }
 }

@@ -26,11 +26,13 @@ class TutorContextReader {
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     Context read(long userId, TutorViews.Request request) {
         var lesson =
-                courses.findLessonRef(request.courseSlug(), request.lessonSlug())
+                courses.findLessonSource(request.courseSlug(), request.lessonSlug())
                         .orElseThrow(
                                 () -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND"));
+        String lessonTitle = TutorText.redact(lesson.title());
+        String lessonExcerpt = TutorText.excerpt(lesson.bodyMarkdown());
         if (request.exerciseId() == null) {
-            return new Context(lesson.title(), null, null, 1);
+            return new Context(lessonTitle, lessonExcerpt, null, null, 1);
         }
         var exercise =
                 exercises
@@ -39,8 +41,12 @@ class TutorContextReader {
                                 () -> new ApiException(HttpStatus.NOT_FOUND, "EXERCISE_NOT_FOUND"));
         var grading = history.summarize(userId, request.exerciseId());
         return new Context(
-                lesson.title(),
-                exercise,
+                lessonTitle,
+                lessonExcerpt,
+                new ExerciseCatalog.PromptExercise(
+                        TutorText.redact(exercise.title()),
+                        exercise.language(),
+                        TutorText.redact(exercise.statement())),
                 grading.latestVerdict(),
                 hintLevel(grading.unsuccessfulAttempts()));
     }
@@ -68,6 +74,7 @@ class TutorContextReader {
 
     record Context(
             String lessonTitle,
+            String lessonExcerpt,
             ExerciseCatalog.PromptExercise exercise,
             String latestVerdict,
             int hintLevel) {}

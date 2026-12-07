@@ -22,6 +22,7 @@ import { Markdown } from "@/components/markdown";
 import { ErrorReference } from "@/components/error-reference";
 import { useAuth } from "@/features/auth/use-auth";
 import { TutorPanel } from "@/features/tutor/tutor-panel";
+import { ReferenceSolution } from "./reference-solution";
 import { api, ApiError, getErrorMessage } from "@/lib/api/client";
 import type { ExerciseView } from "@/lib/api/types";
 import { catalogQueries, exercisePath, lessonPath } from "@/lib/catalog";
@@ -247,6 +248,13 @@ function WorkspaceBody({
             lessonSlug={lessonSlug}
             exerciseId={exercise.id}
             compact
+          />
+        )}
+        {userId && (
+          <ReferenceSolution
+            key={userId}
+            exerciseId={exercise.id}
+            userId={userId}
           />
         )}
 

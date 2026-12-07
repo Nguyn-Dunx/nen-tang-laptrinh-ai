@@ -11,6 +11,7 @@ import {
 } from "@/features/content/content-review";
 import { lessonMarkdownDownload } from "@/features/content/lesson-markdown";
 import { downloadText } from "@/lib/download-text";
+import { ServerReviewQueue } from "./server-review-queue";
 import styles from "./admin-content-review.module.css";
 
 export function AdminContentReview() {
@@ -71,6 +72,7 @@ export function AdminContentReview() {
           </p>
         </div>
       </header>
+      <ServerReviewQueue />
       <label className={`button button-primary ${styles.upload}`}>
         <FileUp size={17} aria-hidden="true" /> Mở gói gửi duyệt
         <input
@@ -101,11 +103,7 @@ export function AdminContentReview() {
           </article>
           <aside className={`panel ${styles.reviewBody}`}>
             <h2>Phản hồi cho tác giả</h2>
-            <form
-              className="admin-form"
-              key={sequence}
-              onSubmit={saveFeedback}
-            >
+            <form className="admin-form" key={sequence} onSubmit={saveFeedback}>
               <label className="form-field">
                 <span>Quyết định rà soát</span>
                 <select className="input" name="decision">

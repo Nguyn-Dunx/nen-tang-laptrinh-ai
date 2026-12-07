@@ -4,14 +4,61 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen, GitBranch } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { ErrorState, LoadingState } from "@/components/feedback";
+import { PageNavigation } from "@/components/page-navigation";
 import { useAuth } from "@/features/auth/use-auth";
 import { learningQueries } from "@/features/learning/learning-api";
 import { catalogQueries, coursePath } from "@/lib/catalog";
+import { api } from "@/lib/api/client";
+import type { LearningPathPage } from "./learning-path-api";
+import { PublishedRoadmap } from "./published-roadmap";
 import { roadmapExample } from "./roadmap-example";
 import { RoadmapGraph } from "./roadmap-graph";
 import styles from "./roadmap.module.css";
 
 export function RoadmapOverview() {
+  const [page, setPage] = useState(0);
+  const [slug, setSlug] = useState("");
+  const paths = useQuery({
+    queryKey: ["learning-path-public", "list", page],
+    queryFn: ({ signal }) =>
+      api.get<LearningPathPage>("/learning-paths?page=" + page, { signal }),
+  });
+  if (paths.isPending)
+    return <LoadingState label="Đang tải các lộ trình học…" />;
+  if (paths.isError)
+    return (
+      <ErrorState error={paths.error} retry={() => void paths.refetch()} />
+    );
+  if (!paths.data.items.length && page === 0) return <DemoRoadmap />;
+  const selected =
+    paths.data.items.find((item) => item.slug === slug) ?? paths.data.items[0];
+  return (
+    <>
+      <header className={styles.headline}>
+        <h1>Lộ trình học</h1>
+      </header>
+      <label className="form-field">
+        <span>Lộ trình công khai</span>
+        <select
+          className="input"
+          value={selected?.slug ?? ""}
+          onChange={({ target }) => setSlug(target.value)}
+        >
+          {paths.data.items.map((item) => (
+            <option key={item.slug} value={item.slug}>
+              {item.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <PageNavigation {...paths.data} onPage={setPage} />
+      {selected && <PublishedRoadmap slug={selected.slug} />}
+    </>
+  );
+}
+
+function DemoRoadmap() {
   const { user } = useAuth();
   const [id, setId] = useState(roadmapExample.nodes[0].id);
   const details = useRef<HTMLElement>(null);

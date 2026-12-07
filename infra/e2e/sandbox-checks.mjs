@@ -90,6 +90,18 @@ export async function checkSandbox(compose, metricsToken) {
   const recoveryId = await submit(sessions[0], exercise, solution);
   const resultUrl = `/api/v1/submissions/${recoveryId}`;
   assert.equal((await sessions[0].request(resultUrl)).value.status, "QUEUED");
+  const denied = await fetch(api + resultUrl + "/events", {
+    headers: { Cookie: sessions[1].cookie, Accept: "text/event-stream" },
+    signal: AbortSignal.timeout(5_000),
+  });
+  assert.equal(denied.status, 404);
+  const eventStream = await fetch(api + resultUrl + "/events", {
+    headers: { Cookie: sessions[0].cookie, Accept: "text/event-stream" },
+    signal: AbortSignal.timeout(60_000),
+  });
+  assert.equal(eventStream.status, 200);
+  assert.match(eventStream.headers.get("content-type"), /^text\/event-stream/);
+  const eventText = eventStream.text();
   const scrape = await fetch(api + "/actuator/prometheus", {
     headers: { Authorization: `Bearer ${metricsToken}` },
   });
@@ -113,6 +125,10 @@ export async function checkSandbox(compose, metricsToken) {
   await compose("up", "-d", "worker");
   const recovered = await poll(sessions[0], recoveryId);
   assert.equal(recovered.verdict, "ACCEPTED");
+  const events = await eventText;
+  assert.match(events, /"status":"QUEUED"/);
+  assert.match(events, /"status":"DONE"/);
+  assert.doesNotMatch(events, /expected_output|actual_output|source_code/);
   console.log(
     "Sandbox: queued submission recovered from PostgreSQL after Redis and worker restart.",
   );

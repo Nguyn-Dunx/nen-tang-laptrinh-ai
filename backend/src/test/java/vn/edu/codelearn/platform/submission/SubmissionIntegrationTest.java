@@ -3,6 +3,7 @@ package vn.edu.codelearn.platform.submission;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -23,6 +24,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 import org.springframework.transaction.annotation.Transactional;
 
 @EnabledIfEnvironmentVariable(named = "TEST_DB_URL", matches = "jdbc:postgresql:.+")
@@ -134,8 +136,33 @@ class SubmissionIntegrationTest {
         assertPendingSubmission(submissionId);
         completeWithCanaryResults(submissionId, exerciseId);
         assertCompletedSubmissionDoesNotExposeHiddenValues(submissionId);
+        assertPrivateTerminalStream(submissionId);
         assertDetailAndHistory(submissionId, exerciseId);
         assertOtherLearnerCannotRead(submissionId);
+    }
+
+    private void assertPrivateTerminalStream(long submissionId) throws Exception {
+        String path = "/api/v1/submissions/{submissionId}/events";
+        mvc.perform(get(path, submissionId)).andExpect(status().isUnauthorized());
+        mvc.perform(get(path, Long.MAX_VALUE).with(user(email).roles("LEARNER")))
+                .andExpect(status().isNotFound());
+        var stream =
+                mvc.perform(
+                                get(path, submissionId)
+                                        .with(user(email).roles("LEARNER"))
+                                        .accept("text/event-stream"))
+                        .andExpect(MockMvcResultMatchers.request().asyncStarted())
+                        .andReturn();
+        var response =
+                mvc.perform(asyncDispatch(stream))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse();
+        assertThat(response.getContentType()).startsWith("text/event-stream");
+        assertThat(response.getContentAsString())
+                .contains(
+                        "event:status", "\"status\":\"DONE\"", "\"submission_id\":" + submissionId)
+                .doesNotContain("CANARY", "source_code", "expected_output");
     }
 
     private void assertPendingSubmission(long submissionId) throws Exception {

@@ -21,6 +21,8 @@ export function useSubmission(exerciseId: number, userId: number | undefined) {
   const [pausedWatch, setPausedWatch] = useState<SelectedSubmission | null>(
     null,
   );
+  const [connectedWatch, setConnectedWatch] =
+    useState<SelectedSubmission | null>(null);
   const submitLock = useRef(false);
   const active = selected?.ownerId === userId ? selected : null;
   const submission = useQuery({
@@ -33,6 +35,7 @@ export function useSubmission(exerciseId: number, userId: number | undefined) {
     refetchInterval: (query) => {
       if (
         !active ||
+        connectedWatch === active ||
         query.state.error ||
         Date.now() - active.watchStartedAt >= WATCH_DURATION_MS
       )
@@ -71,6 +74,56 @@ export function useSubmission(exerciseId: number, userId: number | undefined) {
   const gradingPending = Boolean(
     submission.data && isSubmissionPending(submission.data.status),
   );
+  useEffect(() => {
+    if (
+      !active ||
+      !gradingPending ||
+      !userId ||
+      typeof EventSource === "undefined"
+    )
+      return;
+    if (Date.now() - active.watchStartedAt >= WATCH_DURATION_MS) return;
+    const key = ["submission", userId, active.id];
+    const stream = new EventSource(
+      "/api/v1/submissions/" + active.id + "/events",
+    );
+    function fallback() {
+      stream.close();
+      setConnectedWatch((previous) => (previous === active ? null : previous));
+    }
+    stream.addEventListener("status", (event: MessageEvent<string>) => {
+      let status: unknown;
+      try {
+        const update = JSON.parse(event.data) as {
+          submission_id?: unknown;
+          status?: unknown;
+        };
+        if (update.submission_id !== active.id) return fallback();
+        status = update.status;
+      } catch {
+        return fallback();
+      }
+      if (
+        typeof status !== "string" ||
+        !["QUEUED", "RUNNING", "DONE", "FAILED"].includes(status)
+      )
+        return fallback();
+      if (isSubmissionPending(status)) {
+        setConnectedWatch(active);
+      } else {
+        fallback();
+      }
+      if (queryClient.getQueryData<SubmissionView>(key)?.status !== status) {
+        void queryClient.refetchQueries({
+          queryKey: key,
+          exact: true,
+          type: "active",
+        });
+      }
+    });
+    stream.onerror = fallback;
+    return () => stream.close();
+  }, [active, gradingPending, queryClient, userId]);
   useEffect(() => {
     if (!active || !gradingPending) return;
     const timer = window.setTimeout(

@@ -6,6 +6,8 @@ import { useAuth } from "@/features/auth/use-auth";
 import { downloadText } from "@/lib/download-text";
 import { roadmapExample } from "./roadmap-example";
 import { RoadmapGraph } from "./roadmap-graph";
+import { PlacementEditor } from "./placement-editor";
+import { SharedRoadmapControls } from "./shared-roadmap-controls";
 import {
   edgeError,
   MAX_NODES,
@@ -32,11 +34,18 @@ export function RoadmapEditor() {
   const { user } = useAuth();
   if (user?.role !== "ADMIN") return null;
   const storageKey = `edusky:roadmap-draft:v1:${user.id}`;
-  return <Editor key={storageKey} storageKey={storageKey} />;
+  return <Editor key={storageKey} storageKey={storageKey} userId={user.id} />;
 }
 
-function Editor({ storageKey }: { storageKey: string }) {
+function Editor({
+  storageKey,
+  userId,
+}: {
+  storageKey: string;
+  userId: number;
+}) {
   const [draft, setDraft] = useState(() => loadDraft(storageKey));
+  const [newGraph, setNewGraph] = useState(0);
   const [selectedId, setSelectedId] = useState<string>();
   const [destination, setDestination] = useState("");
   const [error, setError] = useState("");
@@ -69,6 +78,7 @@ function Editor({ storageKey }: { storageKey: string }) {
       )
     )
       return;
+    if (next === newRoadmap) setNewGraph((previous) => previous + 1);
     select(next.nodes[0]?.id);
     update(
       next,
@@ -108,13 +118,31 @@ function Editor({ storageKey }: { storageKey: string }) {
     const title = String(values.get("title")).trim();
     const description = String(values.get("description")).trim();
     const courseSlug = String(values.get("courseSlug")).trim();
-    if (!title || !validCourseSlug.test(courseSlug)) {
-      setError("Nhập tiêu đề và kiểm tra đường dẫn khóa học.");
+    const lessonSlug = String(values.get("lessonSlug")).trim();
+    const exerciseId = Number(values.get("exerciseId"));
+    if (
+      !title ||
+      !validCourseSlug.test(courseSlug) ||
+      !validCourseSlug.test(lessonSlug) ||
+      (lessonSlug && !courseSlug) ||
+      (exerciseId &&
+        (!Number.isSafeInteger(exerciseId) || exerciseId < 1 || courseSlug))
+    ) {
+      setError(
+        "Nhập tiêu đề và gắn một khóa, một bài học trong khóa hoặc một ID bài tập.",
+      );
       return;
     }
     const nodes = draft.nodes.map((node) =>
       node.id === selected.id
-        ? { ...node, title, description, courseSlug }
+        ? {
+            ...node,
+            title,
+            description,
+            courseSlug,
+            lessonSlug: lessonSlug || undefined,
+            exerciseId: exerciseId || undefined,
+          }
         : node,
     );
     update({ ...draft, nodes }, "Đã lưu thông tin nút.");
@@ -137,8 +165,8 @@ function Editor({ storageKey }: { storageKey: string }) {
       <header className={styles.headline}>
         <h1>Trình dựng lộ trình</h1>
         <p>
-          Bản nháp lưu trong tab. Tải JSON để lưu lâu dài hoặc chuyển cho người
-          khác mở lại.
+          Chỉnh sửa sơ đồ trong tab. Lưu bản nháp trên máy chủ trước khi xuất
+          bản.
         </p>
       </header>
       <div className={styles.form}>
@@ -146,10 +174,22 @@ function Editor({ storageKey }: { storageKey: string }) {
           <span>Tên lộ trình</span>
           <input
             className="input"
-            maxLength={120}
+            maxLength={200}
             value={draft.title}
             onChange={(event) =>
               update({ ...draft, title: event.target.value })
+            }
+          />
+        </label>
+        <label className="form-field">
+          <span>Mô tả lộ trình</span>
+          <textarea
+            className="input"
+            rows={2}
+            maxLength={1000}
+            value={draft.description ?? ""}
+            onChange={({ target }) =>
+              update({ ...draft, description: target.value })
             }
           />
         </label>
@@ -202,6 +242,12 @@ function Editor({ storageKey }: { storageKey: string }) {
           </button>
         </div>
       </div>
+      <SharedRoadmapControls
+        key={newGraph}
+        draft={draft}
+        apply={update}
+        userId={userId}
+      />
       <div className={styles.notice}>
         <p className="muted">
           Kéo nút bằng tay nắm. Bạn cũng có thể đổi cấp và vị trí trong bảng
@@ -239,7 +285,7 @@ function Editor({ storageKey }: { storageKey: string }) {
                     className="input"
                     name="title"
                     defaultValue={selected.title}
-                    maxLength={100}
+                    maxLength={200}
                     required
                   />
                 </label>
@@ -249,8 +295,29 @@ function Editor({ storageKey }: { storageKey: string }) {
                     className="textarea"
                     name="description"
                     defaultValue={selected.description}
-                    maxLength={700}
+                    maxLength={600}
                     rows={3}
+                  />
+                </label>
+                <label className="form-field">
+                  <span>Đường dẫn bài học trong khóa</span>
+                  <input
+                    className="input"
+                    name="lessonSlug"
+                    defaultValue={selected.lessonSlug}
+                    maxLength={100}
+                    placeholder="xin-chao-python"
+                  />
+                </label>
+                <label className="form-field">
+                  <span>ID bài tập (dùng riêng)</span>
+                  <input
+                    className="input"
+                    name="exerciseId"
+                    type="number"
+                    min={1}
+                    step={1}
+                    defaultValue={selected.exerciseId}
                   />
                 </label>
                 <label className="form-field">
@@ -412,6 +479,10 @@ function Editor({ storageKey }: { storageKey: string }) {
           )}
         </aside>
       </div>
+      <PlacementEditor
+        items={draft.placement ?? []}
+        save={(placement) => update({ ...draft, placement })}
+      />
     </div>
   );
 }
