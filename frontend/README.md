@@ -26,23 +26,23 @@ Trình duyệt gọi `/api/v1` cùng origin với FE. Next.js chuyển yêu cầ
 | `/courses/[courseSlug]` | Chi tiết khóa, mục lục và tiến độ |
 | `/courses/[courseSlug]/lessons/[lessonSlug]` | Đọc Markdown, lưu tiến độ, đánh dấu hoàn thành và hỏi Tutor theo bài |
 | `/dashboard` | Tiếp tục học theo gợi ý của backend, xem tiến độ từng khóa và trạng thái xác minh |
-| `/roadmaps` | Sơ đồ năng lực minh họa năm cấp, các cạnh tiên quyết, chi tiết theo nút và đường dẫn sang tài nguyên |
+| `/roadmaps` | Roadmap công khai năm cấp, quan hệ tiên quyết, kiểm tra đầu vào và tiến độ theo node. Có sơ đồ mẫu khi danh sách chưa có bản phát hành |
 | `/roadmaps/[courseSlug]` | Mục lục bài học và tiến độ theo khóa lấy từ Backend |
 | `/practice` | Chọn khóa và mở các bài tập đã xuất bản |
 | `/playground` | Chạy thử HTML, CSS và JavaScript trong iframe riêng, có thể mở trực tiếp từ ví dụ Web trong bài học |
-| `/exercises/[exerciseId]` | Soạn và nộp Python, xem kết quả và dùng lại mã. Tutor xuất hiện khi API xác nhận bài tập thuộc bài học đang mở |
+| `/exercises/[exerciseId]` | Soạn và nộp Python, xem kết quả qua SSE và polling dự phòng, dùng lại mã và mở lời giải khi đủ điều kiện |
 | `/login`, `/register` | Phiên cookie, CSRF và quay về tác vụ đang làm |
 | `/account`, `/verify-email`, `/reset-password` | Hồ sơ và trạng thái email, gửi và xác nhận liên kết, đặt lại mật khẩu và đăng nhập lại |
-| `/author` | Bàn biên soạn cho tác giả và quản trị viên. Soạn theo mẫu, xem trước, lưu nháp trong tab, xuất gói gửi duyệt và mở phản hồi |
+| `/author` | Lưu bản nháp bài học trong khóa được phân công, gửi duyệt và xem lịch sử. Có mẫu, xem trước và trao đổi bằng tệp |
 | `/admin/courses` | Danh mục quản trị và tạo khóa nháp |
-| `/admin/roadmaps` | Dựng lộ trình với năm cấp, kéo-thả, nối cạnh, kiểm tra vòng lặp, lưu nháp trong tab và nhập/xuất JSON |
-| `/admin/reviews` | Mở gói gửi duyệt, xem trước nội dung và tải tệp phản hồi |
-| `/admin/courses/[courseSlug]` | Biên tập, xuất bản/thu hồi, thêm và đổi thứ tự bài |
-| `/admin/courses/[courseSlug]/lessons/[lessonSlug]` | Biên tập Markdown và xuất bản/thu hồi bài |
+| `/admin/roadmaps` | Dựng lộ trình, kéo-thả, nối cạnh, quản lý đề đầu vào, lưu và xuất bản bản trên máy chủ |
+| `/admin/reviews` | Mở hàng đợi, đối chiếu snapshot, yêu cầu sửa, duyệt, xuất bản và khôi phục |
+| `/admin/courses/[courseSlug]` | Biên tập khóa, thêm và đổi thứ tự bài, phân công tác giả |
+| `/admin/courses/[courseSlug]/lessons/[lessonSlug]` | Biên tập Markdown, quản lý bản nháp bài tập Python và phát hành bộ test |
 
 Đăng ký tạo học viên. Trang đến mặc định theo `/auth/me` là Góc học tập cho `LEARNER`, Bàn biên soạn cho `AUTHOR` và Quản trị khóa học cho `ADMIN`. Các liên kết quay lại màn hợp lệ vẫn hoạt động. Backend cấp vai trò tác giả và quản trị, đồng thời kiểm tra quyền và chủ sở hữu theo yêu cầu.
 
-Tác giả tải gói JSON từ Bàn biên soạn và chuyển cho Admin. Admin mở gói trong Rà soát nội dung, tải tệp quyết định kèm nhận xét và chuyển lại cho Tác giả. Với bài học, Admin có thể tải Markdown để nhập vào CMS hiện tại. FE dọn bản thảo trong tab khi đổi phiên. Hợp đồng Roadmap tổng thể, bài kiểm tra đầu vào, tiến độ theo nút và luồng duyệt trên máy chủ nằm trong [bàn giao API cốt lõi](../docs/BACKEND_HANDOFF_CORE.md).
+Quy trình bài học dùng bản nháp và quyết định duyệt lưu trên máy chủ. Các công cụ nhập/xuất Markdown và trao đổi JSON vẫn có trong Bàn biên soạn. FE dọn bản thảo lưu trong tab khi đổi phiên. [Bàn giao tích hợp](../docs/CORE_BACKEND_DELIVERY.md)
 
 Sandbox dùng luồng nộp bài bất đồng bộ của backend. FE theo dõi `QUEUED` và `RUNNING`, hiển thị `DONE` cùng verdict, hoặc lỗi hạ tầng `FAILED`. Sau 90 giây, người học có thể chủ động tiếp tục kiểm tra. Bản nháp mã được giữ trong `sessionStorage`, theo từng bài và tài khoản. Khi trình duyệt chặn storage, bản nháp được giữ trong bộ nhớ của tab.
 
@@ -100,4 +100,4 @@ npm run e2e
 
 Bộ E2E chạy production build trên Chromium với API Spring Boot, PostgreSQL, Redis và worker trong Compose riêng. Các ca kiểm thử đi qua email Mailpit, phiên và dữ liệu theo tài khoản, lộ trình, Tutor, Sandbox và quản trị. Xem cổng, trace và cách chạy lại tại [hướng dẫn E2E](../infra/e2e/README.md).
 
-Mailpit nhận thư và các fixture cung cấp kết quả Tutor và Judge0 cho bộ test local. Trước pilot, nhóm cần nghiệm thu SMTP, Judge0 và OpenAI nếu bật Tutor trên staging dùng chung. Các biến môi trường và phạm vi pilot nằm trong [bàn giao backend](../docs/FRONTEND_HANDOFF.md).
+Mailpit nhận thư và các fixture cung cấp kết quả Tutor và Judge0 cho bộ test local. Nghiệm thu SMTP, Judge0 và nhà cung cấp Tutor đã chọn trên staging trước khi mở pilot. [Runbook Azure](../docs/AZURE_DEPLOYMENT.md) · [Bàn giao backend](../docs/FRONTEND_HANDOFF.md)

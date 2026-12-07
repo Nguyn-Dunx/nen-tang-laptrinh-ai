@@ -1,6 +1,6 @@
 - **Mục đích** Ghi thay đổi đáng chú ý cho người dùng, bên tích hợp và vận hành.
 - **Đối tượng đọc** Dev, bên tích hợp và người chuẩn bị release.
-- **Cập nhật lần cuối** 2026-12-03
+- **Cập nhật lần cuối** 2026-12-07
 - **Owner** Backend
 
 # Changelog
@@ -17,8 +17,11 @@
 - API bài học trả bài trước, bài sau và hỗ trợ tìm bài tập theo slug thông qua endpoint riêng.
 - Tiến độ bài học theo tài khoản, Tiếp tục học và roadmap công khai theo thứ tự bài đã xuất bản.
 - Hạn mức thao tác tài khoản, xác minh email, đặt lại mật khẩu và thu hồi phiên cũ.
-- Gợi ý Tutor từ dữ liệu công khai và verdict của chủ bài nộp, với adapter OpenAI và hạn mức Redis.
+- Gợi ý Tutor theo trích đoạn bài học công khai và verdict của chủ bài nộp. Spring AI hỗ trợ OpenAI, Azure OpenAI v1 và API tương thích OpenAI. Backend kiểm soát quota và điều kiện xem lời giải.
 - Cấu hình staging, metrics có bearer token, quy tắc cảnh báo, diễn tập restore và bộ E2E Chromium với worker stub.
+- Quy trình phân công tác giả, gửi duyệt, phát hành và khôi phục bài học. Roadmap có bản nháp, bài kiểm tra đầu vào và tiến độ theo node.
+- CMS bài tập Python cho Admin với test công khai và ẩn. FE theo dõi trạng thái qua SSE và dùng polling dự phòng.
+- Image web Next.js standalone và runbook triển khai Azure.
 
 ### Fixed
 
