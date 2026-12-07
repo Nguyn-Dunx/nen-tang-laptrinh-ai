@@ -45,6 +45,20 @@ class TutorContextReader {
                 hintLevel(grading.unsuccessfulAttempts()));
     }
 
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    ExerciseCatalog.ReferenceSolution solution(long userId, long exerciseId) {
+        var solution =
+                exercises
+                        .findReferenceSolution(exerciseId)
+                        .orElseThrow(
+                                () -> new ApiException(HttpStatus.NOT_FOUND, "SOLUTION_NOT_FOUND"));
+        var grading = history.summarize(userId, exerciseId);
+        if (!grading.accepted() && grading.unsuccessfulAttempts() < 6) {
+            throw new ApiException(HttpStatus.LOCKED, "SOLUTION_LOCKED");
+        }
+        return solution;
+    }
+
     private int hintLevel(long unsuccessfulAttempts) {
         if (unsuccessfulAttempts >= 4) {
             return 3;

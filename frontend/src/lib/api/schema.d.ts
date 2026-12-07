@@ -582,6 +582,403 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/author/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liệt kê khóa học trong phạm vi tác giả */
+        get: operations["listAuthorCourses"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/courses/{courseId}/lesson-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liệt kê bản nháp của tác giả trong khóa */
+        get: operations["listLessonDrafts"];
+        put?: never;
+        /** Tạo bản nháp bài học */
+        post: operations["createLessonDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/lesson-drafts/{draftId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc bản nháp theo phạm vi sở hữu */
+        get: operations["getLessonDraft"];
+        /** Lưu nội dung với revision hiện tại */
+        put: operations["updateLessonDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/lesson-drafts/{draftId}/review-submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gửi snapshot của revision hiện tại */
+        post: operations["submitLessonDraftForReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/lesson-drafts/{draftId}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Xem lịch sử gửi duyệt và quyết định */
+        get: operations["listLessonReviewHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/lesson-drafts/{draftId}/reviews/{reviewId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc kết quả duyệt thuộc phạm vi tác giả */
+        get: operations["getOwnLessonReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/review-queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lọc hàng đợi duyệt theo trạng thái, khóa hoặc tác giả */
+        get: operations["listEditorialReviewQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{reviewId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc bản đã gửi và phiên bản công khai hiện hành */
+        get: operations["getEditorialReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{reviewId}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Duyệt hoặc yêu cầu chỉnh sửa bản đã gửi */
+        post: operations["decideEditorialReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{reviewId}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Xuất bản đúng snapshot đã duyệt */
+        post: operations["publishEditorialReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{reviewId}/restorations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Khôi phục bản từng công khai thành revision mới */
+        post: operations["restoreEditorialReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courses/{courseSlug}/authors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liệt kê tác giả được phân công cho khóa */
+        get: operations["listCourseAuthors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/courses/{courseSlug}/authors/{authorId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Phân công tài khoản AUTHOR vào khóa */
+        put: operations["assignCourseAuthor"];
+        post?: never;
+        /** Thu hồi phân công vào khóa */
+        delete: operations["removeCourseAuthor"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning-paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liệt kê các Roadmap đang công khai */
+        get: operations["listPublishedLearningPaths"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning-paths/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc đồ thị Roadmap công khai */
+        get: operations["getPublishedLearningPath"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/learning-paths/{slug}/placement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc đề đầu vào theo phiên bản đang công khai */
+        get: operations["getLearningPathPlacement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/learning-paths": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liệt kê Roadmap nháp và phiên bản đã phát hành nếu có */
+        get: operations["listLearningPathDrafts"];
+        put?: never;
+        /** Tạo Roadmap nháp */
+        post: operations["createLearningPath"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/learning-paths/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc bản nháp và revision hiện tại */
+        get: operations["getLearningPathDraft"];
+        /** Lưu nguyên tử đồ thị và bài đánh giá */
+        put: operations["saveLearningPathDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/learning-paths/{id}/publication": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Phát hành snapshot của revision đã kiểm tra */
+        post: operations["publishLearningPath"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc tiến độ từng node của tài khoản hiện tại */
+        get: operations["getLearningPathProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{id}/placement-attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc lịch sử đánh giá riêng của tài khoản */
+        get: operations["listLearningPathPlacementAttempts"];
+        put?: never;
+        /** Chấm đầu vào phía server và lưu cấp đề xuất */
+        post: operations["gradeLearningPathPlacement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{id}/placement-attempts/{attemptId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc một kết quả đầu vào của tài khoản */
+        get: operations["getPlacementAttempt"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exercises/{exerciseId}/solution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc lời giải của tác giả khi đã Accepted hoặc có ít nhất sáu bài chấm chưa đạt */
+        get: operations["getEditorialExerciseSolution"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -727,6 +1124,12 @@ export interface components {
             status: string;
         };
         ProblemDetail: {
+            /** Format: int64 */
+            currentRevision?: number;
+            nodeId?: string;
+            fromNodeId?: string;
+            toNodeId?: string;
+            questionId?: string;
             /**
              * Format: uri-reference
              * @example about:blank
@@ -895,8 +1298,352 @@ export interface components {
             page: number;
             size: number;
         };
+        LearningPathDraftPage: {
+            items: {
+                /** Format: int64 */
+                id: number;
+                slug: string;
+                title: string;
+                /** Format: int64 */
+                revision: number;
+                /** Format: int64 */
+                publishedRevision: number | null;
+            }[];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+        };
+        CreateEditorialDraft: components["schemas"]["CreateLesson"] & {
+            /**
+             * Format: int64
+             * @description Chỉ Admin được chỉ định một tác giả đã được phân công.
+             */
+            authorId?: number;
+        };
+        ExpectedRevision: {
+            /** Format: int64 */
+            revision: number;
+        };
+        CourseAuthorList: {
+            authors: {
+                /** Format: int64 */
+                id: number;
+                /** Format: email */
+                email: string;
+            }[];
+        };
+        AuthorCourse: {
+            /** Format: int64 */
+            courseId: number;
+            slug: string;
+            title: string;
+            canCreateLesson: boolean;
+        };
+        AuthorCoursePage: {
+            items: components["schemas"]["AuthorCourse"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+        };
+        LessonDraft: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            courseId: number;
+            courseSlug: string;
+            /** Format: int64 */
+            authorId: number;
+            slug: string;
+            title: string;
+            bodyMarkdown: string;
+            /** Format: int64 */
+            lessonId: number | null;
+            /** Format: int64 */
+            revision: number;
+            /** @enum {string} */
+            status: "DRAFT" | "IN_REVIEW" | "CHANGES_REQUESTED" | "APPROVED" | "PUBLISHED";
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        LessonDraftPage: {
+            items: components["schemas"]["LessonDraft"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+        };
+        ReviseLessonDraft: {
+            /** Format: int64 */
+            revision: number;
+            title: string;
+            bodyMarkdown: string;
+        };
+        EditorialDecision: {
+            /** @enum {string} */
+            decision: "APPROVE" | "REQUEST_CHANGES";
+            comment?: string;
+        };
+        EditorialReview: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            draftId: number;
+            /** Format: int64 */
+            courseId: number;
+            courseSlug: string;
+            /** Format: int64 */
+            authorId: number;
+            lessonSlug: string;
+            /** Format: int64 */
+            revision: number;
+            title: string;
+            /** @enum {string} */
+            status: "IN_REVIEW" | "CHANGES_REQUESTED" | "APPROVED" | "PUBLISHED";
+            /** Format: date-time */
+            submittedAt: string;
+            /** Format: int64 */
+            decidedBy: number | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            comment: string | null;
+            /** Format: int64 */
+            publishedBy: number | null;
+            /** Format: date-time */
+            publishedAt: string | null;
+            /** Format: int64 */
+            restoredFromReviewId: number | null;
+        };
+        EditorialReviewPage: {
+            items: components["schemas"]["EditorialReview"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+        };
+        EditorialReviewDetail: {
+            review: components["schemas"]["EditorialReview"];
+            bodyMarkdown: string;
+            decisions: {
+                /** @enum {string} */
+                status: "APPROVED" | "CHANGES_REQUESTED";
+                /** Format: int64 */
+                actorId: number;
+                comment: string | null;
+                /** Format: date-time */
+                decidedAt: string;
+            }[];
+            publicLesson: {
+                /** Format: int64 */
+                id: number;
+                title: string;
+                bodyMarkdown: string;
+                /** Format: date-time */
+                publishedAt: string;
+            } | null;
+        };
+        CreateLearningPath: {
+            slug: string;
+            title: string;
+            description: string;
+        };
+        LearningPathResource: {
+            /** @enum {string} */
+            type: "COURSE" | "LESSON" | "EXERCISE";
+            courseSlug?: string | null;
+            lessonSlug?: string | null;
+            /** Format: int64 */
+            exerciseId?: number | null;
+        };
+        LearningPathNode: {
+            id: string;
+            /** @enum {string} */
+            level: "BEGINNER" | "FOUNDATION" | "INTERMEDIATE" | "ADVANCED" | "SENIOR";
+            title: string;
+            description: string;
+            position: number;
+            /** Format: double */
+            x?: number | null;
+            /** Format: double */
+            y?: number | null;
+            resource: components["schemas"]["LearningPathResource"];
+        };
+        LearningPathPublicNode: {
+            id: string;
+            /** @enum {string} */
+            level: "BEGINNER" | "FOUNDATION" | "INTERMEDIATE" | "ADVANCED" | "SENIOR";
+            title: string;
+            description: string;
+            position: number;
+            /** Format: double */
+            x: number | null;
+            /** Format: double */
+            y: number | null;
+            resource: components["schemas"]["LearningPathResource"];
+            available: boolean;
+        };
+        LearningPathEdge: {
+            fromNodeId: string;
+            toNodeId: string;
+        };
+        SaveLearningPathDraft: {
+            /** Format: int64 */
+            revision: number;
+            title: string;
+            description: string;
+            nodes: components["schemas"]["LearningPathNode"][];
+            edges: components["schemas"]["LearningPathEdge"][];
+            placement: components["schemas"]["PlacementDraftQuestion"][];
+        };
+        LearningPathDraft: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            publishedRevision: number | null;
+            title: string;
+            description: string;
+            nodes: components["schemas"]["LearningPathNode"][];
+            edges: components["schemas"]["LearningPathEdge"][];
+            placement: components["schemas"]["PlacementDraftQuestion"][];
+        };
+        LearningPathItem: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            title: string;
+            description: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            publishedAt: string;
+        };
+        LearningPathPage: {
+            items: components["schemas"]["LearningPathItem"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+        };
+        PublishedLearningPath: {
+            /** Format: int64 */
+            id: number;
+            slug: string;
+            title: string;
+            description: string;
+            /** Format: int64 */
+            version: number;
+            /** Format: date-time */
+            publishedAt: string;
+            levels: ("BEGINNER" | "FOUNDATION" | "INTERMEDIATE" | "ADVANCED" | "SENIOR")[];
+            nodes: components["schemas"]["LearningPathPublicNode"][];
+            edges: components["schemas"]["LearningPathEdge"][];
+            hasPlacement: boolean;
+        };
+        PlacementChoice: {
+            id: string;
+            label: string;
+        };
+        PlacementDraftQuestion: {
+            id: string;
+            prompt: string;
+            choices: components["schemas"]["PlacementChoice"][];
+            correctChoiceId: string;
+        };
+        PlacementQuestion: {
+            id: string;
+            prompt: string;
+            choices: components["schemas"]["PlacementChoice"][];
+        };
+        PublishedPlacement: {
+            /** Format: int64 */
+            pathId: number;
+            /** Format: int64 */
+            version: number;
+            questions: components["schemas"]["PlacementQuestion"][];
+        };
+        PlacementAnswer: {
+            questionId: string;
+            choiceId: string;
+        };
+        SubmitPlacement: {
+            /** Format: int64 */
+            version: number;
+            answers: components["schemas"]["PlacementAnswer"][];
+        };
+        PlacementAttempt: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            version: number;
+            percent: number;
+            /** @enum {string} */
+            recommendedLevel: "BEGINNER" | "FOUNDATION" | "INTERMEDIATE" | "ADVANCED" | "SENIOR";
+            startNodeId: string | null;
+            /** Format: date-time */
+            submittedAt: string;
+        };
+        PlacementAttemptPage: {
+            items: components["schemas"]["PlacementAttempt"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+        };
+        LearningPathProgress: {
+            /** Format: int64 */
+            pathId: number;
+            /** Format: int64 */
+            version: number;
+            percent: number;
+            nodes: {
+                nodeId: string;
+                percent: number;
+                /** @enum {string} */
+                status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "UNAVAILABLE";
+            }[];
+        };
+        ExerciseSolution: {
+            /** Format: int64 */
+            exerciseId: number;
+            language: string;
+            sourceCode: string;
+        };
     };
     responses: {
+        /** @description Payload hoặc tham số không hợp lệ. Xem code và trường lỗi nếu có. */
+        ValidationError: {
+            headers: {
+                "X-Request-Id": components["headers"]["RequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /** @description Tài nguyên thiếu, chưa công khai, hoặc nằm ngoài phạm vi tài khoản. */
+        ResourceNotFound: {
+            headers: {
+                "X-Request-Id": components["headers"]["RequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
+        /** @description Trạng thái hoặc phiên bản xung đột. Tải dữ liệu mới trước khi thử lại. */
+        StateConflict: {
+            headers: {
+                "X-Request-Id": components["headers"]["RequestId"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["ProblemDetail"];
+            };
+        };
         /** @description Vượt hạn mức thao tác tài khoản. Mã lỗi AUTH_RATE_LIMITED. */
         AuthRateLimited: {
             headers: {
@@ -1091,6 +1838,8 @@ export interface components {
         SessionCookie: string;
         /** @description ID yêu cầu do backend tạo, trùng với traceId trong lỗi API. */
         RequestId: string;
+        /** @description Đường dẫn tài nguyên mới trong phạm vi phiên hiện tại. */
+        CreatedLocation: string;
     };
     pathItems: never;
 }
@@ -2262,6 +3011,885 @@ export interface operations {
         responses: {
             200: components["responses"]["ProbeUp"];
             503: components["responses"]["ProbeUnavailable"];
+        };
+    };
+    listAuthorCourses: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthorCoursePage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+        };
+    };
+    listLessonDrafts: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                courseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDraftPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    createLessonDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                courseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateEditorialDraft"];
+            };
+        };
+        responses: {
+            /** @description Tài nguyên đã tạo. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    Location: components["headers"]["CreatedLocation"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDraft"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    getLessonDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDraft"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    updateLessonDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                draftId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviseLessonDraft"];
+            };
+        };
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonDraft"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    submitLessonDraftForReview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                draftId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpectedRevision"];
+            };
+        };
+        responses: {
+            /** @description Tài nguyên đã tạo. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    Location: components["headers"]["CreatedLocation"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialReview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    listLessonReviewHistory: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                draftId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialReviewPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    getOwnLessonReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draftId: number;
+                reviewId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialReview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    listEditorialReviewQueue: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+                status?: "IN_REVIEW" | "CHANGES_REQUESTED" | "APPROVED" | "PUBLISHED";
+                courseId?: number;
+                authorId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialReviewPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+        };
+    };
+    getEditorialReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reviewId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialReviewDetail"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    decideEditorialReview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                reviewId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EditorialDecision"];
+            };
+        };
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialReview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    publishEditorialReview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                reviewId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialReview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    restoreEditorialReview: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                reviewId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpectedRevision"];
+            };
+        };
+        responses: {
+            /** @description Tài nguyên đã tạo. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    Location: components["headers"]["CreatedLocation"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EditorialReview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    listCourseAuthors: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                courseSlug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseAuthorList"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    assignCourseAuthor: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                courseSlug: string;
+                authorId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quyền biên tập đã được cập nhật. */
+            204: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    removeCourseAuthor: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                courseSlug: string;
+                authorId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Quyền biên tập đã được cập nhật. */
+            204: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    listPublishedLearningPaths: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningPathPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+        };
+    };
+    getPublishedLearningPath: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishedLearningPath"];
+                };
+            };
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    getLearningPathPlacement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishedPlacement"];
+                };
+            };
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    listLearningPathDrafts: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh mục Roadmap cho quản trị. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningPathDraftPage"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+        };
+    };
+    createLearningPath: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLearningPath"];
+            };
+        };
+        responses: {
+            /** @description Tài nguyên đã tạo. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    Location: components["headers"]["CreatedLocation"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningPathDraft"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    getLearningPathDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningPathDraft"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    saveLearningPathDraft: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveLearningPathDraft"];
+            };
+        };
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningPathDraft"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    publishLearningPath: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExpectedRevision"];
+            };
+        };
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublishedLearningPath"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    getLearningPathProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningPathProgress"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    listLearningPathPlacementAttempts: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementAttemptPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    gradeLearningPathPlacement: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitPlacement"];
+            };
+        };
+        responses: {
+            /** @description Tài nguyên đã tạo. */
+            201: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    Location: components["headers"]["CreatedLocation"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementAttempt"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    getPlacementAttempt: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                attemptId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacementAttempt"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    getEditorialExerciseSolution: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseSolution"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            /** @description Lời giải chưa mở. Mã lỗi SOLUTION_LOCKED. */
+            423: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
 }

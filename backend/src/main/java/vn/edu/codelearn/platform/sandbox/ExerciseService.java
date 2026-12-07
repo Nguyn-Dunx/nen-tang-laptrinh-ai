@@ -27,6 +27,11 @@ class ExerciseService implements ExerciseCatalog {
         return exercises.findPromptExercise(lessonId, exerciseId);
     }
 
+    @Override
+    public Optional<ReferenceSolution> findReferenceSolution(long exerciseId) {
+        return exercises.findReferenceSolution(exerciseId);
+    }
+
     @Transactional(readOnly = true)
     ExerciseViews.ExerciseView getExercise(long exerciseId) {
         var exercise =

@@ -77,6 +77,24 @@ class ExerciseRepository {
                 .optional();
     }
 
+    Optional<ExerciseCatalog.ReferenceSolution> findReferenceSolution(long exerciseId) {
+        return jdbc.sql(
+                        """
+                SELECT solution.language, solution.source_code FROM exercise_reference_solution solution
+                JOIN exercise ON exercise.id = solution.exercise_id
+                JOIN published_lesson lesson ON lesson.id = exercise.lesson_id
+                WHERE exercise.id = :exerciseId
+                """)
+                .param("exerciseId", exerciseId)
+                .query(
+                        (row, index) ->
+                                new ExerciseCatalog.ReferenceSolution(
+                                        exerciseId,
+                                        row.getString("language"),
+                                        row.getString("source_code")))
+                .optional();
+    }
+
     List<ExerciseViews.PublicTestCase> findPublicTestCases(long exerciseId) {
         return jdbc.sql(
                         """

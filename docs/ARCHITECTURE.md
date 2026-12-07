@@ -48,11 +48,13 @@ flowchart LR
 | `submission` | `SubmissionController → SubmissionService → SubmissionRepository`. Worker dùng `GradingService` và `GradingRepository`, nối Redis qua `SubmissionQueue`. | Nộp bài, polling, lịch sử và verdict Python có kiểm thử. |
 | `common` | Security filter, health, request ID, Problem Detail và Redis window limiter. | Dùng chung cho các API. |
 | `learning` | `LearningController → LearningService → LearningRepository`. Ghi bảng tiến độ, đọc `PublishedCatalog` và view `published_lesson`. | Tiến độ, Tiếp tục học và roadmap chỉ đọc. |
-| `tutor` | Controller và service gọi `TutorContextReader`, Redis quota, rồi `TutorProvider` qua HTTP. | Gợi ý theo bài, bậc theo verdict của chủ sở hữu, adapter OpenAI bật qua cấu hình. |
+| `learning` Roadmap tổng thể | `LearningPathService` phát hành snapshot đồ thị và bài đầu vào. Read model tính tiến độ theo tài nguyên công khai và dữ liệu phiên. | Bản nháp, phát hành, phân loại đầu vào và tiến độ từng node. |
+| `tutor` | Controller và service gọi `TutorContextReader`, Redis quota, rồi `TutorProvider` qua Spring AI `ChatClient`. | Gợi ý theo bậc và lời giải tác giả có điều kiện. |
 
 - Mỗi module ghi bảng của mình qua repository nội bộ. Module gọi nhau qua API Java công khai và model biên. Một PR thêm dependency phải kiểm tra hướng phụ thuộc và tránh chu trình để giữ khả năng tách module.
 - PostgreSQL là nguồn dữ liệu chuẩn cho bài nộp. Sau commit, API enqueue ID qua Redis. Worker có thể lấy bài chờ từ PostgreSQL, cập nhật lease trước từng test case và chỉ ghi kết quả nếu còn giữ đúng attempt. Rollout runner thực cần môi trường cô lập và nghiệm thu riêng. [Thiết kế Sandbox](sandbox/ARCHITECTURE.md)
 - Khóa học sở hữu view `published_lesson` để Catalog, Sandbox và Submission dùng chung quy tắc hiển thị. `ExerciseCatalog` cho phép Catalog đọc tóm tắt bài tập theo ID nội bộ của bài học. [Hợp đồng Khóa học](COURSE_MODULE.md) · [OpenAPI](api/openapi.yaml)
+- `content` lưu phiên bản soạn và snapshot review riêng khỏi bảng bài công khai. Khi xuất bản, cập nhật bài và trạng thái review trong một transaction, dưới cùng khóa ghi theo khóa học. [Bàn giao cốt lõi](CORE_BACKEND_DELIVERY.md)
 
 Ví dụ ranh giới Java khi đọc ngữ cảnh công khai.
 
