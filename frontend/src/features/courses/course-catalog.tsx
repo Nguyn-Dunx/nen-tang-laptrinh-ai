@@ -14,6 +14,7 @@ import { useState } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/feedback";
 import { SiteFooter } from "@/components/site-footer";
 import { catalogQueries, coursePath, type CourseSummary } from "@/lib/catalog";
+import { ContinueLearning } from "@/features/learning/continue-learning";
 
 export function CourseCover({
   course,
@@ -122,6 +123,9 @@ export function CourseCatalog() {
             </div>
           </div>
         </section>
+        <div className="page-container catalog-continue">
+          <ContinueLearning />
+        </div>
         <section className="page-container catalog-section" id="courses">
           <div className="section-heading">
             <div>

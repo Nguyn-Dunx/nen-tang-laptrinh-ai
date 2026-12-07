@@ -1,11 +1,19 @@
 import assert from "node:assert/strict";
 import { afterEach, test } from "node:test";
-import { api, ApiError, getErrorMessage } from "./client.ts";
+import {
+  api,
+  ApiError,
+  cancelSessionWrites,
+  getErrorMessage,
+} from "./client.ts";
 
 const originalFetch = globalThis.fetch;
+const originalWindow = globalThis.window;
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
+  if (originalWindow === undefined) delete globalThis.window;
+  else globalThis.window = originalWindow;
 });
 
 function json(data, status = 200, headers = {}) {
@@ -141,4 +149,56 @@ test("cancelled queries retain their abort reason", async () => {
     new DOMException("Navigation cancelled this request", "AbortError"),
   );
   await assert.rejects(pending, (error) => error === controller.signal.reason);
+});
+
+test("private 401 requests expire the session without treating guest auth checks as expiry", async () => {
+  const events = [];
+  globalThis.window = { dispatchEvent: (event) => events.push(event.type) };
+  globalThis.fetch = async () => json({ code: "UNAUTHENTICATED" }, 401);
+  await assert.rejects(api.get("/me/learning/continue"), { status: 401 });
+  await assert.rejects(api.get("/auth/me"), { status: 401 });
+  assert.deepEqual(events, ["edusky-session-expired"]);
+});
+
+test("a cancelled previous-account response cannot expire a newer session", async () => {
+  const events = [];
+  const controller = new AbortController();
+  globalThis.window = { dispatchEvent: (event) => events.push(event.type) };
+  globalThis.fetch = async () => {
+    controller.abort();
+    return json({ code: "UNAUTHENTICATED" }, 401);
+  };
+  await assert.rejects(
+    api.get("/me/learning/continue", { signal: controller.signal }),
+    (error) => error === controller.signal.reason,
+  );
+  assert.deepEqual(events, []);
+});
+
+test("a write waiting for CSRF is dropped when the account session changes", async () => {
+  const calls = [];
+  let completeCsrf;
+  globalThis.fetch = async (url) => {
+    calls.push(url);
+    return new Promise((resolve) => {
+      completeCsrf = resolve;
+    });
+  };
+  const write = api.put("/me/learning/courses/python/lessons/first", {
+    status: "COMPLETED",
+  });
+  cancelSessionWrites();
+  completeCsrf(json({ headerName: "X-CSRF-TOKEN", token: "new-session" }));
+  await assert.rejects(write, { name: "AbortError" });
+  assert.deepEqual(calls, ["/api/v1/auth/csrf"]);
+
+  const responses = [
+    json({ headerName: "X-CSRF-TOKEN", token: "new-session" }),
+    new Response(null, { status: 204 }),
+  ];
+  globalThis.fetch = async () => responses.shift();
+  await api.put("/me/learning/courses/python/lessons/second", {
+    status: "IN_PROGRESS",
+  });
+  assert.equal(responses.length, 0);
 });

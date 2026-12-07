@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  CheckCircle2,
   Code2,
   List,
   Play,
@@ -14,9 +15,18 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/feedback";
 import { SiteFooter } from "@/components/site-footer";
 import { catalogQueries, lessonPath } from "@/lib/catalog";
 import { CourseCover } from "./course-catalog";
+import { CourseProgress } from "@/features/learning/course-progress";
+import { courseEntry } from "@/features/learning/course-entry";
+import {
+  learningQueries,
+  progressLabels,
+} from "@/features/learning/learning-api";
+import { useAuth } from "@/features/auth/use-auth";
 
 export function CourseDetail({ courseSlug }: { courseSlug: string }) {
   const course = useQuery(catalogQueries.course(courseSlug));
+  const { user } = useAuth();
+  const progress = useQuery(learningQueries.course(user?.id, courseSlug));
   if (course.isPending)
     return (
       <main id="main-content" className="page-container content-page">
@@ -30,7 +40,7 @@ export function CourseDetail({ courseSlug }: { courseSlug: string }) {
       </main>
     );
   const data = course.data;
-  const first = data.lessons[0];
+  const entry = courseEntry(data.lessons, progress.data);
 
   return (
     <>
@@ -47,14 +57,23 @@ export function CourseDetail({ courseSlug }: { courseSlug: string }) {
                 </span>
                 <h1>{data.title}</h1>
                 <p>{data.summary}</p>
-                {first && (
+                <div className="course-intro-actions">
+                  {entry.lesson && (
+                    <Link
+                      className="button button-primary button-large"
+                      href={lessonPath(courseSlug, entry.lesson.slug)}
+                    >
+                      {entry.label} <ArrowRight size={18} />
+                    </Link>
+                  )}
                   <Link
-                    className="button button-primary button-large"
-                    href={lessonPath(courseSlug, first.slug)}
+                    className="button button-secondary button-large"
+                    href={`/roadmaps/${encodeURIComponent(courseSlug)}`}
                   >
-                    Bắt đầu bài đầu tiên <ArrowRight size={18} />
+                    Xem mục lục bài học <ArrowRight size={16} />
                   </Link>
-                )}
+                </div>
+                <CourseProgress courseSlug={courseSlug} />
               </div>
               <CourseCover course={data} large />
             </div>
@@ -81,7 +100,25 @@ export function CourseDetail({ courseSlug }: { courseSlug: string }) {
                       </span>
                       <div>
                         <h3>{lesson.title}</h3>
-                        <span>Bài học</span>
+                        <span
+                          className={
+                            entry.bySlug.get(lesson.slug)?.status ===
+                            "COMPLETED"
+                              ? "course-lesson-done"
+                              : undefined
+                          }
+                        >
+                          {entry.bySlug.get(lesson.slug)?.status ===
+                            "COMPLETED" && (
+                            <CheckCircle2 size={14} aria-hidden="true" />
+                          )}
+                          {progress.data
+                            ? progressLabels[
+                                entry.bySlug.get(lesson.slug)?.status ??
+                                  "NOT_STARTED"
+                              ]
+                            : "Bài học"}
+                        </span>
                       </div>
                       <span className="lesson-open">
                         <Play size={15} /> Mở bài học

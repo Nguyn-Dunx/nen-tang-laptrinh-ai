@@ -7,17 +7,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { ApiError, api, getErrorMessage } from "@/lib/api/client";
 import type { Account, Credentials } from "@/lib/api/types";
-import { updateSessionCache } from "./use-auth";
-
-export function safeReturnTo(value: string | null): string {
-  if (!value?.startsWith("/") || value.startsWith("//")) return "/courses";
-  if (/[\\\u0000-\u001f\u007f]/.test(value)) return "/courses";
-
-  const destination = new URL(value, "https://edusky.local");
-  if (destination.origin !== "https://edusky.local") return "/courses";
-  if (["/login", "/register"].includes(destination.pathname)) return "/courses";
-  return `${destination.pathname}${destination.search}${destination.hash}`;
-}
+import { ErrorReference } from "@/components/error-reference";
+import { safeReturnTo, signedInDestination } from "./role-workspace";
+import { beginSessionChange, updateSessionCache } from "./use-auth";
+import "./auth-security.css";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const isRegistration = mode === "register";
@@ -32,12 +25,15 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
 
   const authenticate = useMutation({
     mutationFn: async (credentials: Credentials) => {
+      const revision = beginSessionChange(queryClient);
       await api.post<void | Account>(`/auth/${mode}`, credentials);
       const account = await api.get<Account>("/auth/me");
-      await updateSessionCache(queryClient, account);
+      const current = await updateSessionCache(queryClient, account, revision);
+      return current ? account : null;
     },
-    onSuccess: () => {
-      router.replace(returnTo);
+    onSuccess: (account) => {
+      if (!account) return;
+      router.replace(signedInDestination(account.role, returnTo));
       router.refresh();
     },
   });
@@ -67,7 +63,7 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         : authenticate.error
           ? getErrorMessage(authenticate.error)
           : "");
-  const alternateHref = `${isRegistration ? "/login" : "/register"}?returnTo=${encodeURIComponent(returnTo)}`;
+  const alternateHref = `${isRegistration ? "/login" : "/register"}${returnTo ? `?returnTo=${encodeURIComponent(returnTo)}` : ""}`;
 
   return (
     <main className="auth-page" id="main-content">
@@ -107,11 +103,21 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           <p>
             {isRegistration
               ? "Tạo tài khoản để nộp bài và theo dõi lịch sử thực hành."
-              : "Đăng nhập để tiếp tục thực hành và xem bài đã nộp."}
+              : "Đăng nhập để mở không gian làm việc theo vai trò của bạn."}
           </p>
         </div>
 
         <form className="auth-form" onSubmit={handleSubmit}>
+          {search.get("reset") === "success" && (
+            <p className="success-message" role="status">
+              Mật khẩu đã được cập nhật. Hãy đăng nhập bằng mật khẩu mới.
+            </p>
+          )}
+          {search.get("expired") === "1" && (
+            <p className="notice" role="status">
+              Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại để tiếp tục.
+            </p>
+          )}
           <div className="form-field">
             <label htmlFor="auth-email">Email</label>
             <input
@@ -166,17 +172,18 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
             )}
           </div>
 
+          {!isRegistration && (
+            <Link className="auth-forgot-link" href="/reset-password">
+              Quên mật khẩu?
+            </Link>
+          )}
+
           {error && (
             <p className="error-message" role="alert">
               {error}
             </p>
           )}
-          {authenticate.error instanceof ApiError &&
-            authenticate.error.traceId && (
-              <small className="error-reference">
-                Mã hỗ trợ {authenticate.error.traceId}
-              </small>
-            )}
+          <ErrorReference error={authenticate.error} />
 
           <button
             className="button button-primary"

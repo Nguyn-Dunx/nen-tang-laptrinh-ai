@@ -60,6 +60,9 @@ function LessonEditor({
       queryClient.invalidateQueries({ queryKey: ["course"] }),
       queryClient.invalidateQueries({ queryKey: ["lesson"] }),
       queryClient.invalidateQueries({ queryKey: ["lesson-exercises"] }),
+      queryClient.invalidateQueries({ queryKey: ["roadmap"] }),
+      queryClient.invalidateQueries({ queryKey: ["learning"] }),
+      queryClient.invalidateQueries({ queryKey: ["exercise"] }),
     ]);
   }
   const save = useMutation({
@@ -98,12 +101,14 @@ function LessonEditor({
             Bài {lesson.position} · /{lesson.slug}
           </p>
         </div>
-        <Link
-          href={`/courses/${encodeURIComponent(courseSlug)}/lessons/${encodeURIComponent(lesson.slug)}`}
-          className="button button-secondary"
-        >
-          Mở bài học <ArrowUpRight size={16} aria-hidden="true" />
-        </Link>
+        {lesson.publishedAt && (
+          <Link
+            href={`/courses/${encodeURIComponent(courseSlug)}/lessons/${encodeURIComponent(lesson.slug)}`}
+            className="button button-secondary"
+          >
+            Mở bài học <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
+        )}
       </header>
       <div className="admin-grid admin-lesson-grid">
         <section className="panel">

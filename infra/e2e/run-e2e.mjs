@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { mkdir, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { api, password, register } from "./api-session.mjs";
@@ -10,8 +12,10 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const frontend = fileURLToPath(new URL("../../frontend/", import.meta.url));
 const project = `codelearn-e2e-${randomUUID().slice(0, 8)}`;
 const adminEmail = "admin-e2e@example.test";
-const env = {
-  ...process.env,
+const authorEmail = "author-e2e@example.test";
+const prepareOnly = process.env.E2E_PREPARE_ONLY === "1";
+const keepRunning = prepareOnly || process.env.E2E_KEEP_RUNNING === "1";
+const fixtureEnv = {
   COMPOSE_PROJECT_NAME: project,
   DB_NAME: "codelearn_e2e",
   DB_USER: "codelearn_e2e",
@@ -25,7 +29,10 @@ const env = {
   E2E_METRICS_TOKEN: randomUUID(),
   E2E_ADMIN_EMAIL: adminEmail,
   E2E_ADMIN_PASSWORD: password,
+  E2E_AUTHOR_EMAIL: authorEmail,
+  E2E_COMPOSE_PROJECT: project,
 };
+const env = { ...process.env, ...fixtureEnv };
 const args = [
   "compose",
   "--env-file",
@@ -42,22 +49,22 @@ const args = [
   "e2e",
 ];
 
-function run(file, parameters, cwd = root) {
-  const result = spawnSync(file, parameters, { cwd, env, stdio: "inherit" });
-  if (result.error) throw result.error;
+async function run(file, parameters, cwd = root) {
+  const child = spawn(file, parameters, { cwd, env, stdio: "inherit" });
+  const [status, signal] = await once(child, "exit");
   assert.equal(
-    result.status,
+    status,
     0,
-    `Failed: ${file} ${parameters.slice(0, 2).join(" ")}`,
+    `Failed: ${file} ${parameters.slice(0, 2).join(" ")} (${signal || `exit ${status}`})`,
   );
 }
 
 const compose = (...parameters) => run("docker", [...args, ...parameters]);
 
-async function waitForApi() {
+async function waitForApi(baseUrl = api) {
   const deadline = Date.now() + 60_000;
   while (Date.now() < deadline) {
-    const response = await fetch(api + "/actuator/health/readiness", {
+    const response = await fetch(baseUrl + "/actuator/health/readiness", {
       signal: AbortSignal.timeout(1500),
     }).catch(() => null);
     if (response?.ok && (await response.json()).status === "UP") return;
@@ -67,11 +74,20 @@ async function waitForApi() {
 }
 
 try {
-  compose("up", "-d", "--build", "--wait", "backend", "judge0-stub");
+  await compose(
+    "up",
+    "-d",
+    "--build",
+    "--wait",
+    "backend",
+    "judge0-stub",
+    "mailpit",
+  );
   await waitForApi();
-  compose("up", "-d", "worker");
-  await register(adminEmail);
-  compose(
+  await compose("up", "-d", "worker", "backend-limited");
+  await waitForApi("http://127.0.0.1:18090");
+  await Promise.all([register(adminEmail), register(authorEmail)]);
+  await compose(
     "exec",
     "-T",
     "postgres",
@@ -83,24 +99,33 @@ try {
     "-d",
     env.DB_NAME,
     "-c",
-    "UPDATE account SET role = 'ADMIN' WHERE email = 'admin-e2e@example.test'",
+    "UPDATE account SET role = 'ADMIN' WHERE email = 'admin-e2e@example.test'; UPDATE account SET role = 'AUTHOR' WHERE email = 'author-e2e@example.test'",
   );
-  run(
-    process.execPath,
-    ["node_modules/@playwright/test/cli.js", "test"],
-    frontend,
-  );
-  await checkSandbox(compose, env.E2E_METRICS_TOKEN);
+  if (keepRunning) {
+    await mkdir(new URL("../../.local/", import.meta.url), { recursive: true });
+    await writeFile(
+      new URL("../../.local/frontend-e2e-runtime.json", import.meta.url),
+      JSON.stringify({ project, env: fixtureEnv, composeArgs: args }, null, 2),
+    );
+  }
+  if (!prepareOnly) {
+    await run(
+      process.execPath,
+      ["node_modules/@playwright/test/cli.js", "test"],
+      frontend,
+    );
+    await checkSandbox(compose, env.E2E_METRICS_TOKEN);
+  }
 } catch (error) {
-  await Promise.resolve()
-    .then(() => compose("logs", "--tail", "20", "backend", "worker"))
-    .catch(() => {});
+  await compose("logs", "--tail", "20", "backend", "worker").catch(() => {});
   throw error;
 } finally {
-  compose("down", "--volumes", "--remove-orphans");
-  spawnSync("docker", ["image", "rm", env.E2E_BACKEND_IMAGE], {
-    cwd: root,
-    env,
-    stdio: "ignore",
-  });
+  if (keepRunning) {
+    console.log(
+      "Isolated E2E services retained. Runtime state is in .local/frontend-e2e-runtime.json.",
+    );
+  } else {
+    await compose("down", "--volumes", "--remove-orphans");
+    await run("docker", ["image", "rm", env.E2E_BACKEND_IMAGE]).catch(() => {});
+  }
 }

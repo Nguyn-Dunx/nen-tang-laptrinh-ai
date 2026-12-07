@@ -1,0 +1,28 @@
+.upload {
+  position: relative;
+  width: fit-content;
+  cursor: pointer;
+}
+
+.upload:focus-within {
+  outline: 2px solid var(--teal);
+  outline-offset: 3px;
+}
+
+.reviewBody {
+  min-width: 0;
+  padding: 24px;
+  overflow-wrap: anywhere;
+}
+
+.reviewBody > span + h2 {
+  margin-top: 14px;
+}
+
+.connections {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}

@@ -2,6 +2,12 @@ import type { CsrfToken } from "./types";
 
 const API_BASE = "/api/v1";
 const REQUEST_TIMEOUT_MS = 15_000;
+let writeSession = new AbortController();
+
+export function cancelSessionWrites() {
+  writeSession.abort();
+  writeSession = new AbortController();
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -55,9 +61,13 @@ async function request<T>(
   }
 
   const timeout = AbortSignal.timeout(options.timeoutMs ?? REQUEST_TIMEOUT_MS);
-  const signal = options.signal
-    ? AbortSignal.any([options.signal, timeout])
-    : timeout;
+  const isAuth = path.startsWith("/auth/");
+  const sessionSignal =
+    method !== "GET" && !isAuth ? writeSession.signal : null;
+  const signals = [timeout];
+  if (options.signal) signals.push(options.signal);
+  if (sessionSignal) signals.push(sessionSignal);
+  const signal = AbortSignal.any(signals);
   const headers = new Headers({ Accept: "application/json" });
 
   try {
@@ -70,6 +80,8 @@ async function request<T>(
     }
     if (body !== undefined) headers.set("Content-Type", "application/json");
 
+    // The session can change while a write is waiting for its CSRF token.
+    signal.throwIfAborted();
     const response = await fetch(`${API_BASE}${path}`, {
       method,
       credentials: "include",
@@ -85,7 +97,17 @@ async function request<T>(
     const responseBody = await response.text();
     return responseBody ? (JSON.parse(responseBody) as T) : (undefined as T);
   } catch (error) {
-    if (error instanceof ApiError || options.signal?.aborted) throw error;
+    if (options.signal?.aborted || sessionSignal?.aborted) throw signal.reason;
+    if (
+      error instanceof ApiError &&
+      error.status === 401 &&
+      !isAuth &&
+      !signal.aborted &&
+      typeof window !== "undefined"
+    ) {
+      window.dispatchEvent(new Event("edusky-session-expired"));
+    }
+    if (error instanceof ApiError) throw error;
     if (timeout.aborted) throw new ApiError(0, "REQUEST_TIMEOUT");
     throw new ApiError(0, "NETWORK_ERROR");
   }

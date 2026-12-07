@@ -18,6 +18,9 @@ const WATCH_DURATION_MS = 90_000;
 export function useSubmission(exerciseId: number, userId: number | undefined) {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<SelectedSubmission | null>(null);
+  const [pausedWatch, setPausedWatch] = useState<SelectedSubmission | null>(
+    null,
+  );
   const submitLock = useRef(false);
   const active = selected?.ownerId === userId ? selected : null;
   const submission = useQuery({
@@ -64,6 +67,18 @@ export function useSubmission(exerciseId: number, userId: number | undefined) {
       }
     },
   });
+
+  const gradingPending = Boolean(
+    submission.data && isSubmissionPending(submission.data.status),
+  );
+  useEffect(() => {
+    if (!active || !gradingPending) return;
+    const timer = window.setTimeout(
+      () => setPausedWatch(active),
+      Math.max(0, active.watchStartedAt + WATCH_DURATION_MS - Date.now()),
+    );
+    return () => window.clearTimeout(timer);
+  }, [active, gradingPending]);
 
   useEffect(() => {
     if (submission.data && !isSubmissionPending(submission.data.status)) {
@@ -114,12 +129,8 @@ export function useSubmission(exerciseId: number, userId: number | undefined) {
     pending:
       create.isPending ||
       Boolean(active && submission.isPending) ||
-      Boolean(submission.data && isSubmissionPending(submission.data.status)),
-    watchPaused: Boolean(
-      active &&
-      submission.data &&
-      isSubmissionPending(submission.data.status) &&
-      submission.dataUpdatedAt - active.watchStartedAt >= WATCH_DURATION_MS,
-    ),
+      gradingPending,
+    watchPaused:
+      gradingPending && pausedWatch === active && !submission.isError,
   };
 }

@@ -52,6 +52,7 @@ jobs:
         if: failure()
         with:
           name: edusky-e2e-traces
-          path: frontend/test-results
+          path: .local/frontend-e2e-results
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 5

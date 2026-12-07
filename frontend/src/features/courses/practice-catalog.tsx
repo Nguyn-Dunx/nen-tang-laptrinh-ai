@@ -72,22 +72,33 @@ function CourseExercises({ courseSlug }: { courseSlug: string }) {
 }
 
 export function PracticeCatalog() {
-  const courses = useQuery(catalogQueries.courses());
+  const [page, setPage] = useState(0);
+  const courses = useQuery(catalogQueries.courses(page));
   const [selection, setSelection] = useState("");
-  const selected = selection || courses.data?.items[0]?.slug || "";
+  const selected =
+    courses.data?.items.find((course) => course.slug === selection)?.slug ??
+    courses.data?.items[0]?.slug;
+  function showPage(next: number) {
+    setSelection("");
+    setPage(next);
+  }
   return (
     <main id="main-content" className="page-container practice-page">
-      <div className="practice-heading">
+      <div className="practice-heading practice-heading-actions">
         <div>
           <div className="practice-heading-icon">
             <Terminal size={25} />
           </div>
-          <h1>Biến kiến thức thành kỹ năng.</h1>
+          <h1>Thực hành lập trình</h1>
           <p>
             Chọn một bài tập, tự viết lời giải và nhận phản hồi từ bộ chấm tự
             động.
           </p>
         </div>
+        <Link className="button button-secondary" href="/playground">
+          <Code2 size={18} aria-hidden="true" /> Thử mã Web{" "}
+          <ArrowRight size={16} aria-hidden="true" />
+        </Link>
       </div>
       {courses.isPending ? (
         <LoadingState />
@@ -96,7 +107,7 @@ export function PracticeCatalog() {
           error={courses.error}
           retry={() => void courses.refetch()}
         />
-      ) : courses.data.items.length ? (
+      ) : selected ? (
         <>
           <div className="practice-toolbar">
             <label htmlFor="practice-course">Bài tập theo khóa học</label>
@@ -113,6 +124,33 @@ export function PracticeCatalog() {
               ))}
             </select>
           </div>
+          {courses.data.totalElements > courses.data.size && (
+            <div
+              className="pagination practice-course-pages"
+              aria-label="Phân trang khóa học"
+            >
+              <button
+                className="button button-secondary"
+                disabled={page === 0}
+                onClick={() => showPage(page - 1)}
+              >
+                Khóa trước
+              </button>
+              <span>
+                Trang {page + 1} /{" "}
+                {Math.ceil(courses.data.totalElements / courses.data.size)}
+              </span>
+              <button
+                className="button button-secondary"
+                disabled={
+                  (page + 1) * courses.data.size >= courses.data.totalElements
+                }
+                onClick={() => showPage(page + 1)}
+              >
+                Khóa tiếp theo
+              </button>
+            </div>
+          )}
           <CourseExercises key={selected} courseSlug={selected} />
         </>
       ) : (

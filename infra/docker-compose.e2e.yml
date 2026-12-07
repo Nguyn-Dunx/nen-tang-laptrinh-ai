@@ -3,17 +3,60 @@ x-qa-database: &qa-database
   DB_USER: ${DB_USER}
   DB_PASSWORD: ${DB_PASSWORD}
   REDIS_HOST: redis
-  REDIS_PORT: '6379'
+  REDIS_PORT: "6379"
   REDIS_PASSWORD: ${REDIS_PASSWORD}
 
 services:
   backend:
     image: ${E2E_BACKEND_IMAGE}
+    build:
+      context: ..
+      dockerfile: infra/e2e/Dockerfile
     environment:
+      SPRING_PROFILES_ACTIVE: dev,e2e
       MANAGEMENT_ENDPOINTS: health,prometheus
       READINESS_COMPONENTS: readinessState,db,redis
       OPS_METRICS_TOKEN: ${E2E_METRICS_TOKEN}
-      AUTH_RATE_IP_REQUESTS: '150'
+      AUTH_RATE_IP_REQUESTS: "500"
+      AUTH_RATE_ACCOUNT_REQUESTS: "30"
+      AUTH_REQUIRE_VERIFIED_EMAIL: "true"
+      TUTOR_ENABLED: "false"
+      AUTH_MAIL_ENABLED: "true"
+      AUTH_MAIL_FROM: edusky-e2e@example.test
+      AUTH_LINK_ORIGIN: http://127.0.0.1:13000
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: "1025"
+      SMTP_AUTH: "false"
+      SMTP_STARTTLS: "false"
+      TUTOR_MAX_PER_MINUTE: "2"
+      TUTOR_MAX_PER_USER_DAY: "3"
+      TUTOR_MAX_TOTAL_PER_DAY: "200"
+    depends_on:
+      mailpit:
+        condition: service_started
+
+  backend-limited:
+    image: ${E2E_BACKEND_IMAGE}
+    profiles: [e2e]
+    environment:
+      <<: *qa-database
+      SPRING_PROFILES_ACTIVE: dev
+      SERVER_ADDRESS: 0.0.0.0
+      SERVER_PORT: "8080"
+      FRONTEND_ORIGINS: http://127.0.0.1:13000
+      AUTH_RATE_IP_REQUESTS: "500"
+      AUTH_RATE_ACCOUNT_REQUESTS: "30"
+      AUTH_REQUIRE_VERIFIED_EMAIL: "true"
+      READINESS_COMPONENTS: readinessState,db,redis
+      TUTOR_ENABLED: "false"
+      SANDBOX_SUBMISSIONS_ENABLED: "false"
+    ports:
+      - "127.0.0.1:18090:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
   worker:
     image: ${E2E_BACKEND_IMAGE}
@@ -22,8 +65,8 @@ services:
       <<: *qa-database
       SPRING_PROFILES_ACTIVE: worker
       JUDGE0_BASE_URL: http://judge0-stub:2358
-      JUDGE0_PYTHON_LANGUAGE_ID: '71'
-      SANDBOX_WORKER_POLL_INTERVAL_MS: '25'
+      JUDGE0_PYTHON_LANGUAGE_ID: "71"
+      SANDBOX_WORKER_POLL_INTERVAL_MS: "25"
     depends_on:
       judge0-stub:
         condition: service_started
@@ -31,6 +74,14 @@ services:
   judge0-stub:
     image: node:24-alpine
     profiles: [e2e]
-    command: ['node', '/test/judge0-stub.mjs']
+    command: ["node", "/test/judge0-stub.mjs"]
     volumes:
       - ./e2e/judge0-stub.mjs:/test/judge0-stub.mjs:ro
+
+  mailpit:
+    image: axllent/mailpit:v1.34.1
+    profiles: [e2e]
+    environment:
+      MP_MAX_MESSAGES: "500"
+    ports:
+      - "127.0.0.1:18025:8025"

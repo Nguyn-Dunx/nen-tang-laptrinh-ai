@@ -19,9 +19,12 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useState } from "react";
 import { Markdown } from "@/components/markdown";
+import { ErrorReference } from "@/components/error-reference";
 import { useAuth } from "@/features/auth/use-auth";
-import { api, getErrorMessage } from "@/lib/api/client";
+import { TutorPanel } from "@/features/tutor/tutor-panel";
+import { api, ApiError, getErrorMessage } from "@/lib/api/client";
 import type { ExerciseView } from "@/lib/api/types";
+import { catalogQueries, exercisePath, lessonPath } from "@/lib/catalog";
 import { SubmissionHistory } from "./submission-history";
 import { SubmissionResults } from "./submission-results";
 import { SubmittedSource } from "./submitted-source";
@@ -77,10 +80,14 @@ function WorkspaceBody({
   exercise,
   userId,
   loginHref,
+  courseSlug,
+  lessonSlug,
 }: {
   exercise: ExerciseView;
   userId: number | undefined;
   loginHref: string;
+  courseSlug?: string;
+  lessonSlug?: string;
 }) {
   const [code, setCode] = useDraftCode(
     exercise.id,
@@ -218,6 +225,13 @@ function WorkspaceBody({
                 "Chưa xác nhận được bài nộp. Hãy kiểm tra lịch sử trước khi thử lại.",
               )}
             </p>
+            {grading.create.error instanceof ApiError &&
+              grading.create.error.code === "EMAIL_VERIFICATION_REQUIRED" && (
+                <Link className="text-link" href="/verify-email">
+                  Xác minh email để tiếp tục
+                </Link>
+              )}
+            <ErrorReference error={grading.create.error} />
             <button
               className="button button-ghost button-small"
               onClick={() => setTab("history")}
@@ -225,6 +239,15 @@ function WorkspaceBody({
               Kiểm tra lịch sử bài nộp
             </button>
           </div>
+        )}
+
+        {courseSlug && lessonSlug && (
+          <TutorPanel
+            courseSlug={courseSlug}
+            lessonSlug={lessonSlug}
+            exerciseId={exercise.id}
+            compact
+          />
         )}
 
         <div
@@ -305,6 +328,7 @@ function WorkspaceBody({
                   "Chưa cập nhật được kết quả chấm.",
                 )}
               </p>
+              <ErrorReference error={grading.submission.error} />
               <button
                 className="button button-secondary button-small"
                 onClick={grading.resume}
@@ -381,14 +405,22 @@ export function ExerciseWorkspace({
     queryFn: ({ signal }) =>
       api.get<ExerciseView>(`/exercises/${exerciseId}`, { signal }),
   });
-  const backHref =
-    courseSlug && lessonSlug
-      ? `/courses/${encodeURIComponent(courseSlug)}/lessons/${encodeURIComponent(lessonSlug)}`
-      : "/courses";
-  const search = new URLSearchParams();
-  if (courseSlug) search.set("course", courseSlug);
-  if (lessonSlug) search.set("lesson", lessonSlug);
-  const returnTo = `/exercises/${exerciseId}${search.size ? `?${search}` : ""}`;
+  const lessonExercises = useQuery({
+    ...catalogQueries.exercises(courseSlug ?? "", lessonSlug ?? ""),
+    enabled: Boolean(courseSlug && lessonSlug && exercise.data),
+  });
+  const context =
+    courseSlug &&
+    lessonSlug &&
+    lessonExercises.data?.some(({ id }) => id === exerciseId)
+      ? { courseSlug, lessonSlug }
+      : undefined;
+  const backHref = context
+    ? lessonPath(context.courseSlug, context.lessonSlug)
+    : "/courses";
+  const returnTo = context
+    ? exercisePath(exerciseId, context.courseSlug, context.lessonSlug)
+    : `/exercises/${exerciseId}`;
   const loginHref = `/login?returnTo=${encodeURIComponent(returnTo)}`;
   const difficulty: Record<string, string> = {
     EASY: "Cơ bản",
@@ -407,7 +439,7 @@ export function ExerciseWorkspace({
       <div className="workspace-header">
         <Link href={backHref} className="back-link">
           <ArrowLeft size={16} />
-          {courseSlug && lessonSlug ? "Quay lại bài học" : "Khám phá khóa học"}
+          {context ? "Quay lại bài học" : "Khám phá khóa học"}
         </Link>
         {exercise.data && (
           <div className="workspace-title">
@@ -460,6 +492,8 @@ export function ExerciseWorkspace({
           exercise={exercise.data}
           userId={auth.user?.id}
           loginHref={loginHref}
+          courseSlug={context?.courseSlug}
+          lessonSlug={context?.lessonSlug}
         />
       )}
     </main>
