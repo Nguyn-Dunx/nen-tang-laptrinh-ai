@@ -17,18 +17,11 @@ jobs:
           username: ${{ secrets.ACR_USERNAME }}
           password: ${{ secrets.ACR_PASSWORD }}
 
-      - name: Build and push Backend (API + Worker)
-        uses: docker/build-push-action@v5
-        with:
-          context: ./backend
-          push: true
-          tags: acreduskyprod2026.azurecr.io/edusky/backend:v1
-
       - name: Build and push Frontend (Web)
         uses: docker/build-push-action@v5
         with:
           context: ./frontend
           push: true
-          tags: acreduskyprod2026.azurecr.io/edusky/web:v1
+          tags: acreduskyprod2026.azurecr.io/edusky/web:v2
           build-args: |
             BACKEND_URL=https://edusky-api.icyhill-93def9de.eastasia.azurecontainerapps.io
