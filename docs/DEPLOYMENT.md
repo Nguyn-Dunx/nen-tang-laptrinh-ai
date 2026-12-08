@@ -62,6 +62,8 @@ docker pull $env:BACKEND_IMAGE
 
 [Dữ liệu](DATABASE.md) · [Changelog](../CHANGELOG.md) · [Roadmap](ROADMAP.md)
 
+Hướng dẫn deploy backend lên Azure Container Apps và kết nối PostgreSQL/Redis bên ngoài: [Deploy trên Azure](AZURE_DEPLOYMENT.md).
+
 ## Checklist
 
 - [ ] Digest, cấu hình, smoke và phương án rollback có thể tái lập.
