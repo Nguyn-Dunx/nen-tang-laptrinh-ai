@@ -31,4 +31,4 @@ jobs:
           push: true
           tags: acreduskyprod2026.azurecr.io/edusky/web:v1
           build-args: |
-            BACKEND_URL=http://edusky-api
+            BACKEND_URL=https://edusky-api.icyhill-93def9de.eastasia.azurecontainerapps.io
