@@ -95,6 +95,9 @@ test("an author exports a course review package and admin returns a revision req
   browser,
 }) => {
   await staffLogin(page, "AUTHOR", "/author");
+  await page
+    .getByRole("tab", { name: "Soạn ngoại tuyến & Tệp gửi duyệt" })
+    .click();
   await page.getByLabel("Loại nội dung").selectOption("COURSE");
   await page.getByLabel("Tiêu đề bản thảo").fill("Khóa học thử nghiệm");
   await page.getByRole("button", { name: "Chèn mẫu khóa học" }).click();
@@ -107,6 +110,7 @@ test("an author exports a course review package and admin returns a revision req
   const admin = await browser.newPage();
   try {
     await staffLogin(admin, "ADMIN", "/admin/reviews");
+    await admin.getByRole("tab", { name: "Rà soát gói tệp (.json)" }).click();
     await admin.getByLabel("Tệp gửi duyệt").setInputFiles(packageFile);
     await expect(
       admin.getByRole("heading", { name: "Khóa học thử nghiệm" }),

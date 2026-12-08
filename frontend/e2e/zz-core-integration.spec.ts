@@ -31,34 +31,112 @@ test("assigned author resubmits a server draft and an admin releases only approv
   const slug = "editorial-" + randomUUID().slice(0, 8);
   const title = "Bài biên tập " + slug;
   const publicUrl = "/api/v1/courses/python-co-ban/lessons/" + slug;
+  const filterCourseSlug = "filter-course-" + randomUUID().slice(0, 8);
+  const filterCourseTitle = "Khóa lọc duyệt " + filterCourseSlug;
   try {
     await Promise.all([
       enter(admin, "E2E_ADMIN_EMAIL", "/admin/courses/python-co-ban"),
       enter(author, "E2E_AUTHOR_EMAIL", "/author"),
       enter(other, "E2E_SECOND_AUTHOR_EMAIL", "/author"),
     ]);
-    const accounts = await Promise.all(
+    const [authorAccount, otherAccount] = await Promise.all(
       [author, other].map(async (page) => {
         const response = await page.request.get("/api/v1/auth/me");
         expect(response.ok()).toBeTruthy();
         return (await response.json()) as { id: number; email: string };
       }),
     );
-    for (const account of accounts) {
-      await admin.getByLabel("ID tài khoản tác giả").fill(String(account.id));
-      await admin.getByRole("button", { name: "Phân công tác giả" }).click();
-      await expect(
-        admin.getByText(account.email + " · #" + account.id),
-      ).toBeVisible();
-    }
-    await author.reload();
+
+    const filterCourse = await writeApi(admin.request, "/admin/courses", {
+      slug: filterCourseSlug,
+      title: filterCourseTitle,
+      summary: "Khóa học dùng để kiểm tra bộ lọc hàng đợi duyệt.",
+    });
+    expect(filterCourse.status()).toBe(201);
+
+    await author.goto("/account");
+    await expect(
+      author.getByRole("heading", { name: "Tài khoản của bạn", exact: true }),
+    ).toBeVisible();
+    await expect(
+      author
+        .locator("dl > div")
+        .filter({ has: author.getByText("ID tài khoản", { exact: true }) })
+        .getByText("#" + authorAccount.id, { exact: true }),
+    ).toBeVisible();
+
+    const authorSearchResponse = admin.waitForResponse((response) => {
+      if (response.request().method() !== "GET") return false;
+      const url = new URL(response.url());
+      return (
+        url.pathname === "/api/v1/admin/authors" &&
+        url.searchParams.get("query") === authorAccount.email
+      );
+    });
+    await admin.getByLabel("Tìm tác giả theo email").fill(authorAccount.email);
+    expect((await authorSearchResponse).status()).toBe(200);
+    await expect(
+      admin.getByRole("button", { name: "Phân công " + authorAccount.email }),
+    ).toBeVisible();
+    await expect(
+      admin.getByRole("button", { name: "Phân công " + otherAccount.email }),
+    ).toHaveCount(0);
+    await admin
+      .getByRole("button", { name: "Phân công " + authorAccount.email })
+      .click();
+    await expect(
+      admin.getByText(authorAccount.email + " · #" + authorAccount.id),
+    ).toBeVisible();
+    await expect(
+      admin
+        .locator("li")
+        .filter({ hasText: authorAccount.email })
+        .filter({ hasText: "ID #" + authorAccount.id })
+        .getByText("Đã phân công", { exact: true }),
+    ).toBeVisible();
+
+    await admin
+      .getByLabel("ID tài khoản tác giả")
+      .fill(String(otherAccount.id));
+    await admin.getByRole("button", { name: "Phân công tác giả" }).click();
+    await expect(
+      admin.getByText(otherAccount.email + " · #" + otherAccount.id),
+    ).toBeVisible();
+
+    await author.goto("/author");
     await author.getByLabel("Khóa biên soạn").selectOption({ index: 1 });
     await authorDraft.selectOption("new");
+    await author
+      .getByLabel("Tiêu đề bản nháp trên máy chủ")
+      .fill("Điều kiện rẽ nhánh đầu tiên");
+    await expect(author.getByLabel("Đường dẫn bài mới")).toHaveValue(
+      "dieu-kien-re-nhanh-dau-tien",
+    );
     await author.getByLabel("Đường dẫn bài mới").fill(slug);
     await author.getByLabel("Tiêu đề bản nháp trên máy chủ").fill(title);
+    await expect(author.getByLabel("Đường dẫn bài mới")).toHaveValue(slug);
     await author
       .getByLabel("Markdown trên máy chủ")
       .fill("## Mục tiêu\n\nNội dung ban đầu.");
+    await author
+      .getByRole("button", { name: "Xem trước Markdown", exact: true })
+      .click();
+    const serverPreview = author.getByRole("region", {
+      name: "Xem trước bài học trên máy chủ",
+    });
+    await expect(
+      serverPreview.getByRole("heading", { name: title, exact: true }),
+    ).toBeVisible();
+    await expect(
+      serverPreview.getByRole("heading", { name: "Mục tiêu", exact: true }),
+    ).toBeVisible();
+    await expect(serverPreview.getByText("Nội dung ban đầu.")).toBeVisible();
+    await author
+      .getByRole("button", { name: "Soạn Markdown", exact: true })
+      .click();
+    await expect(author.getByLabel("Markdown trên máy chủ")).toHaveValue(
+      "## Mục tiêu\n\nNội dung ban đầu.",
+    );
     await author
       .getByRole("button", { name: "Lưu lên máy chủ", exact: true })
       .click();
@@ -95,7 +173,40 @@ test("assigned author resubmits a server draft and an admin releases only approv
     ).toBeVisible();
 
     await admin.goto("/admin/reviews");
-    await admin.getByRole("button", { name: title + " · Phiên bản 1" }).click();
+    const reviewItem = admin.getByRole("button", {
+      name: title + " · Phiên bản 1",
+    });
+    await expect(reviewItem).toBeVisible();
+    await expect(reviewItem).toContainText(authorAccount.email);
+
+    const courseFilter = admin.getByLabel("Khóa học");
+    await courseFilter.selectOption({
+      label: filterCourseTitle + " (/" + filterCourseSlug + ")",
+    });
+    await expect(
+      admin.getByText(
+        "Không có bài học nào khớp khóa học và trạng thái đã chọn.",
+      ),
+    ).toBeVisible();
+    await expect(reviewItem).toHaveCount(0);
+    await courseFilter.selectOption({
+      label: "Python cơ bản (/python-co-ban)",
+    });
+    await expect(reviewItem).toBeVisible();
+    await expect(reviewItem).toContainText(authorAccount.email);
+    await admin.getByRole("button", { name: "Hiện tất cả khóa học" }).click();
+    await expect(courseFilter).toHaveValue("");
+
+    await reviewItem.click();
+    const reviewDetail = admin.getByRole("region", {
+      name: "Chi tiết bản gửi duyệt",
+    });
+    await expect(
+      reviewDetail.locator("dl > div").filter({
+        has: reviewDetail.getByText("Tác giả gửi duyệt", { exact: true }),
+      }),
+    ).toContainText(authorAccount.email);
+
     await admin.getByLabel("Nhận xét cho tác giả").fill("Thêm ví dụ đầu vào.");
     await admin.getByRole("button", { name: "Yêu cầu sửa bài học" }).click();
     await expect(
