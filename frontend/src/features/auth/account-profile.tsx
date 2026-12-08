@@ -3,6 +3,7 @@
 import {
   ArrowRight,
   CheckCircle2,
+  Hash,
   KeyRound,
   LogOut,
   Mail,
@@ -61,9 +62,15 @@ export function AccountProfile() {
               <dl>
                 <div>
                   <dt>
-                    <Mail size={17} /> Email
+                    <Mail size={17} aria-hidden="true" /> Email
                   </dt>
                   <dd>{auth.user.email}</dd>
+                </div>
+                <div>
+                  <dt>
+                    <Hash size={17} aria-hidden="true" /> ID tài khoản
+                  </dt>
+                  <dd className="account-id">#{auth.user.id}</dd>
                 </div>
                 <div>
                   <dt>
