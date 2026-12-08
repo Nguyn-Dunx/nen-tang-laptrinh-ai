@@ -793,6 +793,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/authors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liệt kê tài khoản AUTHOR theo bộ lọc email */
+        get: operations["listAdminAuthors"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/courses/{courseSlug}/authors": {
         parameters: {
             query?: never;
@@ -1423,6 +1440,20 @@ export interface components {
             /** Format: int64 */
             revision: number;
         };
+        AdminAuthor: {
+            /** Format: int64 */
+            id: number;
+            /** Format: email */
+            email: string;
+            emailVerified: boolean;
+        };
+        AdminAuthorPage: {
+            items: components["schemas"]["AdminAuthor"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+        };
         CourseAuthorList: {
             authors: {
                 /** Format: int64 */
@@ -1493,6 +1524,8 @@ export interface components {
             courseSlug: string;
             /** Format: int64 */
             authorId: number;
+            /** Format: email */
+            authorEmail: string;
             lessonSlug: string;
             /** Format: int64 */
             revision: number;
@@ -3607,6 +3640,35 @@ export interface operations {
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["ResourceNotFound"];
             409: components["responses"]["StateConflict"];
+        };
+    };
+    listAdminAuthors: {
+        parameters: {
+            query?: {
+                /** @description Chuỗi con khớp không phân biệt hoa thường trên email tài khoản AUTHOR. */
+                query?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả yêu cầu. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAuthorPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
         };
     };
     listCourseAuthors: {
