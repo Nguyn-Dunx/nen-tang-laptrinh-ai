@@ -601,7 +601,7 @@
   color: var(--muted);
 }
 
-.bannerBody .text-link {
+.bannerBody :global(.text-link) {
   width: fit-content;
   color: var(--success);
 }

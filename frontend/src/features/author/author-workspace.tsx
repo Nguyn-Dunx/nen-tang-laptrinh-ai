@@ -496,6 +496,8 @@ function DraftDesk({
         <label className="button button-secondary">
           <FileText size={16} aria-hidden="true" /> Mở phản hồi duyệt
           <input
+            id="review-feedback-file"
+            name="feedbackFile"
             type="file"
             accept=".json,application/json"
             className="sr-only"
@@ -590,7 +592,7 @@ function DraftDesk({
                   ? "Có thay đổi chưa lưu"
                   : saved
                     ? "Đã lưu trong tab này"
-                    : "Bản thảo mới"}
+                    : "Chưa lưu trong tab"}
               </p>
             </div>
             <MarkdownFilePicker
@@ -604,6 +606,8 @@ function DraftDesk({
             <label className="form-field">
               <span>Loại nội dung</span>
               <select
+                id="draft-kind"
+                name="kind"
                 className="input"
                 value={draft.kind}
                 onChange={(event) => {
@@ -621,8 +625,11 @@ function DraftDesk({
             <label className="form-field">
               <span>Khóa học hoặc bài liên quan (tùy chọn)</span>
               <input
+                id="draft-reference"
+                name="reference"
                 className="input"
                 maxLength={200}
+                placeholder="Ví dụ: python-co-ban"
                 value={draft.reference}
                 onChange={(event) =>
                   setDraft({ ...draft, reference: event.target.value })
@@ -636,6 +643,7 @@ function DraftDesk({
             </label>
             <input
               id="draft-title"
+              name="title"
               ref={titleInput}
               className="input"
               value={draft.title}
@@ -684,8 +692,20 @@ function DraftDesk({
             </button>
           </div>
           {preview ? (
-            <section className={styles.preview} aria-label="Xem trước bài học">
-              <h3>{draft.title.trim() || "Tiêu đề bài học"}</h3>
+            <section
+              className={styles.preview}
+              aria-label={
+                draft.kind === "LESSON"
+                  ? "Xem trước bài học"
+                  : `Xem trước ${contentKinds[draft.kind].label.toLowerCase()}`
+              }
+            >
+              <h3>
+                {draft.title.trim() ||
+                  (draft.kind === "LESSON"
+                    ? "Tiêu đề bài học"
+                    : `Tiêu đề ${contentKinds[draft.kind].label.toLowerCase()}`)}
+              </h3>
               {draft.bodyMarkdown.trim() ? (
                 <Markdown allowImages={false}>{draft.bodyMarkdown}</Markdown>
               ) : (
@@ -701,6 +721,7 @@ function DraftDesk({
               </label>
               <textarea
                 id="draft-body"
+                name="bodyMarkdown"
                 className={`textarea ${styles.markdownInput}`}
                 aria-describedby="draft-markdown-help"
                 value={draft.bodyMarkdown}

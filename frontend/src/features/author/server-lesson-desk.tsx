@@ -110,6 +110,7 @@ export function ServerLessonDesk({
   const [message, setMessage] = useState("");
   const [dirty, setDirty] = useState(false);
   const [focusTitleCounter, setFocusTitleCounter] = useState(0);
+  const [newFormReset, setNewFormReset] = useState(0);
   const courseSelectRef = useRef<HTMLSelectElement>(null);
 
   const courses = useQuery({
@@ -182,6 +183,20 @@ export function ServerLessonDesk({
     setMessage("");
   }
 
+  function openNewDraft(targetCourseId: number) {
+    if (!confirmDiscard()) return;
+    if (targetCourseId !== activeCourseId) {
+      setCourseSelection(targetCourseId);
+      setDraftPage(0);
+    }
+    if (selected === null && dirty) {
+      setNewFormReset((count) => count + 1);
+    }
+    setSelected(null);
+    setMessage("");
+    setFocusTitleCounter((count) => count + 1);
+  }
+
   useImperativeHandle(deskRef, () => ({
     startNewDraft() {
       const targetCourse = course ?? courses.data?.items[0];
@@ -189,14 +204,7 @@ export function ServerLessonDesk({
         courseSelectRef.current?.focus({ preventScroll: true });
         return;
       }
-      if (!confirmDiscard()) return;
-      if (targetCourse.courseId !== activeCourseId) {
-        setCourseSelection(targetCourse.courseId);
-        setDraftPage(0);
-      }
-      setSelected(null);
-      setMessage("");
-      setFocusTitleCounter((count) => count + 1);
+      openNewDraft(targetCourse.courseId);
     },
   }));
 
@@ -238,6 +246,8 @@ export function ServerLessonDesk({
                 <label className="form-field">
                   <span>Khóa biên soạn</span>
                   <select
+                    id="server-course-select"
+                    name="courseId"
                     ref={courseSelectRef}
                     className="input"
                     value={activeCourseId ?? ""}
@@ -329,10 +339,7 @@ export function ServerLessonDesk({
                       <button
                         type="button"
                         className="button button-secondary"
-                        onClick={() => {
-                          chooseDraft(null);
-                          setFocusTitleCounter((count) => count + 1);
-                        }}
+                        onClick={() => openNewDraft(course.courseId)}
                       >
                         <Plus size={15} aria-hidden="true" /> Bài mới
                       </button>
@@ -354,6 +361,8 @@ export function ServerLessonDesk({
                     <label className="form-field">
                       <span>Bản nháp trên máy chủ</span>
                       <select
+                        id="server-draft-select"
+                        name="draftId"
                         className="input"
                         value={selected === null ? "new" : (selected ?? "")}
                         onChange={({ target }) =>
@@ -479,10 +488,7 @@ export function ServerLessonDesk({
               <button
                 type="button"
                 className="button button-primary"
-                onClick={() => {
-                  chooseDraft(null);
-                  setFocusTitleCounter((count) => count + 1);
-                }}
+                onClick={() => openNewDraft(course.courseId)}
               >
                 <Plus size={17} aria-hidden="true" /> Soạn bài học trên máy chủ
               </button>
@@ -505,7 +511,7 @@ export function ServerLessonDesk({
                         draft.data.revision,
                         draft.data.status,
                       ].join("-")
-                    : `new-${course.courseId}`
+                    : `new-${course.courseId}-${newFormReset}`
                 }
                 draft={draft.data}
                 courseId={course.courseId}
@@ -743,6 +749,8 @@ function DraftForm({
         <label className="form-field">
           <span>Tiêu đề bản nháp trên máy chủ</span>
           <input
+            id={`${bodyId}-title`}
+            name="title"
             ref={titleInput}
             className="input"
             value={title}
@@ -757,6 +765,7 @@ function DraftForm({
           <label className="form-field">
             <span>Đường dẫn bài mới</span>
             <input
+              id={`${bodyId}-slug`}
               className={`input ${styles.slugInput}`}
               name="slug"
               value={slug}
@@ -860,6 +869,7 @@ function DraftForm({
             <label htmlFor={bodyId}>Markdown trên máy chủ</label>
             <textarea
               id={bodyId}
+              name="bodyMarkdown"
               className={`textarea ${styles.markdownInput}`}
               aria-describedby={helpId}
               aria-invalid={overLimit || undefined}
