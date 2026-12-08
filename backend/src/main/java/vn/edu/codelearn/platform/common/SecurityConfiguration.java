@@ -49,6 +49,7 @@ class SecurityConfiguration {
     private static final String AUTHOR_API = "/api/v1/author/**";
     private static final String ADMIN_REVIEWS_API = "/api/v1/admin/reviews/**";
     private static final String ADMIN_REVIEW_QUEUE = "/api/v1/admin/review-queue";
+    private static final String ADMIN_AUTHORS = "/api/v1/admin/authors";
     private static final String ADMIN_PATHS_API = "/api/v1/admin/learning-paths/**";
     private static final String OWN_PATHS_API = "/api/v1/me/learning-paths/**";
     private static final String EXERCISE_SOLUTION = "/api/v1/exercises/{exerciseId}/solution";
@@ -72,6 +73,7 @@ class SecurityConfiguration {
             new OrRequestMatcher(
                     pathPattern(ADMIN_REVIEWS_API),
                     pathPattern(ADMIN_REVIEW_QUEUE),
+                    pathPattern(ADMIN_AUTHORS),
                     pathPattern(ADMIN_PATHS_API));
     private static final OrRequestMatcher CORE_LEARNER =
             new OrRequestMatcher(
@@ -269,6 +271,7 @@ class SecurityConfiguration {
         source.registerCorsConfiguration(AUTHOR_API, courseAdmin);
         source.registerCorsConfiguration(ADMIN_REVIEWS_API, authenticated);
         source.registerCorsConfiguration(ADMIN_REVIEW_QUEUE, authenticated);
+        source.registerCorsConfiguration(ADMIN_AUTHORS, authenticated);
         source.registerCorsConfiguration(ADMIN_PATHS_API, courseAdmin);
         source.registerCorsConfiguration(OWN_PATHS_API, authenticated);
         source.registerCorsConfiguration(EXERCISE_SOLUTION, authenticated);

@@ -1614,6 +1614,40 @@ paths:
           $ref: '#/components/responses/ResourceNotFound'
         '409':
           $ref: '#/components/responses/StateConflict'
+  /api/v1/admin/authors:
+    get:
+      tags: [Editorial]
+      operationId: listAdminAuthors
+      summary: Liệt kê tài khoản AUTHOR theo bộ lọc email
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: query
+          in: query
+          description: Chuỗi con khớp không phân biệt hoa thường trên email tài khoản AUTHOR.
+          schema: {type: string, maxLength: 254}
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 50, default: 20}
+      responses:
+        '200':
+          description: Kết quả yêu cầu.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAuthorPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
   /api/v1/admin/courses/{courseSlug}/authors:
     get:
       tags: [Editorial]
@@ -3097,6 +3131,37 @@ components:
           type: integer
           format: int64
           minimum: 1
+    AdminAuthor:
+      type: object
+      required: [id, email, emailVerified]
+      properties:
+        id:
+          type: integer
+          format: int64
+          minimum: 1
+        email:
+          type: string
+          format: email
+        emailVerified:
+          type: boolean
+    AdminAuthorPage:
+      type: object
+      required: [items, page, size, totalElements]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminAuthor'
+        page:
+          type: integer
+          minimum: 0
+        size:
+          type: integer
+          minimum: 0
+        totalElements:
+          type: integer
+          format: int64
+          minimum: 0
     CourseAuthorList:
       type: object
       required: [authors]
@@ -3231,7 +3296,7 @@ components:
           maxLength: 1500
     EditorialReview:
       type: object
-      required: [id, draftId, courseId, courseSlug, authorId, lessonSlug, revision, title, status, submittedAt, decidedBy, decidedAt, comment, publishedBy, publishedAt, restoredFromReviewId]
+      required: [id, draftId, courseId, courseSlug, authorId, authorEmail, lessonSlug, revision, title, status, submittedAt, decidedBy, decidedAt, comment, publishedBy, publishedAt, restoredFromReviewId]
       properties:
         id:
           type: integer
@@ -3251,6 +3316,9 @@ components:
           type: integer
           format: int64
           minimum: 1
+        authorEmail:
+          type: string
+          format: email
         lessonSlug:
           type: string
         revision:

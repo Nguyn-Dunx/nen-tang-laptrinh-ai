@@ -16,11 +16,12 @@ class ReviewRepository {
             FROM lesson_review review
             JOIN lesson_draft draft ON draft.id = review.draft_id
             JOIN course ON course.id = draft.course_id
+            JOIN account author ON author.id = draft.author_id
             """;
     private static final String SNAPSHOT =
             """
-            SELECT review.*, draft.course_id, draft.author_id, draft.slug AS lesson_slug,
-                course.slug AS course_slug
+            SELECT review.*, draft.course_id, draft.author_id, author.email AS author_email,
+                draft.slug AS lesson_slug, course.slug AS course_slug
             """
                     + JOIN;
     private static final String FILTER =
@@ -36,6 +37,7 @@ class ReviewRepository {
                             row.getLong("course_id"),
                             row.getString("course_slug"),
                             row.getLong("author_id"),
+                            row.getString("author_email"),
                             row.getString("lesson_slug"),
                             row.getLong("revision"),
                             row.getString("title"),

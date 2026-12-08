@@ -1,15 +1,24 @@
 package vn.edu.codelearn.platform.identity;
 
+import java.sql.Types;
+import java.util.Locale;
 import java.util.Optional;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
-class AccountRepository {
+class AccountRepository implements AuthorDirectory {
 
     private static final String ACCOUNT_COLUMNS =
             "id, email, password_hash, role, email_verified_at IS NOT NULL AS verified, credential_version";
+    private static final String AUTHOR_FILTER =
+            """
+            WHERE role = 'AUTHOR'
+              AND (CAST(:query AS varchar) IS NULL OR strpos(lower(email), :query) > 0)
+            """;
     private static final RowMapper<Account> ACCOUNT =
             (row, index) ->
                     new Account(
@@ -88,5 +97,43 @@ class AccountRepository {
         jdbc.sql("DELETE FROM spring_session WHERE principal_name = :email")
                 .param("email", email)
                 .update();
+    }
+
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public AuthorDirectory.Page listAuthors(String query, int page, int size) {
+        String normalized = normalizeQuery(query);
+        var items =
+                authorQuery(
+                                "SELECT id, email, email_verified_at IS NOT NULL AS verified FROM account "
+                                        + AUTHOR_FILTER
+                                        + " ORDER BY email, id OFFSET :offset LIMIT :size",
+                                normalized)
+                        .param("offset", (long) page * size)
+                        .param("size", size)
+                        .query(
+                                (row, index) ->
+                                        new AuthorDirectory.Author(
+                                                row.getLong("id"),
+                                                row.getString("email"),
+                                                row.getBoolean("verified")))
+                        .list();
+        long count =
+                authorQuery("SELECT count(*) FROM account " + AUTHOR_FILTER, normalized)
+                        .query(Long.class)
+                        .single();
+        return new AuthorDirectory.Page(items, count);
+    }
+
+    private JdbcClient.StatementSpec authorQuery(String sql, String normalizedQuery) {
+        return jdbc.sql(sql).param("query", normalizedQuery, Types.VARCHAR);
+    }
+
+    private static String normalizeQuery(String query) {
+        if (query == null) {
+            return null;
+        }
+        String stripped = query.strip();
+        return stripped.isEmpty() ? null : stripped.toLowerCase(Locale.ROOT);
     }
 }
