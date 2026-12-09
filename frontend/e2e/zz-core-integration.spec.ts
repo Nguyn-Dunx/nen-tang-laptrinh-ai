@@ -206,7 +206,7 @@ test("assigned author resubmits a server draft and an admin releases only approv
     });
     await expect(
       reviewDetail.locator("dl > div").filter({
-        has: reviewDetail.getByText("Tác giả gửi duyệt", { exact: true }),
+        has: admin.getByText("Tác giả gửi duyệt", { exact: true }),
       }),
     ).toContainText(authorAccount.email);
 
