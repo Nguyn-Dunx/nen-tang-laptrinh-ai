@@ -1648,6 +1648,85 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/AuthForbidden'
+  /api/v1/admin/users:
+    get:
+      tags: [Identity]
+      operationId: listAdminUsers
+      summary: Liệt kê tài khoản người dùng theo bộ lọc email và vai trò
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: query
+          in: query
+          description: Chuỗi con khớp không phân biệt hoa thường theo nghĩa đen trên email.
+          schema: {type: string, maxLength: 254}
+        - name: role
+          in: query
+          description: Lọc chính xác theo vai trò tài khoản.
+          schema:
+            type: string
+            enum: [LEARNER, AUTHOR, ADMIN]
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 50, default: 20}
+      responses:
+        '200':
+          description: Danh sách người dùng phân trang sắp theo id giảm dần.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUserPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+  /api/v1/admin/users/{userId}/role:
+    put:
+      tags: [Identity]
+      operationId: updateAdminUserRole
+      summary: Cập nhật vai trò người dùng và thu hồi mọi phiên hiện hoạt
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: userId
+          in: path
+          required: true
+          schema: {type: integer, format: int64, minimum: 1}
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateUserRole'
+      responses:
+        '200':
+          description: Vai trò tài khoản đã được cập nhật.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminUser'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/StateConflict'
   /api/v1/admin/courses/{courseSlug}/authors:
     get:
       tags: [Editorial]
@@ -2330,6 +2409,56 @@ paths:
           $ref: '#/components/responses/ResourceNotFound'
         '409':
           $ref: '#/components/responses/StateConflict'
+  /api/v1/admin/exercises:
+    get:
+      tags: [Sandbox]
+      operationId: listAdminExercises
+      summary: Liệt kê bài tập cho quản trị viên theo khóa, bài học hoặc từ khóa
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: courseSlug
+          in: query
+          description: Lọc theo slug khóa học.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+            pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+        - name: lessonSlug
+          in: query
+          description: Lọc theo slug bài học.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+            pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+        - name: query
+          in: query
+          description: Chuỗi con khớp không phân biệt hoa thường trên tiêu đề bài tập, bài học hoặc khóa học.
+          schema: {type: string, maxLength: 200}
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 50, default: 20}
+      responses:
+        '200':
+          description: Danh sách bài tập phân trang kèm trạng thái xuất bản của khóa và bài học.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminExercisePage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
 components:
   securitySchemes:
     SessionCookie:
@@ -3484,9 +3613,14 @@ components:
           nullable: true
         resource:
           $ref: '#/components/schemas/LearningPathResource'
+        durationMinutes:
+          type: integer
+          minimum: 1
+          maximum: 6000
+          nullable: true
     LearningPathPublicNode:
       type: object
-      required: [id, level, title, description, position, x, y, resource, available]
+      required: [id, level, title, description, position, x, y, resource, durationMinutes, available]
       properties:
         id:
           type: string
@@ -3516,6 +3650,11 @@ components:
           nullable: true
         resource:
           $ref: '#/components/schemas/LearningPathResource'
+        durationMinutes:
+          type: integer
+          minimum: 1
+          maximum: 6000
+          nullable: true
         available:
           type: boolean
     LearningPathEdge:
@@ -3565,7 +3704,7 @@ components:
           maxItems: 25
     LearningPathDraft:
       type: object
-      required: [id, slug, revision, publishedRevision, title, description, nodes, edges, placement]
+      required: [id, slug, revision, publishedRevision, title, description, nodes, edges, placement, unavailableNodeIds]
       properties:
         id:
           type: integer
@@ -3608,6 +3747,13 @@ components:
           items:
             $ref: '#/components/schemas/PlacementDraftQuestion'
           maxItems: 25
+        unavailableNodeIds:
+          type: array
+          items:
+            type: string
+            maxLength: 80
+            minLength: 1
+            pattern: '^[A-Za-z0-9_-]+$'
     LearningPathItem:
       type: object
       required: [id, slug, title, description, version, publishedAt]
@@ -3938,3 +4084,56 @@ components:
           type: string
         sourceCode:
           type: string
+    AdminExerciseItem:
+      type: object
+      required: [id, title, language, difficulty, courseSlug, courseTitle, lessonSlug, lessonTitle, published]
+      properties:
+        id: {type: integer, format: int64, minimum: 1}
+        title: {type: string}
+        language: {type: string}
+        difficulty: {type: string}
+        courseSlug: {type: string}
+        courseTitle: {type: string}
+        lessonSlug: {type: string}
+        lessonTitle: {type: string}
+        published: {type: boolean}
+    AdminExercisePage:
+      type: object
+      required: [items, page, size, totalElements]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminExerciseItem'
+        page: {type: integer, minimum: 0}
+        size: {type: integer, minimum: 1, maximum: 50}
+        totalElements: {type: integer, format: int64, minimum: 0}
+    UpdateUserRole:
+      type: object
+      required: [role]
+      properties:
+        role:
+          type: string
+          enum: [LEARNER, AUTHOR, ADMIN]
+    AdminUser:
+      type: object
+      required: [id, email, role, emailVerified, createdAt]
+      properties:
+        id: {type: integer, format: int64, minimum: 1}
+        email: {type: string, format: email}
+        role:
+          type: string
+          enum: [LEARNER, AUTHOR, ADMIN]
+        emailVerified: {type: boolean}
+        createdAt: {type: string, format: date-time}
+    AdminUserPage:
+      type: object
+      required: [items, page, size, totalElements]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AdminUser'
+        page: {type: integer, minimum: 0}
+        size: {type: integer, minimum: 1, maximum: 50}
+        totalElements: {type: integer, format: int64, minimum: 0}

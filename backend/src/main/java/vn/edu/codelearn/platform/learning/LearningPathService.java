@@ -70,13 +70,13 @@ class LearningPathService {
                 paths.insert(input.slug(), empty)
                         .orElseThrow(
                                 () -> new ApiException(HttpStatus.CONFLICT, "ROADMAP_SLUG_TAKEN"));
-        return Draft.from(draft(id, false));
+        return Draft.from(draft(id, false), List.of());
     }
 
     @Transactional(readOnly = true)
     Draft readDraft(long id) {
         adminId();
-        return Draft.from(draft(id, false));
+        return draftView(draft(id, false));
     }
 
     @Transactional
@@ -87,7 +87,7 @@ class LearningPathService {
         LearningPathRules.validate(document);
         requireStableIds(id, document.nodes());
         paths.save(id, document);
-        return Draft.from(draft(id, false));
+        return draftView(draft(id, false));
     }
 
     @Transactional
@@ -103,10 +103,7 @@ class LearningPathService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "ROADMAP_EMPTY");
         }
         requireStableIds(id, nodes);
-        resources.states(nodes, null).values().stream()
-                .filter(node -> node.status() == ProgressStatus.UNAVAILABLE)
-                .map(NodeProgress::nodeId)
-                .sorted()
+        unavailableNodeIds(nodes).stream()
                 .findFirst()
                 .ifPresent(
                         nodeId -> {
@@ -263,6 +260,21 @@ class LearningPathService {
                     "ROADMAP_REVISION_CONFLICT",
                     Map.of("currentRevision", actual));
         }
+    }
+
+    private Draft draftView(DraftRow row) {
+        return Draft.from(row, unavailableNodeIds(row.document().nodes()));
+    }
+
+    private List<String> unavailableNodeIds(List<Node> nodes) {
+        if (nodes.isEmpty()) {
+            return List.of();
+        }
+        return resources.states(nodes, null).values().stream()
+                .filter(node -> node.status() == ProgressStatus.UNAVAILABLE)
+                .map(NodeProgress::nodeId)
+                .sorted()
+                .toList();
     }
 
     private DraftRow draft(long id, boolean lock) {

@@ -1,6 +1,8 @@
 package vn.edu.codelearn.platform.identity;
 
 import java.sql.Types;
+import java.time.OffsetDateTime;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.jdbc.core.RowMapper;
@@ -19,6 +21,21 @@ class AccountRepository implements AuthorDirectory {
             WHERE role = 'AUTHOR'
               AND (CAST(:query AS varchar) IS NULL OR strpos(lower(email), :query) > 0)
             """;
+    private static final String USER_FILTER =
+            """
+            WHERE (CAST(:query AS varchar) IS NULL OR strpos(lower(email), :query) > 0)
+              AND (CAST(:role AS varchar) IS NULL OR role = :role)
+            """;
+    private static final String ADMIN_USER_COLUMNS =
+            "id, email, role, email_verified_at IS NOT NULL AS verified, created_at";
+    private static final RowMapper<UserAdminViews.AdminUser> ADMIN_USER =
+            (row, index) ->
+                    new UserAdminViews.AdminUser(
+                            row.getLong("id"),
+                            row.getString("email"),
+                            Account.Role.valueOf(row.getString("role")),
+                            row.getBoolean("verified"),
+                            row.getObject("created_at", OffsetDateTime.class));
     private static final RowMapper<Account> ACCOUNT =
             (row, index) ->
                     new Account(
@@ -99,6 +116,57 @@ class AccountRepository implements AuthorDirectory {
                 .update();
     }
 
+    UserAdminViews.AdminUserPage listUsers(String query, Account.Role role, int page, int size) {
+        String normalized = normalizeQuery(query);
+        String roleFilter = role == null ? null : role.name();
+        var items =
+                userQuery(
+                                "SELECT "
+                                        + ADMIN_USER_COLUMNS
+                                        + " FROM account "
+                                        + USER_FILTER
+                                        + " ORDER BY id DESC OFFSET :offset LIMIT :size",
+                                normalized,
+                                roleFilter)
+                        .param("offset", (long) page * size)
+                        .param("size", size)
+                        .query(ADMIN_USER)
+                        .list();
+        long count =
+                userQuery("SELECT count(*) FROM account " + USER_FILTER, normalized, roleFilter)
+                        .query(Long.class)
+                        .single();
+        return new UserAdminViews.AdminUserPage(items, page, size, count);
+    }
+
+    List<Long> lockAdminIds() {
+        return jdbc.sql("SELECT id FROM account WHERE role = 'ADMIN' ORDER BY id FOR UPDATE")
+                .query(Long.class)
+                .list();
+    }
+
+    Optional<UserAdminViews.AdminUser> lockById(long id) {
+        return jdbc.sql("SELECT " + ADMIN_USER_COLUMNS + " FROM account WHERE id = :id FOR UPDATE")
+                .param("id", id)
+                .query(ADMIN_USER)
+                .optional();
+    }
+
+    UserAdminViews.AdminUser updateRole(long id, Account.Role role) {
+        return jdbc.sql(
+                        """
+                UPDATE account
+                SET role = :role, credential_version = credential_version + 1
+                WHERE id = :id
+                RETURNING
+                """
+                                + ADMIN_USER_COLUMNS)
+                .param("id", id)
+                .param("role", role.name())
+                .query(ADMIN_USER)
+                .single();
+    }
+
     @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
     public AuthorDirectory.Page listAuthors(String query, int page, int size) {
@@ -127,6 +195,13 @@ class AccountRepository implements AuthorDirectory {
 
     private JdbcClient.StatementSpec authorQuery(String sql, String normalizedQuery) {
         return jdbc.sql(sql).param("query", normalizedQuery, Types.VARCHAR);
+    }
+
+    private JdbcClient.StatementSpec userQuery(
+            String sql, String normalizedQuery, String roleFilter) {
+        return jdbc.sql(sql)
+                .param("query", normalizedQuery, Types.VARCHAR)
+                .param("role", roleFilter, Types.VARCHAR);
     }
 
     private static String normalizeQuery(String query) {
