@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { Clock } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ErrorState, LoadingState } from "@/components/feedback";
@@ -99,7 +100,15 @@ function GraphDetails({ path }: { path: PublishedLearningPath }) {
         />
         <aside className={styles.inspector} aria-label="Năng lực được chọn">
           <div aria-live="polite">
-            <span className={styles.badge}>{levelLabel(node.level)}</span>
+            <div className={styles.inspectorBadges}>
+              <span className={styles.badge}>{levelLabel(node.level)}</span>
+              {node.durationMinutes != null && (
+                <span className={styles.durationBadge}>
+                  <Clock size={13} aria-hidden="true" />
+                  Thời lượng dự kiến: {node.durationMinutes} phút
+                </span>
+              )}
+            </div>
             <h2>{node.title}</h2>
             <p>{node.description}</p>
           </div>

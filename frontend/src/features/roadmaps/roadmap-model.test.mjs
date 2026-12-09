@@ -61,3 +61,42 @@ test("moving a node changes its stage and position while keeping its ID and edge
   assert.strictEqual(moved.edges, plan.edges);
   assert.equal(plan.nodes[2].level, "Intermediate");
 });
+
+test("durationMinutes round-trips cleanly and rejects out-of-range or non-integer values", () => {
+  const withDuration = {
+    ...plan,
+    nodes: [
+      { ...plan.nodes[0], durationMinutes: 1 },
+      { ...plan.nodes[1], durationMinutes: 45 },
+      { ...plan.nodes[2], durationMinutes: 6000 },
+    ],
+  };
+  assert.deepEqual(parseRoadmap(JSON.stringify(withDuration)), withDuration);
+
+  const withNullDuration = {
+    ...plan,
+    nodes: [
+      { ...plan.nodes[0], durationMinutes: null },
+      plan.nodes[1],
+      plan.nodes[2],
+    ],
+  };
+  assert.deepEqual(parseRoadmap(JSON.stringify(withNullDuration)), plan);
+
+  for (const bad of [0, -10, 6001, 45.5, "45"]) {
+    assert.throws(
+      () =>
+        parseRoadmap(
+          JSON.stringify({
+            ...plan,
+            nodes: [
+              { ...plan.nodes[0], durationMinutes: bad },
+              plan.nodes[1],
+              plan.nodes[2],
+            ],
+          }),
+        ),
+      /không hợp lệ/,
+    );
+  }
+});

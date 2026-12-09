@@ -11,6 +11,9 @@ export const roadmapLevels = [
 ] as const;
 
 export type RoadmapLevel = (typeof roadmapLevels)[number];
+export const MAX_NODES = 100;
+export const MAX_DURATION_MINUTES = 6000;
+
 export type RoadmapNode = {
   id: string;
   level: RoadmapLevel;
@@ -19,6 +22,7 @@ export type RoadmapNode = {
   courseSlug: string;
   lessonSlug?: string;
   exerciseId?: number;
+  durationMinutes?: number;
   x?: number | null;
   y?: number | null;
 };
@@ -38,8 +42,6 @@ export const newRoadmap: RoadmapDraft = {
   nodes: [],
   edges: [],
 };
-
-export const MAX_NODES = 100;
 
 export function edgeError(
   { nodes, edges }: RoadmapDraft,
@@ -107,6 +109,12 @@ function isNode(value: unknown): value is RoadmapNode {
       (typeof value.exerciseId === "number" &&
         Number.isSafeInteger(value.exerciseId) &&
         value.exerciseId > 0)) &&
+    (value.durationMinutes === undefined ||
+      value.durationMinutes === null ||
+      (typeof value.durationMinutes === "number" &&
+        Number.isSafeInteger(value.durationMinutes) &&
+        value.durationMinutes >= 1 &&
+        value.durationMinutes <= MAX_DURATION_MINUTES)) &&
     [value.x, value.y].every(
       (coordinate) =>
         coordinate == null ||
@@ -149,7 +157,12 @@ export function parseRoadmap(text: string): RoadmapDraft {
       ? { description: value.description }
       : {}),
     ...(validPlacement(value.placement) ? { placement: value.placement } : {}),
-    nodes: value.nodes,
+    nodes: value.nodes.map((node) => {
+      if (node.durationMinutes !== null) return node;
+      const copy = { ...node };
+      delete copy.durationMinutes;
+      return copy;
+    }),
     edges: [],
   };
   for (const edge of value.edges) {
