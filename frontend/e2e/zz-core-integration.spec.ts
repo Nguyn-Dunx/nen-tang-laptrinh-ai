@@ -179,7 +179,10 @@ test("assigned author resubmits a server draft and an admin releases only approv
     await expect(reviewItem).toBeVisible();
     await expect(reviewItem).toContainText(authorAccount.email);
 
-    const courseFilter = admin.getByLabel("Khóa học");
+    const courseFilter = admin.getByRole("combobox", {
+      name: "Khóa học",
+      exact: true,
+    });
     await courseFilter.selectOption({
       label: filterCourseTitle + " (/" + filterCourseSlug + ")",
     });
