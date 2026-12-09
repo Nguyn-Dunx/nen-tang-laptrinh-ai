@@ -52,6 +52,8 @@ class SecurityConfiguration {
     private static final String ADMIN_AUTHORS = "/api/v1/admin/authors";
     private static final String ADMIN_EXERCISES = "/api/v1/admin/exercises";
     private static final String ADMIN_USERS_API = "/api/v1/admin/users/**";
+    private static final String ADMIN_SETTINGS_API = "/api/v1/admin/settings/**";
+    private static final String ADMIN_ANALYTICS_API = "/api/v1/admin/analytics/**";
     private static final String ADMIN_PATHS_API = "/api/v1/admin/learning-paths/**";
     private static final String OWN_PATHS_API = "/api/v1/me/learning-paths/**";
     private static final String EXERCISE_SOLUTION = "/api/v1/exercises/{exerciseId}/solution";
@@ -61,6 +63,8 @@ class SecurityConfiguration {
     private static final String CONTINUE_LEARNING = LEARNING_API + "/continue";
     private static final PathPatternRequestMatcher TUTOR =
             pathPattern(HttpMethod.POST, "/api/v1/tutor/hints");
+    private static final PathPatternRequestMatcher TUTOR_FEEDBACK =
+            pathPattern(HttpMethod.PUT, "/api/v1/tutor/interactions/{interactionId}/feedback");
     private static final PathPatternRequestMatcher VERIFY_EMAIL =
             pathPattern(HttpMethod.POST, AUTH_API + "/email-verification/request");
     private static final PathPatternRequestMatcher COURSE_PROGRESS_READ =
@@ -78,6 +82,8 @@ class SecurityConfiguration {
                     pathPattern(ADMIN_AUTHORS),
                     pathPattern(ADMIN_EXERCISES),
                     pathPattern(ADMIN_USERS_API),
+                    pathPattern(ADMIN_SETTINGS_API),
+                    pathPattern(ADMIN_ANALYTICS_API),
                     pathPattern(ADMIN_PATHS_API));
     private static final OrRequestMatcher CORE_LEARNER =
             new OrRequestMatcher(
@@ -156,6 +162,7 @@ class SecurityConfiguration {
                         LESSON_PROGRESS_WRITE,
                         CONTINUE_READ,
                         TUTOR,
+                        TUTOR_FEEDBACK,
                         CORE_LEARNER)
                 .authenticated()
                 .requestMatchers(AUTHOR)
@@ -217,6 +224,7 @@ class SecurityConfiguration {
                 || LESSON_PROGRESS_WRITE.matches(request)
                 || CONTINUE_READ.matches(request)
                 || TUTOR.matches(request)
+                || TUTOR_FEEDBACK.matches(request)
                 || AUTHOR.matches(request)
                 || CORE_ADMIN.matches(request)
                 || CORE_LEARNER.matches(request)
@@ -279,12 +287,17 @@ class SecurityConfiguration {
         source.registerCorsConfiguration(ADMIN_EXERCISES, credentialedCors(config, List.of("GET")));
         source.registerCorsConfiguration(
                 ADMIN_USERS_API, credentialedCors(config, List.of("GET", "PUT")));
+        source.registerCorsConfiguration(ADMIN_SETTINGS_API, courseAdmin);
+        source.registerCorsConfiguration(
+                ADMIN_ANALYTICS_API, credentialedCors(config, List.of("GET")));
         source.registerCorsConfiguration(ADMIN_PATHS_API, courseAdmin);
         source.registerCorsConfiguration(OWN_PATHS_API, authenticated);
         source.registerCorsConfiguration(EXERCISE_SOLUTION, authenticated);
         source.registerCorsConfiguration(
                 LEARNING_API + "/**", credentialedCors(config, List.of("GET", "PUT")));
         source.registerCorsConfiguration("/api/v1/tutor/hints", authenticated);
+        source.registerCorsConfiguration(
+                "/api/v1/tutor/interactions/*/feedback", credentialedCors(config, List.of("PUT")));
         source.registerCorsConfiguration("/api/v1/exercises/*/submissions", authenticated);
         source.registerCorsConfiguration("/api/v1/submissions/**", authenticated);
         source.registerCorsConfiguration("/api/v1/**", config);

@@ -10,6 +10,8 @@ import {
   Send,
   ShieldCheck,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
@@ -25,7 +27,12 @@ import {
 import { ErrorReference } from "@/components/error-reference";
 import { authQueryKey, useAuth } from "@/features/auth/use-auth";
 import { ApiError, api, getErrorMessage } from "@/lib/api/client";
-import type { TutorHint, TutorHintRequest } from "@/lib/api/types";
+import type {
+  TutorFeedback,
+  TutorFeedbackResponse,
+  TutorHint,
+  TutorHintRequest,
+} from "@/lib/api/types";
 import styles from "./tutor-panel.module.css";
 
 type TutorPanelProps = {
@@ -36,9 +43,11 @@ type TutorPanelProps = {
 };
 
 type Turn = {
+  interactionId: number | null;
   question: string;
   answer: string;
   hintLevel: number;
+  feedback: TutorFeedback | null;
 };
 
 function TutorFrame({
@@ -121,6 +130,10 @@ function TutorConversation({
   const [turns, setTurns] = useState<Turn[]>([]);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [feedbackPendingId, setFeedbackPendingId] = useState<number | null>(
+    null,
+  );
+  const [feedbackError, setFeedbackError] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
   const questionId = useId();
   const helpId = `${questionId}-help`;
@@ -150,18 +163,21 @@ function TutorConversation({
     if (exerciseId !== undefined) body.exerciseId = exerciseId;
     try {
       const hint = await api.post<TutorHint>("/tutor/hints", body, {
-        timeoutMs: 25_000,
+        timeoutMs: 60_000,
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
       setTurns((current) => [
         ...current,
         {
+          interactionId: hint.interactionId ?? null,
           question: submittedQuestion,
           answer: hint.answer,
           hintLevel: hint.hintLevel,
+          feedback: null,
         },
       ]);
+      setFeedbackError(null);
       setQuestion("");
     } catch (failure) {
       if (controller.signal.aborted) return;
@@ -175,6 +191,31 @@ function TutorConversation({
     }
   }
 
+  async function rateTurn(interactionId: number, feedback: TutorFeedback) {
+    if (feedbackPendingId !== null) return;
+    setFeedbackPendingId(interactionId);
+    setFeedbackError(null);
+    try {
+      const saved = await api.put<TutorFeedbackResponse>(
+        `/tutor/interactions/${interactionId}/feedback`,
+        { feedback },
+      );
+      setTurns((current) =>
+        current.map((item) =>
+          item.interactionId === saved.interactionId
+            ? { ...item, feedback: saved.feedback }
+            : item,
+        ),
+      );
+    } catch (failure) {
+      setFeedbackError(
+        getErrorMessage(failure, "Chưa gửi được đánh giá. Vui lòng thử lại."),
+      );
+    } finally {
+      setFeedbackPendingId(null);
+    }
+  }
+
   return (
     <>
       {turns.length ? (
@@ -184,7 +225,7 @@ function TutorConversation({
             aria-label="Các câu hỏi và gợi ý trong trang này"
           >
             {turns.map((turn, index) => (
-              <li className={styles.turn} key={index}>
+              <li className={styles.turn} key={turn.interactionId ?? index}>
                 <div className={styles.question}>
                   <span>Câu hỏi của bạn</span>
                   <p>{turn.question}</p>
@@ -195,15 +236,65 @@ function TutorConversation({
                     Gợi ý bậc {turn.hintLevel}
                   </span>
                   <p>{turn.answer}</p>
+                  {turn.interactionId != null && (
+                    <div
+                      className={styles.feedbackRow}
+                      aria-label="Đánh giá mức độ hữu ích của gợi ý"
+                    >
+                      <span>Gợi ý này có ích?</span>
+                      <div className={styles.feedbackActions}>
+                        <button
+                          type="button"
+                          className={`${styles.feedbackButton} ${
+                            turn.feedback === "HELPFUL"
+                              ? styles.feedbackSelected
+                              : ""
+                          }`}
+                          aria-pressed={turn.feedback === "HELPFUL"}
+                          disabled={feedbackPendingId === turn.interactionId}
+                          onClick={() =>
+                            void rateTurn(turn.interactionId!, "HELPFUL")
+                          }
+                        >
+                          <ThumbsUp size={13} aria-hidden="true" />
+                          Hữu ích
+                        </button>
+                        <button
+                          type="button"
+                          className={`${styles.feedbackButton} ${
+                            turn.feedback === "NOT_HELPFUL"
+                              ? styles.feedbackSelectedNegative
+                              : ""
+                          }`}
+                          aria-pressed={turn.feedback === "NOT_HELPFUL"}
+                          disabled={feedbackPendingId === turn.interactionId}
+                          onClick={() =>
+                            void rateTurn(turn.interactionId!, "NOT_HELPFUL")
+                          }
+                        >
+                          <ThumbsDown size={13} aria-hidden="true" />
+                          Chưa hữu ích
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </li>
             ))}
           </ol>
+          {feedbackError && (
+            <p className={styles.feedbackError} role="alert">
+              {feedbackError}
+            </p>
+          )}
           <button
             type="button"
             className={styles.clearButton}
             disabled={pending}
-            onClick={() => setTurns([])}
+            onClick={() => {
+              setTurns([]);
+              setFeedbackError(null);
+            }}
           >
             <Trash2 size={13} aria-hidden="true" />
             Xóa các lượt hỏi trong trang

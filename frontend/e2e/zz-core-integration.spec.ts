@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import {
   fillCredentials,
+  fixtureSql,
   pilotLesson,
   registerLearner,
   testPassword,
@@ -825,5 +826,81 @@ test("admin manages user roles on /admin/users, cannot demote self, and revokes 
     expect((await promotedMe.json()).role).toBe("AUTHOR");
   } finally {
     await learnerContext.close();
+  }
+});
+
+test("admin configures NVIDIA NIM & Sandbox limits via /admin/settings and views live metrics on /admin/analytics", async ({
+  page: admin,
+}) => {
+  await enter(admin, "E2E_ADMIN_EMAIL", "/admin/settings");
+  try {
+    await expect(
+      admin.getByRole("heading", { name: "Cấu hình hệ thống", exact: true }),
+    ).toBeVisible();
+
+    await admin
+      .getByRole("button", { name: "NVIDIA NIM", exact: true })
+      .click();
+    await expect(admin.getByLabel("API Base URL")).toHaveValue(
+      "https://integrate.api.nvidia.com/v1",
+    );
+    await expect(admin.getByLabel("Model ID / Deployment Name")).toHaveValue(
+      "nvidia/nemotron-3-ultra-550b-a55b",
+    );
+
+    await admin
+      .getByLabel("Bật Gia sư AI cho học viên")
+      .setChecked(true);
+    await admin
+      .getByLabel(/API Key mới/)
+      .fill("nvapi-e2e-integration-9988");
+    await admin
+      .getByRole("button", { name: "Lưu cấu hình AI Tutor", exact: true })
+      .click();
+    await expect(
+      admin
+        .getByRole("status")
+        .filter({ hasText: "Đã lưu cấu hình AI Tutor" }),
+    ).toBeVisible();
+
+    await admin.reload();
+    await expect(
+      admin.getByText(/API Key: Lưu trong DB \(nvapi-••••9988\)/),
+    ).toBeVisible();
+
+    await admin
+      .getByRole("tab", { name: "Giới hạn Sandbox Runner", exact: true })
+      .click();
+    const timeLimitInput = admin.locator("#sandbox-time_limit_ms");
+    await expect(timeLimitInput).toHaveValue("2000");
+    await timeLimitInput.fill("2400");
+    await admin
+      .getByRole("button", { name: "Lưu giới hạn Sandbox", exact: true })
+      .click();
+    await expect(
+      admin
+        .getByRole("status")
+        .filter({ hasText: "Đã cập nhật giới hạn Sandbox" }),
+    ).toBeVisible();
+
+    await admin.getByRole("link", { name: /Thống kê vận hành/ }).click();
+    await expect(admin).toHaveURL(/\/admin\/analytics$/);
+    await expect(
+      admin.getByRole("heading", { name: "Thống kê vận hành", exact: true }),
+    ).toBeVisible();
+    await expect(
+      admin.getByRole("heading", {
+        name: "Chất lượng & Phản hồi Gia sư AI",
+        exact: true,
+      }),
+    ).toBeVisible();
+    await admin.getByRole("button", { name: "7 ngày", exact: true }).click();
+    await expect(
+      admin.getByText(/Học viên hoạt động \(7 ngày\)/),
+    ).toBeVisible();
+  } finally {
+    fixtureSql(
+      "UPDATE tutor_config SET enabled = NULL, provider = NULL, api_base_url = NULL, model = NULL, api_key = NULL, system_prompt = NULL, max_per_minute = NULL, max_per_user_day = NULL, max_total_per_day = NULL, max_output_tokens = NULL, request_timeout_seconds = NULL, tier2_threshold = NULL, tier3_threshold = NULL, solution_unlock_threshold = NULL, updated_by = NULL WHERE id = 1; UPDATE sandbox_limit_config SET value_int = 2000 WHERE key = 'time_limit_ms';",
+    );
   }
 });

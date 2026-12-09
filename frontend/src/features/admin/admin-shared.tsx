@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import {
+  BarChart3,
   BookOpen,
   ClipboardCheck,
   LockKeyhole,
   NotebookPen,
   Route,
   ShieldCheck,
+  SlidersHorizontal,
   Users,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -105,6 +107,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
             }
           >
             <Users size={16} aria-hidden="true" /> Người dùng &amp; Phân quyền
+          </Link>
+          <Link
+            href="/admin/settings"
+            aria-current={
+              isInArea(pathname, "/admin/settings") ? "page" : undefined
+            }
+          >
+            <SlidersHorizontal size={16} aria-hidden="true" /> Cấu hình hệ thống
+          </Link>
+          <Link
+            href="/admin/analytics"
+            aria-current={
+              isInArea(pathname, "/admin/analytics") ? "page" : undefined
+            }
+          >
+            <BarChart3 size={16} aria-hidden="true" /> Thống kê vận hành
           </Link>
           <Link href="/author">
             <NotebookPen size={16} aria-hidden="true" /> Bàn biên soạn

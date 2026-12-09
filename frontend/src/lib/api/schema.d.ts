@@ -1145,6 +1145,93 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tutor/interactions/{interactionId}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Gửi đánh giá Hữu ích / Chưa hữu ích cho lượt gợi ý AI Tutor */
+        put: operations["submitTutorFeedback"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/tutor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc cấu hình AI Tutor hiện hành (đã che API key) */
+        get: operations["getAdminTutorSettings"];
+        /** Cập nhật cấu hình AI Tutor (nhà cung cấp, model, API key, system prompt, hạn mức và bậc gợi ý) */
+        put: operations["updateAdminTutorSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/tutor/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Kiểm tra kết nối tới provider/model/API key đã cấu hình */
+        post: operations["testAdminTutorConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/sandbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc danh sách giới hạn Sandbox Runner và lịch sử chỉnh sửa */
+        get: operations["getAdminSandboxSettings"];
+        /** Cập nhật giới hạn tài nguyên và tần suất Sandbox Runner */
+        put: operations["updateAdminSandboxSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/analytics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Thống kê tổng quan vận hành hệ thống và phản hồi AI Tutor */
+        get: operations["getAdminAnalyticsOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1282,8 +1369,20 @@ export interface components {
             question: string;
         };
         TutorHint: {
+            /** Format: int64 */
+            interactionId?: number | null;
             answer: string;
             hintLevel: number;
+        };
+        TutorFeedbackRequest: {
+            /** @enum {string} */
+            feedback: "HELPFUL" | "NOT_HELPFUL";
+        };
+        TutorFeedbackResponse: {
+            /** Format: int64 */
+            interactionId: number;
+            /** @enum {string} */
+            feedback: "HELPFUL" | "NOT_HELPFUL";
         };
         HealthStatus: {
             /** @example UP */
@@ -1296,6 +1395,8 @@ export interface components {
             fromNodeId?: string;
             toNodeId?: string;
             questionId?: string;
+            reason?: string;
+            key?: string;
             /**
              * Format: uri-reference
              * @example about:blank
@@ -1887,6 +1988,215 @@ export interface components {
             size: number;
             /** Format: int64 */
             totalElements: number;
+        };
+        ConfigAuditEntry: {
+            /** Format: int64 */
+            id: number;
+            actorEmail: string;
+            summary: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminTutorSettings: {
+            enabled: boolean;
+            /** @enum {string} */
+            provider: "OPENAI" | "AZURE_OPENAI" | "OPENAI_COMPATIBLE";
+            apiBaseUrl: string;
+            model: string;
+            hasApiKey: boolean;
+            apiKeyMasked: string;
+            /** @enum {string} */
+            apiKeySource: "DATABASE" | "ENV" | "NONE";
+            systemPrompt: string;
+            defaultSystemPrompt: string;
+            maxPerMinute: number;
+            maxPerUserDay: number;
+            maxTotalPerDay: number;
+            maxOutputTokens: number;
+            requestTimeoutSeconds: number;
+            tier2Threshold: number;
+            tier3Threshold: number;
+            solutionUnlockThreshold: number;
+            /** Format: date-time */
+            updatedAt?: string | null;
+            updatedByEmail?: string | null;
+            recentChanges: components["schemas"]["ConfigAuditEntry"][];
+        };
+        UpdateAdminTutorSettings: {
+            enabled: boolean;
+            /** @enum {string} */
+            provider: "OPENAI" | "AZURE_OPENAI" | "OPENAI_COMPATIBLE";
+            apiBaseUrl?: string | null;
+            model?: string | null;
+            apiKey?: string | null;
+            /** @default false */
+            clearApiKey: boolean;
+            systemPrompt: string;
+            maxPerMinute: number;
+            maxPerUserDay: number;
+            maxTotalPerDay: number;
+            maxOutputTokens: number;
+            requestTimeoutSeconds: number;
+            tier2Threshold: number;
+            tier3Threshold: number;
+            solutionUnlockThreshold: number;
+        };
+        TestTutorConnectionRequest: {
+            /** @enum {string} */
+            provider: "OPENAI" | "AZURE_OPENAI" | "OPENAI_COMPATIBLE";
+            apiBaseUrl?: string | null;
+            model: string;
+            apiKey?: string | null;
+        };
+        TestTutorConnectionResult: {
+            ok: boolean;
+            /** Format: int64 */
+            latencyMs: number;
+            model: string;
+            replyPreview?: string | null;
+            errorMessage?: string | null;
+        };
+        SandboxLimitItem: {
+            key: string;
+            /** Format: int64 */
+            value: number;
+            unit: string;
+            label: string;
+            description: string;
+            /** @enum {string} */
+            category: "EXECUTION" | "RATE_QUOTA" | "WORKER";
+            /** Format: int64 */
+            min: number;
+            /** Format: int64 */
+            max: number;
+            /** Format: date-time */
+            updatedAt?: string | null;
+        };
+        AdminSandboxSettings: {
+            limits: components["schemas"]["SandboxLimitItem"][];
+            recentChanges: components["schemas"]["ConfigAuditEntry"][];
+        };
+        SandboxLimitUpdate: {
+            key: string;
+            /** Format: int64 */
+            value: number;
+        };
+        UpdateAdminSandboxSettings: {
+            limits: components["schemas"]["SandboxLimitUpdate"][];
+        };
+        AnalyticsUserSummary: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            verified: number;
+            /** Format: int64 */
+            learners: number;
+            /** Format: int64 */
+            authors: number;
+            /** Format: int64 */
+            admins: number;
+            /** Format: int64 */
+            newInWindow: number;
+        };
+        AnalyticsContentOverview: {
+            /** Format: int64 */
+            publishedCourses: number;
+            /** Format: int64 */
+            draftCourses: number;
+            /** Format: int64 */
+            publishedLessons: number;
+            /** Format: int64 */
+            pendingReviews: number;
+            /** Format: int64 */
+            publishedPaths: number;
+        };
+        AnalyticsLearningOverview: {
+            /** Format: int64 */
+            totalLessonViews: number;
+            /** Format: int64 */
+            completedLessons: number;
+            /** Format: int64 */
+            completionsInWindow: number;
+            /** Format: int64 */
+            activeLearnersInWindow: number;
+        };
+        SubmissionVerdictCount: {
+            verdict: string;
+            /** Format: int64 */
+            count: number;
+        };
+        SubmissionDailyPoint: {
+            day: string;
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            accepted: number;
+        };
+        AnalyticsSubmissionOverview: {
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            inWindow: number;
+            /** Format: int64 */
+            acceptedTotal: number;
+            /** Format: int64 */
+            doneTotal: number;
+            /** Format: double */
+            acceptanceRatePercent?: number | null;
+            /** Format: int64 */
+            pendingOrRunning: number;
+            /** Format: int64 */
+            failedTotal: number;
+            verdictBreakdown: components["schemas"]["SubmissionVerdictCount"][];
+            dailyTrend: components["schemas"]["SubmissionDailyPoint"][];
+        };
+        TutorHintTierCount: {
+            hintLevel: number;
+            /** Format: int64 */
+            count: number;
+        };
+        TutorDailyPoint: {
+            day: string;
+            /** Format: int64 */
+            total: number;
+            /** Format: int64 */
+            helpful: number;
+            /** Format: int64 */
+            notHelpful: number;
+        };
+        AnalyticsTutorOverview: {
+            /** Format: int64 */
+            totalQuestions: number;
+            /** Format: int64 */
+            questionsInWindow: number;
+            /** Format: int64 */
+            providerErrors: number;
+            /** Format: int64 */
+            totalInputTokens: number;
+            /** Format: int64 */
+            totalOutputTokens: number;
+            /** Format: int64 */
+            avgLatencyMs: number;
+            /** Format: int64 */
+            helpfulCount: number;
+            /** Format: int64 */
+            notHelpfulCount: number;
+            /** Format: int64 */
+            ratedCount: number;
+            /** Format: double */
+            helpfulRatePercent?: number | null;
+            hintLevelBreakdown: components["schemas"]["TutorHintTierCount"][];
+            dailyTrend: components["schemas"]["TutorDailyPoint"][];
+        };
+        AdminAnalyticsOverview: {
+            windowDays: number;
+            /** Format: date-time */
+            generatedAt: string;
+            users: components["schemas"]["AnalyticsUserSummary"];
+            content: components["schemas"]["AnalyticsContentOverview"];
+            learning: components["schemas"]["AnalyticsLearningOverview"];
+            submissions: components["schemas"]["AnalyticsSubmissionOverview"];
+            tutor: components["schemas"]["AnalyticsTutorOverview"];
         };
     };
     responses: {
@@ -4519,6 +4829,198 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminExercisePage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+        };
+    };
+    submitTutorFeedback: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                interactionId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TutorFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Ghi nhận đánh giá thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TutorFeedbackResponse"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["VerifiedActionForbidden"];
+            404: components["responses"]["ContentNotFound"];
+        };
+    };
+    getAdminTutorSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cấu hình AI Tutor hiệu lực và lịch sử thay đổi gần nhất. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTutorSettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+        };
+    };
+    updateAdminTutorSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAdminTutorSettings"];
+            };
+        };
+        responses: {
+            /** @description Cấu hình mới đã được lưu và áp dụng ngay. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminTutorSettings"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+        };
+    };
+    testAdminTutorConnection: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TestTutorConnectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Kết quả kiểm tra kết nối và độ trễ. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestTutorConnectionResult"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+        };
+    };
+    getAdminSandboxSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách thông số giới hạn Sandbox và phạm vi hợp lệ. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSandboxSettings"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+        };
+    };
+    updateAdminSandboxSettings: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateAdminSandboxSettings"];
+            };
+        };
+        responses: {
+            /** @description Giới hạn Sandbox đã lưu và có hiệu lực cho lượt chấm tiếp theo. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSandboxSettings"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+        };
+    };
+    getAdminAnalyticsOverview: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Dữ liệu tổng hợp người dùng, nội dung, tiến độ học, chấm bài và phản hồi AI. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAnalyticsOverview"];
                 };
             };
             400: components["responses"]["ValidationError"];

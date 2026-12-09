@@ -25,6 +25,8 @@ tags:
     description: Phân công, bản nháp, duyệt và phiên bản bài học.
   - name: Learning Paths
     description: Roadmap nhiều khóa, kiểm tra đầu vào và tiến độ theo node.
+  - name: Admin Settings & Analytics
+    description: Cấu hình AI Tutor, Sandbox Runner và thống kê vận hành cho quản trị viên.
 paths:
   /api/v1/courses/{courseSlug}/lessons/{lessonSlug}/exercises:
     get:
@@ -2459,6 +2461,182 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/AuthForbidden'
+  /api/v1/tutor/interactions/{interactionId}/feedback:
+    put:
+      tags: [Tutor]
+      operationId: submitTutorFeedback
+      summary: Gửi đánh giá Hữu ích / Chưa hữu ích cho lượt gợi ý AI Tutor
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+        - name: interactionId
+          in: path
+          required: true
+          schema: {type: integer, format: int64, minimum: 1}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TutorFeedbackRequest'
+      responses:
+        '200':
+          description: Ghi nhận đánh giá thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TutorFeedbackResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/VerifiedActionForbidden'
+        '404':
+          $ref: '#/components/responses/ContentNotFound'
+  /api/v1/admin/settings/tutor:
+    get:
+      tags: [Admin Settings & Analytics]
+      operationId: getAdminTutorSettings
+      summary: Đọc cấu hình AI Tutor hiện hành (đã che API key)
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Cấu hình AI Tutor hiệu lực và lịch sử thay đổi gần nhất.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTutorSettings'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+    put:
+      tags: [Admin Settings & Analytics]
+      operationId: updateAdminTutorSettings
+      summary: Cập nhật cấu hình AI Tutor (nhà cung cấp, model, API key, system prompt, hạn mức và bậc gợi ý)
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAdminTutorSettings'
+      responses:
+        '200':
+          description: Cấu hình mới đã được lưu và áp dụng ngay.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTutorSettings'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+  /api/v1/admin/settings/tutor/test:
+    post:
+      tags: [Admin Settings & Analytics]
+      operationId: testAdminTutorConnection
+      summary: Kiểm tra kết nối tới provider/model/API key đã cấu hình
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TestTutorConnectionRequest'
+      responses:
+        '200':
+          description: Kết quả kiểm tra kết nối và độ trễ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TestTutorConnectionResult'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+  /api/v1/admin/settings/sandbox:
+    get:
+      tags: [Admin Settings & Analytics]
+      operationId: getAdminSandboxSettings
+      summary: Đọc danh sách giới hạn Sandbox Runner và lịch sử chỉnh sửa
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Danh sách thông số giới hạn Sandbox và phạm vi hợp lệ.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSandboxSettings'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+    put:
+      tags: [Admin Settings & Analytics]
+      operationId: updateAdminSandboxSettings
+      summary: Cập nhật giới hạn tài nguyên và tần suất Sandbox Runner
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAdminSandboxSettings'
+      responses:
+        '200':
+          description: Giới hạn Sandbox đã lưu và có hiệu lực cho lượt chấm tiếp theo.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminSandboxSettings'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+  /api/v1/admin/analytics:
+    get:
+      tags: [Admin Settings & Analytics]
+      operationId: getAdminAnalyticsOverview
+      summary: Thống kê tổng quan vận hành hệ thống và phản hồi AI Tutor
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: days
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 90, default: 30}
+      responses:
+        '200':
+          description: Dữ liệu tổng hợp người dùng, nội dung, tiến độ học, chấm bài và phản hồi AI.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminAnalyticsOverview'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
 components:
   securitySchemes:
     SessionCookie:
@@ -2914,8 +3092,24 @@ components:
       type: object
       required: [answer, hintLevel]
       properties:
+        interactionId: {type: integer, format: int64, nullable: true}
         answer: {type: string}
         hintLevel: {type: integer, minimum: 1, maximum: 3}
+    TutorFeedbackRequest:
+      type: object
+      required: [feedback]
+      properties:
+        feedback:
+          type: string
+          enum: [HELPFUL, NOT_HELPFUL]
+    TutorFeedbackResponse:
+      type: object
+      required: [interactionId, feedback]
+      properties:
+        interactionId: {type: integer, format: int64, minimum: 1}
+        feedback:
+          type: string
+          enum: [HELPFUL, NOT_HELPFUL]
     HealthStatus:
       type: object
       required: [status]
@@ -2932,6 +3126,8 @@ components:
         fromNodeId: {type: string}
         toNodeId: {type: string}
         questionId: {type: string}
+        reason: {type: string}
+        key: {type: string}
         type:
           type: string
           format: uri-reference
@@ -4137,3 +4333,273 @@ components:
         page: {type: integer, minimum: 0}
         size: {type: integer, minimum: 1, maximum: 50}
         totalElements: {type: integer, format: int64, minimum: 0}
+    ConfigAuditEntry:
+      type: object
+      required: [id, actorEmail, summary, createdAt]
+      properties:
+        id: {type: integer, format: int64}
+        actorEmail: {type: string}
+        summary: {type: string}
+        createdAt: {type: string, format: date-time}
+    AdminTutorSettings:
+      type: object
+      required:
+        - enabled
+        - provider
+        - apiBaseUrl
+        - model
+        - hasApiKey
+        - apiKeyMasked
+        - apiKeySource
+        - systemPrompt
+        - defaultSystemPrompt
+        - maxPerMinute
+        - maxPerUserDay
+        - maxTotalPerDay
+        - maxOutputTokens
+        - requestTimeoutSeconds
+        - tier2Threshold
+        - tier3Threshold
+        - solutionUnlockThreshold
+        - recentChanges
+      properties:
+        enabled: {type: boolean}
+        provider: {type: string, enum: [OPENAI, AZURE_OPENAI, OPENAI_COMPATIBLE]}
+        apiBaseUrl: {type: string}
+        model: {type: string}
+        hasApiKey: {type: boolean}
+        apiKeyMasked: {type: string}
+        apiKeySource: {type: string, enum: [DATABASE, ENV, NONE]}
+        systemPrompt: {type: string}
+        defaultSystemPrompt: {type: string}
+        maxPerMinute: {type: integer}
+        maxPerUserDay: {type: integer}
+        maxTotalPerDay: {type: integer}
+        maxOutputTokens: {type: integer}
+        requestTimeoutSeconds: {type: integer}
+        tier2Threshold: {type: integer}
+        tier3Threshold: {type: integer}
+        solutionUnlockThreshold: {type: integer}
+        updatedAt: {type: string, format: date-time, nullable: true}
+        updatedByEmail: {type: string, nullable: true}
+        recentChanges:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConfigAuditEntry'
+    UpdateAdminTutorSettings:
+      type: object
+      required:
+        - enabled
+        - provider
+        - systemPrompt
+        - maxPerMinute
+        - maxPerUserDay
+        - maxTotalPerDay
+        - maxOutputTokens
+        - requestTimeoutSeconds
+        - tier2Threshold
+        - tier3Threshold
+        - solutionUnlockThreshold
+      properties:
+        enabled: {type: boolean}
+        provider: {type: string, enum: [OPENAI, AZURE_OPENAI, OPENAI_COMPATIBLE]}
+        apiBaseUrl: {type: string, nullable: true}
+        model: {type: string, nullable: true}
+        apiKey: {type: string, nullable: true}
+        clearApiKey: {type: boolean, default: false}
+        systemPrompt: {type: string}
+        maxPerMinute: {type: integer, minimum: 1, maximum: 120}
+        maxPerUserDay: {type: integer, minimum: 1, maximum: 10000}
+        maxTotalPerDay: {type: integer, minimum: 1, maximum: 1000000}
+        maxOutputTokens: {type: integer, minimum: 100, maximum: 8192}
+        requestTimeoutSeconds: {type: integer, minimum: 5, maximum: 120}
+        tier2Threshold: {type: integer, minimum: 1, maximum: 50}
+        tier3Threshold: {type: integer, minimum: 1, maximum: 50}
+        solutionUnlockThreshold: {type: integer, minimum: 1, maximum: 100}
+    TestTutorConnectionRequest:
+      type: object
+      required: [provider, model]
+      properties:
+        provider: {type: string, enum: [OPENAI, AZURE_OPENAI, OPENAI_COMPATIBLE]}
+        apiBaseUrl: {type: string, nullable: true}
+        model: {type: string}
+        apiKey: {type: string, nullable: true}
+    TestTutorConnectionResult:
+      type: object
+      required: [ok, latencyMs, model]
+      properties:
+        ok: {type: boolean}
+        latencyMs: {type: integer, format: int64}
+        model: {type: string}
+        replyPreview: {type: string, nullable: true}
+        errorMessage: {type: string, nullable: true}
+    SandboxLimitItem:
+      type: object
+      required: [key, value, unit, label, description, category, min, max]
+      properties:
+        key: {type: string}
+        value: {type: integer, format: int64}
+        unit: {type: string}
+        label: {type: string}
+        description: {type: string}
+        category: {type: string, enum: [EXECUTION, RATE_QUOTA, WORKER]}
+        min: {type: integer, format: int64}
+        max: {type: integer, format: int64}
+        updatedAt: {type: string, format: date-time, nullable: true}
+    AdminSandboxSettings:
+      type: object
+      required: [limits, recentChanges]
+      properties:
+        limits:
+          type: array
+          items:
+            $ref: '#/components/schemas/SandboxLimitItem'
+        recentChanges:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConfigAuditEntry'
+    SandboxLimitUpdate:
+      type: object
+      required: [key, value]
+      properties:
+        key: {type: string}
+        value: {type: integer, format: int64}
+    UpdateAdminSandboxSettings:
+      type: object
+      required: [limits]
+      properties:
+        limits:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/SandboxLimitUpdate'
+    AnalyticsUserSummary:
+      type: object
+      required: [total, verified, learners, authors, admins, newInWindow]
+      properties:
+        total: {type: integer, format: int64}
+        verified: {type: integer, format: int64}
+        learners: {type: integer, format: int64}
+        authors: {type: integer, format: int64}
+        admins: {type: integer, format: int64}
+        newInWindow: {type: integer, format: int64}
+    AnalyticsContentOverview:
+      type: object
+      required: [publishedCourses, draftCourses, publishedLessons, pendingReviews, publishedPaths]
+      properties:
+        publishedCourses: {type: integer, format: int64}
+        draftCourses: {type: integer, format: int64}
+        publishedLessons: {type: integer, format: int64}
+        pendingReviews: {type: integer, format: int64}
+        publishedPaths: {type: integer, format: int64}
+    AnalyticsLearningOverview:
+      type: object
+      required: [totalLessonViews, completedLessons, completionsInWindow, activeLearnersInWindow]
+      properties:
+        totalLessonViews: {type: integer, format: int64}
+        completedLessons: {type: integer, format: int64}
+        completionsInWindow: {type: integer, format: int64}
+        activeLearnersInWindow: {type: integer, format: int64}
+    SubmissionVerdictCount:
+      type: object
+      required: [verdict, count]
+      properties:
+        verdict: {type: string}
+        count: {type: integer, format: int64}
+    SubmissionDailyPoint:
+      type: object
+      required: [day, total, accepted]
+      properties:
+        day: {type: string}
+        total: {type: integer, format: int64}
+        accepted: {type: integer, format: int64}
+    AnalyticsSubmissionOverview:
+      type: object
+      required:
+        - total
+        - inWindow
+        - acceptedTotal
+        - doneTotal
+        - pendingOrRunning
+        - failedTotal
+        - verdictBreakdown
+        - dailyTrend
+      properties:
+        total: {type: integer, format: int64}
+        inWindow: {type: integer, format: int64}
+        acceptedTotal: {type: integer, format: int64}
+        doneTotal: {type: integer, format: int64}
+        acceptanceRatePercent: {type: number, format: double, nullable: true}
+        pendingOrRunning: {type: integer, format: int64}
+        failedTotal: {type: integer, format: int64}
+        verdictBreakdown:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubmissionVerdictCount'
+        dailyTrend:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubmissionDailyPoint'
+    TutorHintTierCount:
+      type: object
+      required: [hintLevel, count]
+      properties:
+        hintLevel: {type: integer}
+        count: {type: integer, format: int64}
+    TutorDailyPoint:
+      type: object
+      required: [day, total, helpful, notHelpful]
+      properties:
+        day: {type: string}
+        total: {type: integer, format: int64}
+        helpful: {type: integer, format: int64}
+        notHelpful: {type: integer, format: int64}
+    AnalyticsTutorOverview:
+      type: object
+      required:
+        - totalQuestions
+        - questionsInWindow
+        - providerErrors
+        - totalInputTokens
+        - totalOutputTokens
+        - avgLatencyMs
+        - helpfulCount
+        - notHelpfulCount
+        - ratedCount
+        - hintLevelBreakdown
+        - dailyTrend
+      properties:
+        totalQuestions: {type: integer, format: int64}
+        questionsInWindow: {type: integer, format: int64}
+        providerErrors: {type: integer, format: int64}
+        totalInputTokens: {type: integer, format: int64}
+        totalOutputTokens: {type: integer, format: int64}
+        avgLatencyMs: {type: integer, format: int64}
+        helpfulCount: {type: integer, format: int64}
+        notHelpfulCount: {type: integer, format: int64}
+        ratedCount: {type: integer, format: int64}
+        helpfulRatePercent: {type: number, format: double, nullable: true}
+        hintLevelBreakdown:
+          type: array
+          items:
+            $ref: '#/components/schemas/TutorHintTierCount'
+        dailyTrend:
+          type: array
+          items:
+            $ref: '#/components/schemas/TutorDailyPoint'
+    AdminAnalyticsOverview:
+      type: object
+      required: [windowDays, generatedAt, users, content, learning, submissions, tutor]
+      properties:
+        windowDays: {type: integer}
+        generatedAt: {type: string, format: date-time}
+        users:
+          $ref: '#/components/schemas/AnalyticsUserSummary'
+        content:
+          $ref: '#/components/schemas/AnalyticsContentOverview'
+        learning:
+          $ref: '#/components/schemas/AnalyticsLearningOverview'
+        submissions:
+          $ref: '#/components/schemas/AnalyticsSubmissionOverview'
+        tutor:
+          $ref: '#/components/schemas/AnalyticsTutorOverview'

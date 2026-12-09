@@ -160,6 +160,12 @@ const errorMessages: Record<string, string> = {
   TUTOR_QUOTA_EXCEEDED: "Hạn mức trợ lý hôm nay đã hết. Vui lòng quay lại sau.",
   TUTOR_UNAVAILABLE: "Trợ lý hiện chưa khả dụng.",
   TUTOR_PROVIDER_UNAVAILABLE: "Trợ lý chưa trả lời được. Vui lòng thử lại.",
+  TUTOR_INTERACTION_NOT_FOUND:
+    "Không tìm thấy lượt gợi ý để gửi đánh giá. Hãy thử hỏi lại.",
+  TUTOR_CONFIG_INVALID:
+    "Cấu hình AI Tutor chưa hợp lệ. Hãy kiểm tra URL (https://), model, API key và thứ tự ngưỡng bậc thang.",
+  SANDBOX_LIMIT_INVALID:
+    "Giới hạn Sandbox chưa hợp lệ. Hãy kiểm tra phạm vi cho phép và đảm bảo wall_time_limit_ms >= time_limit_ms.",
   SOLUTION_LOCKED:
     "Lời giải mở khi bạn đã Accepted hoặc có ít nhất 6 lượt chấm chưa đạt.",
   SOLUTION_NOT_FOUND: "Bài tập chưa có lời giải khả dụng.",

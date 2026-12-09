@@ -98,6 +98,27 @@ class SpringAiTutorProviderTest {
     }
 
     @Test
+    void supportsVersionedPathLikeZaiAndCustomSystemPromptAndTokens() {
+        server.createContext("/api/paas/v4/chat/completions", this::respond);
+        var zai =
+                TutorConfiguration.chatProvider(
+                        "zai-fixture-key",
+                        "glm-5.3",
+                        "openai-compatible",
+                        "http://127.0.0.1:" + server.getAddress().getPort() + "/api/paas/v4",
+                        "Chỉ hướng dẫn từng bước ngắn gọn.",
+                        1024,
+                        25);
+        zai.generate(CONTEXT, "Giải thích hàm đệ quy");
+        var body = request.get().body();
+        assertThat(request.get().authorization()).isEqualTo("Bearer zai-fixture-key");
+        assertThat(body.path("model").asString()).isEqualTo("glm-5.3");
+        assertThat(body.path("max_tokens").asInt()).isEqualTo(1024);
+        assertThat(body.path("messages").path(0).path("content").asString())
+                .isEqualTo("Chỉ hướng dẫn từng bước ngắn gọn.");
+    }
+
+    @Test
     void sendsAzureDeploymentNameAndKeyToV1ChatPath() {
         server.createContext("/openai/v1/chat/completions", this::respond);
         var azure =
