@@ -59,6 +59,9 @@ test("author opens a dedicated workspace, saves and exports a draft, and stays o
   expect((await page.request.get("/api/v1/admin/courses")).status()).toBe(403);
 
   await page
+    .getByRole("tab", { name: "Soạn ngoại tuyến & Tệp gửi duyệt" })
+    .click();
+  await page
     .getByRole("textbox", { name: "Tiêu đề bài học" })
     .fill("Vòng lặp đầu tiên");
   await page

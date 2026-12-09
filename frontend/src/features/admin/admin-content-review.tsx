@@ -1,8 +1,15 @@
 "use client";
 
-import { Download, FileUp } from "lucide-react";
+import { ClipboardCheck, Download, FileJson, FileUp } from "lucide-react";
 import Link from "next/link";
-import { useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  useRef,
+  useSyncExternalStore,
+  useState,
+  type ChangeEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import { Markdown } from "@/components/markdown";
 import {
   contentKinds,
@@ -14,11 +21,70 @@ import { downloadText } from "@/lib/download-text";
 import { ServerReviewQueue } from "./server-review-queue";
 import styles from "./admin-content-review.module.css";
 
+type ReviewTab = "queue" | "package";
+const TAB_EVENT = "edusky-admin-review-tab";
+
+function subscribeTab(callback: () => void) {
+  window.addEventListener("popstate", callback);
+  window.addEventListener(TAB_EVENT, callback);
+  return () => {
+    window.removeEventListener("popstate", callback);
+    window.removeEventListener(TAB_EVENT, callback);
+  };
+}
+
+function getTabSnapshot(): ReviewTab {
+  return new URLSearchParams(window.location.search).get("tab") === "package"
+    ? "package"
+    : "queue";
+}
+
+function getTabServerSnapshot(): ReviewTab {
+  return "queue";
+}
+
+function selectReviewTab(next: ReviewTab) {
+  const url = new URL(window.location.href);
+  if (next === "package") url.searchParams.set("tab", "package");
+  else url.searchParams.delete("tab");
+  window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+  window.dispatchEvent(new Event(TAB_EVENT));
+}
+
 export function AdminContentReview() {
+  const activeTab = useSyncExternalStore(
+    subscribeTab,
+    getTabSnapshot,
+    getTabServerSnapshot,
+  );
+  const queueTabRef = useRef<HTMLButtonElement>(null);
+  const packageTabRef = useRef<HTMLButtonElement>(null);
   const [content, setContent] = useState<ReviewContent>();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [sequence, setSequence] = useState(0);
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (
+      event.key !== "ArrowRight" &&
+      event.key !== "ArrowLeft" &&
+      event.key !== "Home" &&
+      event.key !== "End"
+    ) {
+      return;
+    }
+    event.preventDefault();
+    const next: ReviewTab =
+      event.key === "Home"
+        ? "queue"
+        : event.key === "End"
+          ? "package"
+          : activeTab === "queue"
+            ? "package"
+            : "queue";
+    selectReviewTab(next);
+    (next === "queue" ? queueTabRef : packageTabRef).current?.focus();
+  }
 
   async function openPackage(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
@@ -67,87 +133,164 @@ export function AdminContentReview() {
         <div>
           <h1>Rà soát nội dung</h1>
           <p>
-            Mở gói tác giả gửi, đọc bản thảo và tải phản hồi. Quản lý nội dung
-            công khai trong CMS khóa học.
+            Duyệt và xuất bản bài học từ tác giả trên máy chủ, hoặc chuyển sang
+            gói tệp ngoại tuyến khi cần.
           </p>
         </div>
       </header>
-      <ServerReviewQueue />
-      <label className={`button button-primary ${styles.upload}`}>
-        <FileUp size={17} aria-hidden="true" /> Mở gói gửi duyệt
-        <input
-          type="file"
-          accept=".json,application/json"
-          className="sr-only"
-          aria-label="Tệp gửi duyệt"
-          onChange={openPackage}
-        />
-      </label>
-      {error && (
-        <p role="alert" className="error-message">
-          {error}
-        </p>
-      )}
-      {notice && <p role="status">{notice}</p>}
-      {content && (
-        <div className="admin-grid">
-          <article className={`panel ${styles.reviewBody}`}>
-            <span className="status-badge">
-              {contentKinds[content.kind].label}
-            </span>
-            <h2>{content.title}</h2>
-            {content.reference && (
-              <p className="muted">Liên quan đến {content.reference}</p>
+
+      <div
+        className={styles.tabBar}
+        role="tablist"
+        aria-label="Phương thức rà soát nội dung"
+        onKeyDown={handleTabKeyDown}
+      >
+        <button
+          ref={queueTabRef}
+          id="review-tab-queue"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "queue"}
+          aria-controls="review-panel-queue"
+          tabIndex={activeTab === "queue" ? 0 : -1}
+          className={styles.tabButton}
+          onClick={() => selectReviewTab("queue")}
+        >
+          <ClipboardCheck size={16} aria-hidden="true" />
+          Hàng đợi duyệt trên máy chủ
+        </button>
+        <button
+          ref={packageTabRef}
+          id="review-tab-package"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "package"}
+          aria-controls="review-panel-package"
+          tabIndex={activeTab === "package" ? 0 : -1}
+          className={styles.tabButton}
+          onClick={() => selectReviewTab("package")}
+        >
+          <FileJson size={16} aria-hidden="true" />
+          Rà soát gói tệp (.json)
+        </button>
+      </div>
+
+      <div
+        id="review-panel-queue"
+        role="tabpanel"
+        aria-labelledby="review-tab-queue"
+        hidden={activeTab !== "queue"}
+        className={styles.tabPanel}
+      >
+        <ServerReviewQueue />
+      </div>
+
+      <div
+        id="review-panel-package"
+        role="tabpanel"
+        aria-labelledby="review-tab-package"
+        hidden={activeTab !== "package"}
+        className={styles.tabPanel}
+      >
+        <div className="admin-stack">
+          <section
+            className={`panel ${styles.packageSection}`}
+            aria-labelledby="package-review-heading"
+          >
+            <div className={styles.packageHeader}>
+              <h2 id="package-review-heading">Rà soát gói tệp ngoại tuyến</h2>
+              <p>
+                Mở gói <code>.json</code> tác giả xuất ngoại tuyến (khóa học,
+                bài blog hoặc đề xuất bài tập), đọc bản thảo và tải tệp phản
+                hồi.
+              </p>
+            </div>
+            <label className={`button button-secondary ${styles.upload}`}>
+              <FileUp size={17} aria-hidden="true" /> Mở gói gửi duyệt
+              <input
+                type="file"
+                accept=".json,application/json"
+                className="sr-only"
+                aria-label="Tệp gửi duyệt"
+                onChange={openPackage}
+              />
+            </label>
+            {error && (
+              <p role="alert" className="error-message">
+                {error}
+              </p>
             )}
-            <Markdown allowImages={false}>{content.bodyMarkdown}</Markdown>
-          </article>
-          <aside className={`panel ${styles.reviewBody}`}>
-            <h2>Phản hồi cho tác giả</h2>
-            <form className="admin-form" key={sequence} onSubmit={saveFeedback}>
-              <label className="form-field">
-                <span>Quyết định rà soát</span>
-                <select className="input" name="decision">
-                  <option value="REQUEST_CHANGES">Yêu cầu chỉnh sửa</option>
-                  <option value="APPROVE">Đồng ý nội dung</option>
-                </select>
-              </label>
-              <label className="form-field">
-                <span>Nhận xét</span>
-                <textarea
-                  className="textarea"
-                  name="comment"
-                  maxLength={2500}
-                  rows={4}
-                />
-              </label>
-              <button className="button button-primary" type="submit">
-                Tải phản hồi
-              </button>
-            </form>
-            {content.kind === "LESSON" && (
-              <div className={styles.connections}>
-                <button
-                  className="button button-secondary"
-                  type="button"
-                  onClick={() => {
-                    const file = lessonMarkdownDownload(content);
-                    downloadText(
-                      file.name,
-                      file.text,
-                      "text/markdown;charset=utf-8",
-                    );
-                  }}
+            {notice && (
+              <p className="success-message" role="status">
+                {notice}
+              </p>
+            )}
+          </section>
+          {content && (
+            <div className="admin-grid">
+              <article className={`panel ${styles.reviewBody}`}>
+                <span className="status-badge">
+                  {contentKinds[content.kind].label}
+                </span>
+                <h2>{content.title}</h2>
+                {content.reference && (
+                  <p className="muted">Liên quan đến {content.reference}</p>
+                )}
+                <Markdown allowImages={false}>{content.bodyMarkdown}</Markdown>
+              </article>
+              <aside className={`panel ${styles.reviewBody}`}>
+                <h2>Phản hồi cho tác giả</h2>
+                <form
+                  className="admin-form"
+                  key={sequence}
+                  onSubmit={saveFeedback}
                 >
-                  <Download size={16} aria-hidden="true" /> Tải Markdown
-                </button>
-                <Link className="text-link" href="/admin/courses">
-                  Mở CMS khóa học
-                </Link>
-              </div>
-            )}
-          </aside>
+                  <label className="form-field">
+                    <span>Quyết định rà soát</span>
+                    <select className="input" name="decision">
+                      <option value="REQUEST_CHANGES">Yêu cầu chỉnh sửa</option>
+                      <option value="APPROVE">Đồng ý nội dung</option>
+                    </select>
+                  </label>
+                  <label className="form-field">
+                    <span>Nhận xét</span>
+                    <textarea
+                      className="textarea"
+                      name="comment"
+                      maxLength={2500}
+                      rows={4}
+                    />
+                  </label>
+                  <button className="button button-primary" type="submit">
+                    Tải phản hồi
+                  </button>
+                </form>
+                {content.kind === "LESSON" && (
+                  <div className={styles.connections}>
+                    <button
+                      className="button button-secondary"
+                      type="button"
+                      onClick={() => {
+                        const file = lessonMarkdownDownload(content);
+                        downloadText(
+                          file.name,
+                          file.text,
+                          "text/markdown;charset=utf-8",
+                        );
+                      }}
+                    >
+                      <Download size={16} aria-hidden="true" /> Tải Markdown
+                    </button>
+                    <Link className="text-link" href="/admin/courses">
+                      Mở CMS khóa học
+                    </Link>
+                  </div>
+                )}
+              </aside>
+            </div>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

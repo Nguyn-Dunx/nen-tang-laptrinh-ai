@@ -54,7 +54,8 @@ final class LearningPathViews {
             @NotNull @Min(0) Integer position,
             @Min(-100_000) @Max(100_000) Double x,
             @Min(-100_000) @Max(100_000) Double y,
-            @NotNull @Valid Resource resource) {}
+            @NotNull @Valid Resource resource,
+            @Min(1) @Max(6000) Integer durationMinutes) {}
 
     record Edge(
             @NotBlank @Pattern(regexp = KEY) String fromNodeId,
@@ -122,9 +123,10 @@ final class LearningPathViews {
             String description,
             List<Node> nodes,
             List<Edge> edges,
-            List<DraftQuestion> placement) {
+            List<DraftQuestion> placement,
+            List<String> unavailableNodeIds) {
 
-        static Draft from(DraftRow row) {
+        static Draft from(DraftRow row, List<String> unavailableNodeIds) {
             var doc = row.document();
             return new Draft(
                     row.id(),
@@ -135,7 +137,8 @@ final class LearningPathViews {
                     doc.description(),
                     doc.nodes(),
                     doc.edges(),
-                    doc.placement());
+                    doc.placement(),
+                    unavailableNodeIds);
         }
     }
 
@@ -148,6 +151,7 @@ final class LearningPathViews {
             Double x,
             Double y,
             Resource resource,
+            Integer durationMinutes,
             boolean available) {
 
         static PublicNode from(Node node, boolean available) {
@@ -160,6 +164,7 @@ final class LearningPathViews {
                     node.x(),
                     node.y(),
                     node.resource(),
+                    node.durationMinutes(),
                     available);
         }
     }

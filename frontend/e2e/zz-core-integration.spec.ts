@@ -31,34 +31,112 @@ test("assigned author resubmits a server draft and an admin releases only approv
   const slug = "editorial-" + randomUUID().slice(0, 8);
   const title = "Bài biên tập " + slug;
   const publicUrl = "/api/v1/courses/python-co-ban/lessons/" + slug;
+  const filterCourseSlug = "filter-course-" + randomUUID().slice(0, 8);
+  const filterCourseTitle = "Khóa lọc duyệt " + filterCourseSlug;
   try {
     await Promise.all([
       enter(admin, "E2E_ADMIN_EMAIL", "/admin/courses/python-co-ban"),
       enter(author, "E2E_AUTHOR_EMAIL", "/author"),
       enter(other, "E2E_SECOND_AUTHOR_EMAIL", "/author"),
     ]);
-    const accounts = await Promise.all(
+    const [authorAccount, otherAccount] = await Promise.all(
       [author, other].map(async (page) => {
         const response = await page.request.get("/api/v1/auth/me");
         expect(response.ok()).toBeTruthy();
         return (await response.json()) as { id: number; email: string };
       }),
     );
-    for (const account of accounts) {
-      await admin.getByLabel("ID tài khoản tác giả").fill(String(account.id));
-      await admin.getByRole("button", { name: "Phân công tác giả" }).click();
-      await expect(
-        admin.getByText(account.email + " · #" + account.id),
-      ).toBeVisible();
-    }
-    await author.reload();
+
+    const filterCourse = await writeApi(admin.request, "/admin/courses", {
+      slug: filterCourseSlug,
+      title: filterCourseTitle,
+      summary: "Khóa học dùng để kiểm tra bộ lọc hàng đợi duyệt.",
+    });
+    expect(filterCourse.status()).toBe(201);
+
+    await author.goto("/account");
+    await expect(
+      author.getByRole("heading", { name: "Tài khoản của bạn", exact: true }),
+    ).toBeVisible();
+    await expect(
+      author
+        .locator("dl > div")
+        .filter({ has: author.getByText("ID tài khoản", { exact: true }) })
+        .getByText("#" + authorAccount.id, { exact: true }),
+    ).toBeVisible();
+
+    const authorSearchResponse = admin.waitForResponse((response) => {
+      if (response.request().method() !== "GET") return false;
+      const url = new URL(response.url());
+      return (
+        url.pathname === "/api/v1/admin/authors" &&
+        url.searchParams.get("query") === authorAccount.email
+      );
+    });
+    await admin.getByLabel("Tìm tác giả theo email").fill(authorAccount.email);
+    expect((await authorSearchResponse).status()).toBe(200);
+    await expect(
+      admin.getByRole("button", { name: "Phân công " + authorAccount.email }),
+    ).toBeVisible();
+    await expect(
+      admin.getByRole("button", { name: "Phân công " + otherAccount.email }),
+    ).toHaveCount(0);
+    await admin
+      .getByRole("button", { name: "Phân công " + authorAccount.email })
+      .click();
+    await expect(
+      admin.getByText(authorAccount.email + " · #" + authorAccount.id),
+    ).toBeVisible();
+    await expect(
+      admin
+        .locator("li")
+        .filter({ hasText: authorAccount.email })
+        .filter({ hasText: "ID #" + authorAccount.id })
+        .getByText("Đã phân công", { exact: true }),
+    ).toBeVisible();
+
+    await admin
+      .getByLabel("ID tài khoản tác giả")
+      .fill(String(otherAccount.id));
+    await admin.getByRole("button", { name: "Phân công tác giả" }).click();
+    await expect(
+      admin.getByText(otherAccount.email + " · #" + otherAccount.id),
+    ).toBeVisible();
+
+    await author.goto("/author");
     await author.getByLabel("Khóa biên soạn").selectOption({ index: 1 });
     await authorDraft.selectOption("new");
+    await author
+      .getByLabel("Tiêu đề bản nháp trên máy chủ")
+      .fill("Điều kiện rẽ nhánh đầu tiên");
+    await expect(author.getByLabel("Đường dẫn bài mới")).toHaveValue(
+      "dieu-kien-re-nhanh-dau-tien",
+    );
     await author.getByLabel("Đường dẫn bài mới").fill(slug);
     await author.getByLabel("Tiêu đề bản nháp trên máy chủ").fill(title);
+    await expect(author.getByLabel("Đường dẫn bài mới")).toHaveValue(slug);
     await author
       .getByLabel("Markdown trên máy chủ")
       .fill("## Mục tiêu\n\nNội dung ban đầu.");
+    await author
+      .getByRole("button", { name: "Xem trước Markdown", exact: true })
+      .click();
+    const serverPreview = author.getByRole("region", {
+      name: "Xem trước bài học trên máy chủ",
+    });
+    await expect(
+      serverPreview.getByRole("heading", { name: title, exact: true }),
+    ).toBeVisible();
+    await expect(
+      serverPreview.getByRole("heading", { name: "Mục tiêu", exact: true }),
+    ).toBeVisible();
+    await expect(serverPreview.getByText("Nội dung ban đầu.")).toBeVisible();
+    await author
+      .getByRole("button", { name: "Soạn Markdown", exact: true })
+      .click();
+    await expect(author.getByLabel("Markdown trên máy chủ")).toHaveValue(
+      "## Mục tiêu\n\nNội dung ban đầu.",
+    );
     await author
       .getByRole("button", { name: "Lưu lên máy chủ", exact: true })
       .click();
@@ -95,7 +173,43 @@ test("assigned author resubmits a server draft and an admin releases only approv
     ).toBeVisible();
 
     await admin.goto("/admin/reviews");
-    await admin.getByRole("button", { name: title + " · Phiên bản 1" }).click();
+    const reviewItem = admin.getByRole("button", {
+      name: title + " · Phiên bản 1",
+    });
+    await expect(reviewItem).toBeVisible();
+    await expect(reviewItem).toContainText(authorAccount.email);
+
+    const courseFilter = admin.getByRole("combobox", {
+      name: "Khóa học",
+      exact: true,
+    });
+    await courseFilter.selectOption({
+      label: filterCourseTitle + " (/" + filterCourseSlug + ")",
+    });
+    await expect(
+      admin.getByText(
+        "Không có bài học nào khớp khóa học và trạng thái đã chọn.",
+      ),
+    ).toBeVisible();
+    await expect(reviewItem).toHaveCount(0);
+    await courseFilter.selectOption({
+      label: "Python cơ bản (/python-co-ban)",
+    });
+    await expect(reviewItem).toBeVisible();
+    await expect(reviewItem).toContainText(authorAccount.email);
+    await admin.getByRole("button", { name: "Hiện tất cả khóa học" }).click();
+    await expect(courseFilter).toHaveValue("");
+
+    await reviewItem.click();
+    const reviewDetail = admin.getByRole("region", {
+      name: "Chi tiết bản gửi duyệt",
+    });
+    await expect(
+      reviewDetail.locator("dl > div").filter({
+        has: admin.getByText("Tác giả gửi duyệt", { exact: true }),
+      }),
+    ).toContainText(authorAccount.email);
+
     await admin.getByLabel("Nhận xét cho tác giả").fill("Thêm ví dụ đầu vào.");
     await admin.getByRole("button", { name: "Yêu cầu sửa bài học" }).click();
     await expect(
@@ -161,10 +275,23 @@ test("admin publishes a saved learning path and a learner takes its placement te
     const node = admin.getByRole("complementary", { name: "Chỉnh sửa nút" });
     await node.getByLabel("Tên nút").fill("Điều kiện đầu tiên");
     await node
-      .getByLabel("Đường dẫn khóa học (tùy chọn)", { exact: true })
-      .fill("python-co-ban");
-    await node.getByLabel("Đường dẫn bài học trong khóa").fill("dieu-kien");
+      .getByLabel("Thời lượng dự kiến (phút)", { exact: true })
+      .fill("25");
+    await node
+      .getByRole("combobox", { name: "Loại tài nguyên", exact: true })
+      .selectOption("LESSON");
+    await node
+      .getByRole("combobox", { name: "Khóa học", exact: true })
+      .selectOption("python-co-ban");
+    await node
+      .getByRole("combobox", { name: "Bài học", exact: true })
+      .selectOption("dieu-kien");
     await node.getByRole("button", { name: "Lưu thông tin" }).click();
+    await expect(
+      admin
+        .getByRole("region", { name: "Sơ đồ lộ trình" })
+        .getByText("25 phút", { exact: true }),
+    ).toBeVisible();
     await admin.getByText(/Bài kiểm tra đầu vào \(0 câu\)/).click();
     await admin.getByRole("button", { name: "Thêm câu hỏi đầu vào" }).click();
     await admin
@@ -200,6 +327,16 @@ test("admin publishes a saved learning path and a learner takes its placement te
       .selectOption({ label: title });
     await expect(
       learner.getByRole("heading", { name: title, exact: true }),
+    ).toBeVisible();
+    await expect(
+      learner
+        .getByRole("region", { name: "Sơ đồ lộ trình" })
+        .getByText("25 phút", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      learner
+        .getByRole("complementary", { name: "Năng lực được chọn" })
+        .getByText("Thời lượng dự kiến: 25 phút", { exact: true }),
     ).toBeVisible();
     await learner
       .getByRole("button", { name: "Làm bài kiểm tra đầu vào" })
@@ -325,5 +462,368 @@ test("admin releases a Python exercise with separate tests and a learner unlocks
     await expect(solution.locator("code")).toHaveText(answer);
   } finally {
     await learner.close();
+  }
+});
+
+test("admin attaches an exercise node without numeric IDs, sees early unpublished warnings, and publishes after fixing", async ({
+  page: admin,
+  browser,
+  baseURL,
+}) => {
+  const guest = await browser.newPage({ baseURL });
+  const slug = "phase1-path-" + randomUUID().slice(0, 8);
+  const title = "Lộ trình " + slug;
+  const draftCourseSlug = "draft-course-" + randomUUID().slice(0, 8);
+  const draftCourseTitle = "Khóa nháp " + draftCourseSlug;
+  const draftLessonSlug = "bai-nhap-" + randomUUID().slice(0, 8);
+  const draftLessonTitle = "Bài nháp " + draftLessonSlug;
+  try {
+    await enter(admin, "E2E_ADMIN_EMAIL", "/admin/courses");
+    const createdCourse = await writeApi(admin.request, "/admin/courses", {
+      slug: draftCourseSlug,
+      title: draftCourseTitle,
+      summary: "Khóa học nháp kiểm tra cảnh báo sớm trên lộ trình.",
+    });
+    expect(createdCourse.status()).toBe(201);
+    const createdLesson = await writeApi(
+      admin.request,
+      `/admin/courses/${draftCourseSlug}/lessons`,
+      {
+        slug: draftLessonSlug,
+        title: draftLessonTitle,
+        bodyMarkdown: "# Bài nháp\n\nNội dung chưa xuất bản.",
+      },
+    );
+    expect(createdLesson.status()).toBe(201);
+
+    await admin.goto("/admin/roadmaps");
+    await admin.getByLabel("Tên lộ trình").fill(title);
+    await admin
+      .getByLabel("Mô tả lộ trình")
+      .fill("Lộ trình có bài tập Python và kiểm tra tài nguyên nháp.");
+    await admin.getByLabel("Đường dẫn lộ trình").fill(slug);
+
+    const graph = admin.getByRole("region", { name: "Sơ đồ lộ trình" });
+    const node = admin.getByRole("complementary", { name: "Chỉnh sửa nút" });
+
+    await admin.getByRole("button", { name: "Thêm nút", exact: true }).click();
+    await node.getByLabel("Tên nút").fill("Luyện tập ngưỡng điểm");
+    await node
+      .getByLabel("Thời lượng dự kiến (phút)", { exact: true })
+      .fill("15");
+    await node
+      .getByRole("combobox", { name: "Loại tài nguyên", exact: true })
+      .selectOption("EXERCISE");
+    const exerciseSelect = node.getByRole("combobox", {
+      name: "Bài tập Python",
+      exact: true,
+    });
+    await expect(exerciseSelect).toBeVisible();
+    await node
+      .getByRole("combobox", { name: "Khóa học", exact: true })
+      .selectOption("python-co-ban");
+    await node
+      .getByRole("combobox", { name: "Bài học", exact: true })
+      .selectOption("dieu-kien");
+    const exerciseOption = exerciseSelect.locator("option", {
+      hasText: /^Qua ngưỡng điểm · /,
+    });
+    await expect(exerciseOption).toHaveCount(1);
+    const exerciseLabel = await exerciseOption.textContent();
+    await exerciseSelect.selectOption({ label: exerciseLabel! });
+    await expect(
+      node.getByText("/python-co-ban/dieu-kien · Qua ngưỡng điểm"),
+    ).toBeVisible();
+    await expect(node.getByText("Đã xuất bản", { exact: true })).toBeVisible();
+    await expect(
+      node.getByText(/đang ở trạng thái Bản nháp|chưa xuất bản/),
+    ).toHaveCount(0);
+    await node.getByRole("button", { name: "Lưu thông tin" }).click();
+
+    const exerciseCard = graph
+      .locator("[data-roadmap-node]")
+      .filter({ hasText: "Luyện tập ngưỡng điểm" });
+    await expect(
+      exerciseCard.getByText("15 phút", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      exerciseCard.getByText("Chưa xuất bản", { exact: true }),
+    ).toHaveCount(0);
+
+    await admin.getByRole("button", { name: "Thêm nút", exact: true }).click();
+    await node.getByLabel("Tên nút").fill("Bài học chưa xuất bản");
+    await node
+      .getByRole("combobox", { name: "Loại tài nguyên", exact: true })
+      .selectOption("LESSON");
+    await node
+      .getByRole("combobox", { name: "Khóa học", exact: true })
+      .selectOption(draftCourseSlug);
+    await node
+      .getByRole("combobox", { name: "Bài học", exact: true })
+      .selectOption(draftLessonSlug);
+    await expect(node.getByText(/đang ở trạng thái Bản nháp/)).toBeVisible();
+    await node.getByRole("button", { name: "Lưu thông tin" }).click();
+
+    const draftCard = graph
+      .locator("[data-roadmap-node]")
+      .filter({ hasText: "Bài học chưa xuất bản" });
+    const draftNodeId = await draftCard.getAttribute("data-roadmap-node");
+    expect(draftNodeId).toBeTruthy();
+    await expect(draftCard).toHaveAttribute("data-unavailable", "true");
+    await expect(
+      draftCard.getByText("Chưa xuất bản", { exact: true }),
+    ).toBeVisible();
+
+    const saveWithWarning = admin.waitForResponse((response) => {
+      if (response.request().method() !== "PUT") return false;
+      return new URL(response.url()).pathname.endsWith("/draft");
+    });
+    await admin
+      .getByRole("button", { name: "Lưu lộ trình lên máy chủ" })
+      .click();
+    const warningSaveResponse = await saveWithWarning;
+    expect(warningSaveResponse.status()).toBe(200);
+    const warningDraftBody = (await warningSaveResponse.json()) as {
+      unavailableNodeIds: string[];
+    };
+    expect(warningDraftBody.unavailableNodeIds).toEqual([draftNodeId]);
+    await expect(
+      admin.getByText("Đã lưu lộ trình trên máy chủ.", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      draftCard.getByText("Chưa xuất bản", { exact: true }),
+    ).toBeVisible();
+
+    const blockedPublish = admin.waitForResponse((response) => {
+      if (response.request().method() !== "POST") return false;
+      return new URL(response.url()).pathname.endsWith("/publication");
+    });
+    await admin
+      .getByRole("button", { name: "Xuất bản lộ trình", exact: true })
+      .click();
+    expect((await blockedPublish).status()).toBe(409);
+    await expect(
+      admin.getByRole("alert").filter({
+        hasText: "tài nguyên chưa xuất bản hoặc không còn khả dụng",
+      }),
+    ).toBeVisible();
+
+    await admin.reload();
+    await admin.getByLabel("Bản nháp lộ trình").selectOption({ label: title });
+    admin.once("dialog", (dialog) => void dialog.accept());
+    await admin.getByRole("button", { name: "Mở bản trên máy chủ" }).click();
+    await expect(admin.getByText("Đã mở bản nháp trên máy chủ.")).toBeVisible();
+    await expect(
+      graph
+        .locator("[data-roadmap-node]")
+        .filter({ hasText: "Bài học chưa xuất bản" })
+        .getByText("Chưa xuất bản", { exact: true }),
+    ).toBeVisible();
+
+    await graph
+      .getByRole("button", { name: "Luyện tập ngưỡng điểm", exact: true })
+      .click();
+    await expect(
+      node.getByRole("combobox", { name: "Loại tài nguyên", exact: true }),
+    ).toHaveValue("EXERCISE");
+    await expect(
+      node.getByRole("combobox", { name: "Khóa học", exact: true }),
+    ).toHaveValue("python-co-ban");
+    await expect(
+      node.getByRole("combobox", { name: "Bài học", exact: true }),
+    ).toHaveValue("dieu-kien");
+    await expect(
+      node.getByText("/python-co-ban/dieu-kien · Qua ngưỡng điểm"),
+    ).toBeVisible();
+
+    await graph
+      .getByRole("button", { name: "Bài học chưa xuất bản", exact: true })
+      .click();
+    await node
+      .getByRole("combobox", { name: "Khóa học", exact: true })
+      .selectOption("python-co-ban");
+    await node
+      .getByRole("combobox", { name: "Bài học", exact: true })
+      .selectOption("bien-va-gia-tri");
+    await node.getByLabel("Tên nút").fill("Biến và giá trị cơ bản");
+    await node.getByRole("button", { name: "Lưu thông tin" }).click();
+    await expect(graph.getByText("Chưa xuất bản", { exact: true })).toHaveCount(
+      0,
+    );
+
+    const cleanSave = admin.waitForResponse((response) => {
+      if (response.request().method() !== "PUT") return false;
+      return new URL(response.url()).pathname.endsWith("/draft");
+    });
+    await admin
+      .getByRole("button", { name: "Lưu lộ trình lên máy chủ" })
+      .click();
+    const cleanSaveResponse = await cleanSave;
+    expect(cleanSaveResponse.status()).toBe(200);
+    expect(
+      ((await cleanSaveResponse.json()) as { unavailableNodeIds: string[] })
+        .unavailableNodeIds,
+    ).toEqual([]);
+    await admin
+      .getByRole("button", { name: "Xuất bản lộ trình", exact: true })
+      .click();
+    await expect(
+      admin.getByText("Đã xuất bản lộ trình.", { exact: true }),
+    ).toBeVisible();
+
+    await guest.goto("/roadmaps");
+    await guest.getByLabel("Lộ trình công khai").selectOption({ label: title });
+    const guestGraph = guest.getByRole("region", { name: "Sơ đồ lộ trình" });
+    await guestGraph
+      .getByRole("button", { name: "Luyện tập ngưỡng điểm", exact: true })
+      .click();
+    const details = guest.getByRole("complementary", {
+      name: "Năng lực được chọn",
+    });
+    await expect(
+      details.getByText("Thời lượng dự kiến: 15 phút", { exact: true }),
+    ).toBeVisible();
+    await expect(
+      details.getByRole("link", { name: "Mở bài tập", exact: true }),
+    ).toHaveAttribute("href", /^\/exercises\/\d+$/);
+  } finally {
+    await guest.close();
+  }
+});
+
+test("admin manages user roles on /admin/users, cannot demote self, and revokes promoted learner's old session", async ({
+  page: admin,
+  browser,
+  baseURL,
+}) => {
+  const learnerContext = await browser.newContext({ baseURL });
+  const learner = await learnerContext.newPage();
+  const learnerEmail = `e2e-role-${randomUUID().slice(0, 8)}@example.test`;
+  try {
+    await learner.goto("/register");
+    await fillCredentials(learner, learnerEmail, testPassword);
+    await learner
+      .getByRole("button", { name: "Tạo tài khoản", exact: true })
+      .click();
+    await expect(learner).toHaveURL(/\/dashboard$/);
+    await expect(
+      learner.getByRole("banner").getByText("Học viên", { exact: true }),
+    ).toBeVisible();
+
+    await enter(admin, "E2E_ADMIN_EMAIL", "/admin/courses");
+    const adminMe = await admin.request.get("/api/v1/auth/me");
+    expect(adminMe.status()).toBe(200);
+    const adminAccount = (await adminMe.json()) as {
+      id: number;
+      email: string;
+    };
+
+    await admin
+      .getByRole("navigation", { name: "Điều hướng quản trị" })
+      .getByRole("link", { name: "Người dùng & Phân quyền", exact: true })
+      .click();
+    await expect(admin).toHaveURL(/\/admin\/users$/);
+    await expect(
+      admin.getByRole("heading", {
+        name: "Người dùng & Phân quyền",
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    const searchInput = admin.getByLabel("Tìm theo email", { exact: true });
+    const selfSearch = admin.waitForResponse((response) => {
+      if (response.request().method() !== "GET") return false;
+      const url = new URL(response.url());
+      return (
+        url.pathname === "/api/v1/admin/users" &&
+        url.searchParams.get("query") === adminAccount.email
+      );
+    });
+    await searchInput.fill(adminAccount.email);
+    expect((await selfSearch).status()).toBe(200);
+
+    const adminRow = admin
+      .locator("li")
+      .filter({ hasText: adminAccount.email });
+    await expect(adminRow).toBeVisible();
+    await expect(adminRow.getByText("Bạn", { exact: true })).toBeVisible();
+    const selfRoleSelect = adminRow.getByRole("combobox", {
+      name: "Vai trò của " + adminAccount.email,
+      exact: true,
+    });
+    await expect(selfRoleSelect).toBeDisabled();
+    await expect(selfRoleSelect).toHaveValue("ADMIN");
+    await expect(
+      adminRow.getByText("Bạn không thể tự thay đổi vai trò của chính mình", {
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    const learnerSearch = admin.waitForResponse((response) => {
+      if (response.request().method() !== "GET") return false;
+      const url = new URL(response.url());
+      return (
+        url.pathname === "/api/v1/admin/users" &&
+        url.searchParams.get("query") === learnerEmail
+      );
+    });
+    await searchInput.fill(learnerEmail);
+    expect((await learnerSearch).status()).toBe(200);
+
+    const learnerRow = admin.locator("li").filter({ hasText: learnerEmail });
+    await expect(learnerRow).toBeVisible();
+    await expect(
+      learnerRow.locator("span").filter({ hasText: /^Học viên$/ }),
+    ).toBeVisible();
+    const learnerRoleSelect = learnerRow.getByRole("combobox", {
+      name: "Vai trò của " + learnerEmail,
+      exact: true,
+    });
+    await expect(learnerRoleSelect).toHaveValue("LEARNER");
+    await learnerRoleSelect.selectOption("AUTHOR");
+
+    const confirmRegion = learnerRow.getByRole("region", {
+      name: "Xác nhận đổi vai trò cho " + learnerEmail,
+    });
+    await expect(confirmRegion).toBeVisible();
+    await expect(confirmRegion).toContainText(
+      "kết thúc tất cả phiên đăng nhập hiện tại",
+    );
+    await confirmRegion
+      .getByRole("button", { name: "Xác nhận đổi vai trò", exact: true })
+      .click();
+    await expect(
+      admin.getByRole("status").filter({
+        hasText: `Đã cập nhật vai trò của ${learnerEmail} thành Tác giả`,
+      }),
+    ).toBeVisible();
+    await expect(learnerRoleSelect).toHaveValue("AUTHOR");
+
+    expect((await learner.request.get("/api/v1/auth/me")).status()).toBe(401);
+    await learner.reload();
+    await expect(
+      learner.getByRole("heading", {
+        name: "Góc học tập của bạn",
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    await learner.goto("/login");
+    await fillCredentials(learner, learnerEmail, testPassword);
+    await learner
+      .getByRole("button", { name: "Đăng nhập", exact: true })
+      .click();
+    await expect(learner).toHaveURL(/\/author$/);
+    await expect(
+      learner.getByRole("heading", { name: "Bàn biên soạn", exact: true }),
+    ).toBeVisible();
+    await expect(
+      learner.getByRole("banner").getByText("Tác giả", { exact: true }),
+    ).toBeVisible();
+    const promotedMe = await learner.request.get("/api/v1/auth/me");
+    expect(promotedMe.status()).toBe(200);
+    expect((await promotedMe.json()).role).toBe("AUTHOR");
+  } finally {
+    await learnerContext.close();
   }
 });

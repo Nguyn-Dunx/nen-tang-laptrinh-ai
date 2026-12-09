@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  AlertTriangle,
   ArrowUpRight,
   Braces,
+  Clock,
   Compass,
   GitBranch,
   GripVertical,
@@ -28,12 +30,14 @@ export function RoadmapGraph({
   onSelect,
   onMove,
   progress,
+  unavailableNodes,
 }: {
   draft: RoadmapDraft;
   selection: string | undefined;
   onSelect: (id: string) => void;
   onMove?: (id: string, level: RoadmapLevel, before?: string) => void;
   progress?: ReadonlyMap<string, number>;
+  unavailableNodes?: ReadonlySet<string>;
 }) {
   const canvas = useRef<HTMLDivElement>(null);
   const [paths, setPaths] = useState<DrawnEdge[]>([]);
@@ -96,7 +100,7 @@ export function RoadmapGraph({
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [draft]);
+  }, [draft, progress, unavailableNodes]);
 
   return (
     <div
@@ -173,11 +177,13 @@ export function RoadmapGraph({
             <div className={styles.nodeGrid}>
               {nodes.map((node) => {
                 const percent = progress?.get(node.id);
+                const unavailable = unavailableNodes?.has(node.id) ?? false;
                 return (
                   <div
                     key={node.id}
                     data-roadmap-node={node.id}
                     data-selected={selection === node.id || undefined}
+                    data-unavailable={unavailable || undefined}
                     className={styles.node}
                   >
                     {onMove && (
@@ -206,6 +212,25 @@ export function RoadmapGraph({
                       <span>{node.title}</span>
                       <ArrowUpRight size={16} aria-hidden="true" />
                     </button>
+                    {(node.durationMinutes != null || unavailable) && (
+                      <div className={styles.nodeMeta}>
+                        {node.durationMinutes != null && (
+                          <span className={styles.nodeDuration}>
+                            <Clock size={12} aria-hidden="true" />
+                            {node.durationMinutes} phút
+                          </span>
+                        )}
+                        {unavailable && (
+                          <span
+                            className={styles.nodeWarning}
+                            title="Tài nguyên chưa xuất bản hoặc không khả dụng"
+                          >
+                            <AlertTriangle size={12} aria-hidden="true" />
+                            Chưa xuất bản
+                          </span>
+                        )}
+                      </div>
+                    )}
                     {percent !== undefined && (
                       <div className={styles.nodeProgress}>
                         <progress

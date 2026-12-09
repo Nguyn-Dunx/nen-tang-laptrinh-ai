@@ -19,10 +19,12 @@ import styles from "./roadmap.module.css";
 export function SharedRoadmapControls({
   draft,
   apply,
+  onUnavailableChange,
   userId,
 }: {
   draft: RoadmapDraft;
   apply: (draft: RoadmapDraft) => void;
+  onUnavailableChange?: (nodeIds: string[]) => void;
   userId: number;
 }) {
   const client = useQueryClient();
@@ -48,6 +50,7 @@ export function SharedRoadmapControls({
     setSlug(graph.slug);
     setSavedGraph(JSON.stringify(next));
     setNotice(message);
+    onUnavailableChange?.(graph.unavailableNodeIds ?? []);
     apply(next);
   }
   const open = useMutation({
@@ -78,6 +81,7 @@ export function SharedRoadmapControls({
       setSaved(graph);
       setSavedGraph(JSON.stringify(snapshot));
       setNotice("Đã lưu lộ trình trên máy chủ.");
+      onUnavailableChange?.(graph.unavailableNodeIds ?? []);
       void client.invalidateQueries({ queryKey: listKey });
     },
   });
@@ -94,6 +98,7 @@ export function SharedRoadmapControls({
           : previous,
       );
       setNotice("Đã xuất bản lộ trình.");
+      onUnavailableChange?.([]);
       void client.invalidateQueries({ queryKey: listKey });
       void client.invalidateQueries({ queryKey: ["learning-path-public"] });
     },

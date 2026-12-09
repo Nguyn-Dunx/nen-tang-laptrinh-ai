@@ -246,6 +246,10 @@
   gap: 7px;
   overflow-wrap: anywhere;
 }
+.account-id {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
 .account-verified {
   color: var(--success);
 }

@@ -45,6 +45,8 @@ final class EditorialViews {
 
     record Assignments(List<Assignment> authors) {}
 
+    record Author(long id, String email, boolean emailVerified) {}
+
     record Course(long courseId, String slug, String title, boolean canCreateLesson) {}
 
     record Page<T>(List<T> items, int page, int size, long totalElements) {}
@@ -68,6 +70,7 @@ final class EditorialViews {
             long courseId,
             String courseSlug,
             long authorId,
+            String authorEmail,
             String lessonSlug,
             long revision,
             String title,

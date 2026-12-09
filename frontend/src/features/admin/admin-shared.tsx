@@ -8,6 +8,7 @@ import {
   NotebookPen,
   Route,
   ShieldCheck,
+  Users,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -96,6 +97,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
             aria-current={pathname === "/admin/reviews" ? "page" : undefined}
           >
             <ClipboardCheck size={16} aria-hidden="true" /> Rà soát nội dung
+          </Link>
+          <Link
+            href="/admin/users"
+            aria-current={
+              isInArea(pathname, "/admin/users") ? "page" : undefined
+            }
+          >
+            <Users size={16} aria-hidden="true" /> Người dùng &amp; Phân quyền
           </Link>
           <Link href="/author">
             <NotebookPen size={16} aria-hidden="true" /> Bàn biên soạn

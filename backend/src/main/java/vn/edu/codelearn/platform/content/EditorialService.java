@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.codelearn.platform.common.ApiException;
+import vn.edu.codelearn.platform.identity.AuthorDirectory;
 import vn.edu.codelearn.platform.identity.CurrentUser;
 import vn.edu.codelearn.platform.identity.CurrentUser.Actor;
 
@@ -15,16 +16,19 @@ class EditorialService {
     private final ReviewRepository reviews;
     private final CourseAdminRepository courses;
     private final CurrentUser currentUser;
+    private final AuthorDirectory authors;
 
     EditorialService(
             EditorialRepository drafts,
             ReviewRepository reviews,
             CourseAdminRepository courses,
-            CurrentUser currentUser) {
+            CurrentUser currentUser,
+            AuthorDirectory authors) {
         this.drafts = drafts;
         this.reviews = reviews;
         this.courses = courses;
         this.currentUser = currentUser;
+        this.authors = authors;
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -109,6 +113,22 @@ class EditorialService {
                 .map(EditorialViews.Snapshot::review)
                 .filter(review -> review.draftId() == draftId)
                 .orElseThrow(() -> missing("REVIEW_NOT_FOUND"));
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    EditorialViews.Page<EditorialViews.Author> listAuthors(String query, int page, int size) {
+        requireAdmin();
+        var result = authors.listAuthors(query, page, size);
+        var items =
+                result.items().stream()
+                        .map(
+                                author ->
+                                        new EditorialViews.Author(
+                                                author.id(),
+                                                author.email(),
+                                                author.emailVerified()))
+                        .toList();
+        return new EditorialViews.Page<>(items, page, size, result.totalElements());
     }
 
     @Transactional(readOnly = true)

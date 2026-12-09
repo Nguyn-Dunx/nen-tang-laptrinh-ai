@@ -1,25 +1,30 @@
 "use client";
 
-import { ServerLessonDesk } from "./server-lesson-desk";
-
 import {
   BookOpen,
   Download,
   Eye,
   FileText,
+  HardDrive,
   LockKeyhole,
   NotebookPen,
   Plus,
   Save,
+  Server,
   Trash2,
 } from "lucide-react";
 import Link from "next/link";
 import {
+  useCallback,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
+  useSyncExternalStore,
   type ChangeEvent,
   type FormEvent,
+  type KeyboardEvent,
+  type Ref,
 } from "react";
 import { ErrorState, LoadingState } from "@/components/feedback";
 import { Markdown } from "@/components/markdown";
@@ -27,23 +32,32 @@ import { roleWorkspaces } from "@/features/auth/role-workspace";
 import { authorDraftKey } from "@/features/auth/session-drafts";
 import { useAuth } from "@/features/auth/use-auth";
 import {
+  contentKinds,
+  isContentKind,
+  parseReviewFeedback,
+  type ReviewContent,
+} from "@/features/content/content-review";
+import {
   LESSON_MARKDOWN_LIMIT,
   LESSON_TITLE_LIMIT,
   lessonMarkdownDownload,
   lessonTextError,
 } from "@/features/content/lesson-markdown";
 import { MarkdownFilePicker } from "@/features/content/markdown-file-picker";
-import {
-  contentKinds,
-  isContentKind,
-  parseReviewFeedback,
-  type ReviewContent,
-} from "@/features/content/content-review";
 import { downloadText } from "@/lib/download-text";
+import {
+  ServerLessonDesk,
+  type ServerLessonDeskHandle,
+} from "./server-lesson-desk";
 import styles from "./author-workspace.module.css";
 
+type WorkspaceTab = "server" | "offline";
 type EditableDraft = ReviewContent & { id: string | null };
 type SavedDraft = ReviewContent & { id: string; savedAt: number };
+type OfflineDeskHandle = {
+  startNewDraft: () => void;
+};
+
 const BLANK: EditableDraft = {
   id: null,
   title: "",
@@ -52,12 +66,41 @@ const BLANK: EditableDraft = {
   reference: "",
 };
 const DRAFT_LIMIT = 12;
+const TAB_CHANGE_EVENT = "edusky:author-tab";
 const draftTime = new Intl.DateTimeFormat("vi-VN", {
   day: "2-digit",
   month: "2-digit",
   hour: "2-digit",
   minute: "2-digit",
 });
+
+function readTabFromLocation(): WorkspaceTab {
+  if (typeof window === "undefined") return "server";
+  return new URLSearchParams(window.location.search).get("tab") === "offline"
+    ? "offline"
+    : "server";
+}
+
+function subscribeTab(listener: () => void) {
+  window.addEventListener("popstate", listener);
+  window.addEventListener(TAB_CHANGE_EVENT, listener);
+  return () => {
+    window.removeEventListener("popstate", listener);
+    window.removeEventListener(TAB_CHANGE_EVENT, listener);
+  };
+}
+
+function writeTabToLocation(tab: WorkspaceTab) {
+  const url = new URL(window.location.href);
+  if (tab === "offline") url.searchParams.set("tab", "offline");
+  else url.searchParams.delete("tab");
+  window.history.replaceState(
+    window.history.state,
+    "",
+    url.pathname + url.search + url.hash,
+  );
+  window.dispatchEvent(new Event(TAB_CHANGE_EVENT));
+}
 
 function readDrafts(key: string): SavedDraft[] {
   try {
@@ -118,22 +161,178 @@ export function AuthorWorkspace() {
           </Link>
         </section>
       ) : (
-        <DraftDesk
-          key={auth.user.id}
-          userId={auth.user.id}
-          storageKey={authorDraftKey(auth.user.id)}
-        />
+        <AuthorDesk key={auth.user.id} userId={auth.user.id} />
       )}
     </main>
   );
 }
 
+function AuthorDesk({ userId }: { userId: number }) {
+  const activeTab = useSyncExternalStore(
+    subscribeTab,
+    readTabFromLocation,
+    () => "server",
+  );
+  const [serverDirty, setServerDirty] = useState(false);
+  const [offlineDirty, setOfflineDirty] = useState(false);
+  const serverDeskRef = useRef<ServerLessonDeskHandle>(null);
+  const offlineDeskRef = useRef<OfflineDeskHandle>(null);
+  const serverTabRef = useRef<HTMLButtonElement>(null);
+  const offlineTabRef = useRef<HTMLButtonElement>(null);
+
+  const handleServerDirtyChange = useCallback((dirty: boolean) => {
+    setServerDirty(dirty);
+  }, []);
+
+  const handleOfflineDirtyChange = useCallback((dirty: boolean) => {
+    setOfflineDirty(dirty);
+  }, []);
+
+  function switchTab(next: WorkspaceTab) {
+    if (next === activeTab) return;
+    if (activeTab === "server" && serverDirty) {
+      if (
+        !window.confirm(
+          "Bạn có thay đổi chưa lưu ở bài học trên máy chủ. Bỏ các thay đổi này và chuyển tab?",
+        )
+      ) {
+        return;
+      }
+    }
+    if (activeTab === "offline" && offlineDirty) {
+      if (
+        !window.confirm(
+          "Bạn có thay đổi chưa lưu ở bản thảo ngoại tuyến. Bỏ các thay đổi này và chuyển tab?",
+        )
+      ) {
+        return;
+      }
+    }
+    writeTabToLocation(next);
+  }
+
+  function handleTabKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (
+      event.key !== "ArrowLeft" &&
+      event.key !== "ArrowRight" &&
+      event.key !== "Home" &&
+      event.key !== "End"
+    ) {
+      return;
+    }
+    event.preventDefault();
+    const target: WorkspaceTab =
+      event.key === "Home"
+        ? "server"
+        : event.key === "End"
+          ? "offline"
+          : activeTab === "server"
+            ? "offline"
+            : "server";
+    switchTab(target);
+    (target === "server" ? serverTabRef : offlineTabRef).current?.focus();
+  }
+
+  function handleNewAction() {
+    if (activeTab === "server") {
+      serverDeskRef.current?.startNewDraft();
+    } else {
+      offlineDeskRef.current?.startNewDraft();
+    }
+  }
+
+  return (
+    <>
+      <header className={styles.heading}>
+        <div>
+          <h1>Bàn biên soạn</h1>
+          <p>
+            Biên tập bài học trong khóa được giao và gửi quản trị viên duyệt,
+            hoặc chuyển sang tab ngoại tuyến để nháp trên trình duyệt.
+          </p>
+        </div>
+        <button
+          className={`button button-primary ${styles.newButton}`}
+          type="button"
+          onClick={handleNewAction}
+        >
+          <Plus size={18} aria-hidden="true" /> Soạn bài mới
+        </button>
+      </header>
+
+      <div
+        className={styles.tabs}
+        role="tablist"
+        aria-label="Không gian biên soạn"
+        onKeyDown={handleTabKeyDown}
+      >
+        <button
+          ref={serverTabRef}
+          id="author-tab-server"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "server"}
+          aria-controls="author-panel-server"
+          tabIndex={activeTab === "server" ? 0 : -1}
+          onClick={() => switchTab("server")}
+        >
+          <Server size={16} aria-hidden="true" /> Biên tập trên máy chủ
+        </button>
+        <button
+          ref={offlineTabRef}
+          id="author-tab-offline"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "offline"}
+          aria-controls="author-panel-offline"
+          tabIndex={activeTab === "offline" ? 0 : -1}
+          onClick={() => switchTab("offline")}
+        >
+          <HardDrive size={16} aria-hidden="true" /> Soạn ngoại tuyến &amp; Tệp
+          gửi duyệt
+        </button>
+      </div>
+
+      {activeTab === "server" ? (
+        <div
+          id="author-panel-server"
+          className={styles.tabPanel}
+          role="tabpanel"
+          aria-labelledby="author-tab-server"
+        >
+          <ServerLessonDesk
+            userId={userId}
+            deskRef={serverDeskRef}
+            onDirtyChange={handleServerDirtyChange}
+            onSwitchToOffline={() => switchTab("offline")}
+          />
+        </div>
+      ) : (
+        <div
+          id="author-panel-offline"
+          className={styles.tabPanel}
+          role="tabpanel"
+          aria-labelledby="author-tab-offline"
+        >
+          <DraftDesk
+            storageKey={authorDraftKey(userId)}
+            deskRef={offlineDeskRef}
+            onDirtyChange={handleOfflineDirtyChange}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+
 function DraftDesk({
   storageKey,
-  userId,
+  deskRef,
+  onDirtyChange,
 }: {
   storageKey: string;
-  userId: number;
+  deskRef?: Ref<OfflineDeskHandle>;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const [drafts, setDrafts] = useState(() => readDrafts(storageKey));
   const [draft, setDraft] = useState<EditableDraft>(drafts[0] ?? BLANK);
@@ -151,6 +350,11 @@ function DraftDesk({
     draft.reference !== (saved?.reference ?? "") ||
     draft.title !== (saved?.title ?? "") ||
     draft.bodyMarkdown !== (saved?.bodyMarkdown ?? "");
+
+  useEffect(() => {
+    onDirtyChange(dirty);
+    return () => onDirtyChange(false);
+  }, [dirty, onDirtyChange]);
 
   useEffect(() => {
     if (!dirty) return;
@@ -176,6 +380,12 @@ function DraftDesk({
     setDeleteOpen(false);
     titleInput.current?.focus({ preventScroll: true });
   }
+
+  useImperativeHandle(deskRef, () => ({
+    startNewDraft() {
+      open(BLANK);
+    },
+  }));
 
   function persist(next: SavedDraft[]) {
     try {
@@ -272,29 +482,22 @@ function DraftDesk({
 
   return (
     <>
-      <header className={styles.heading}>
-        <div>
-          <h1>Bàn biên soạn</h1>
-          <p>
-            Soạn khóa học, bài học, blog và bài tập. Tải gói gửi duyệt để chuyển
-            cho quản trị viên.
-          </p>
-        </div>
-        <button
-          className={`button button-primary ${styles.newButton}`}
-          type="button"
-          onClick={() => open(BLANK)}
-        >
-          <Plus size={18} aria-hidden="true" /> Soạn bài mới
-        </button>
-      </header>
-
-      <ServerLessonDesk userId={userId} />
+      <div className={styles.offlineCallout}>
+        <HardDrive size={18} aria-hidden="true" />
+        <p>
+          <strong>Khu vực ngoại tuyến (chỉ lưu trong tab trình duyệt):</strong>{" "}
+          Dùng để nháp khóa học, bài blog, bài tập hoặc xuất gói{" "}
+          <code>.review.json</code>. Bản thảo ở đây không gửi lên máy chủ và sẽ
+          tự xóa khi đăng xuất.
+        </p>
+      </div>
 
       <section className={styles.feedback} aria-label="Phản hồi duyệt">
         <label className="button button-secondary">
           <FileText size={16} aria-hidden="true" /> Mở phản hồi duyệt
           <input
+            id="review-feedback-file"
+            name="feedbackFile"
             type="file"
             accept=".json,application/json"
             className="sr-only"
@@ -389,7 +592,7 @@ function DraftDesk({
                   ? "Có thay đổi chưa lưu"
                   : saved
                     ? "Đã lưu trong tab này"
-                    : "Bản thảo mới"}
+                    : "Chưa lưu trong tab"}
               </p>
             </div>
             <MarkdownFilePicker
@@ -403,6 +606,8 @@ function DraftDesk({
             <label className="form-field">
               <span>Loại nội dung</span>
               <select
+                id="draft-kind"
+                name="kind"
                 className="input"
                 value={draft.kind}
                 onChange={(event) => {
@@ -420,8 +625,11 @@ function DraftDesk({
             <label className="form-field">
               <span>Khóa học hoặc bài liên quan (tùy chọn)</span>
               <input
+                id="draft-reference"
+                name="reference"
                 className="input"
                 maxLength={200}
+                placeholder="Ví dụ: python-co-ban"
                 value={draft.reference}
                 onChange={(event) =>
                   setDraft({ ...draft, reference: event.target.value })
@@ -435,6 +643,7 @@ function DraftDesk({
             </label>
             <input
               id="draft-title"
+              name="title"
               ref={titleInput}
               className="input"
               value={draft.title}
@@ -483,12 +692,26 @@ function DraftDesk({
             </button>
           </div>
           {preview ? (
-            <section className={styles.preview} aria-label="Xem trước bài học">
-              <h3>{draft.title.trim() || "Tiêu đề bài học"}</h3>
+            <section
+              className={styles.preview}
+              aria-label={
+                draft.kind === "LESSON"
+                  ? "Xem trước bài học"
+                  : `Xem trước ${contentKinds[draft.kind].label.toLowerCase()}`
+              }
+            >
+              <h3>
+                {draft.title.trim() ||
+                  (draft.kind === "LESSON"
+                    ? "Tiêu đề bài học"
+                    : `Tiêu đề ${contentKinds[draft.kind].label.toLowerCase()}`)}
+              </h3>
               {draft.bodyMarkdown.trim() ? (
                 <Markdown allowImages={false}>{draft.bodyMarkdown}</Markdown>
               ) : (
-                <p className="muted">Nội dung Markdown sẽ hiển thị tại đây.</p>
+                <p className={styles.emptyPreview}>
+                  Nội dung Markdown sẽ hiển thị tại đây.
+                </p>
               )}
             </section>
           ) : (
@@ -498,6 +721,7 @@ function DraftDesk({
               </label>
               <textarea
                 id="draft-body"
+                name="bodyMarkdown"
                 className={`textarea ${styles.markdownInput}`}
                 aria-describedby="draft-markdown-help"
                 value={draft.bodyMarkdown}
@@ -548,7 +772,7 @@ function DraftDesk({
             <div className={styles.editorActions}>
               {dirty && (
                 <button
-                  className="button button-ghost"
+                  className="button button-secondary"
                   type="button"
                   onClick={() => {
                     setDraft(saved ?? BLANK);
@@ -561,7 +785,7 @@ function DraftDesk({
               )}
               {saved && !dirty && (
                 <button
-                  className={`button button-ghost ${styles.danger}`}
+                  className={`button button-secondary ${styles.danger}`}
                   type="button"
                   onClick={() => setDeleteOpen(true)}
                 >

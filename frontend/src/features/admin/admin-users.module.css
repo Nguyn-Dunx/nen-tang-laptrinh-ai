@@ -1,0 +1,271 @@
+.panel {
+  display: grid;
+  gap: 20px;
+}
+
+.panelHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.panelHeader h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.totalBadge {
+  font-variant-numeric: tabular-nums;
+}
+
+.filterBar {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr);
+  gap: 16px;
+  align-items: end;
+}
+
+.searchWrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 12px;
+  color: var(--subtle);
+  pointer-events: none;
+}
+
+.searchInput {
+  padding-left: 38px;
+}
+
+.filterStatus {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.userList {
+  display: grid;
+  gap: 12px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.userItem {
+  display: grid;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--canvas);
+  transition: border-color 0.16s ease;
+}
+
+.userItem:hover {
+  border-color: #b7c5d6;
+}
+
+.userMain {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 280px);
+  gap: 16px 24px;
+  align-items: start;
+}
+
+.userIdentity {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.userTitleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  min-width: 0;
+}
+
+.userId {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.userEmail {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.selfTag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--surface-muted);
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.userMetaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.roleBadge,
+.verifiedBadge,
+.unverifiedBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.roleLearner {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+
+.roleAuthor {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+
+.roleAdmin {
+  background: #e4eef6;
+  color: var(--navy);
+}
+
+.verifiedBadge {
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.unverifiedBadge {
+  background: var(--accent-soft);
+  color: var(--warning);
+}
+
+.roleControl {
+  display: grid;
+  gap: 6px;
+}
+
+.selfNote {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.selfNote svg {
+  margin-top: 2px;
+  color: var(--navy);
+}
+
+.confirmBox {
+  display: grid;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #f2cba8;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+
+.confirmMessage {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.confirmMessage svg {
+  margin-top: 2px;
+  color: var(--warning);
+}
+
+.confirmMessage p {
+  margin: 0;
+}
+
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.emptyBox {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 20px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: var(--canvas);
+}
+
+.emptyBox p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 780px) {
+  .filterBar,
+  .userMain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .userItem {
+    padding: 14px;
+  }
+
+  .confirmActions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .confirmActions > button {
+    width: 100%;
+  }
+}

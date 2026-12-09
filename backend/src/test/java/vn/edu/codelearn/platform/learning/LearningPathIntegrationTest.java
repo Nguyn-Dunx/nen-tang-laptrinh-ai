@@ -81,7 +81,9 @@ class LearningPathIntegrationTest {
     void separatesDraftAndPublicGraphAndKeepsNodeIdentityStable() throws Exception {
         long path = createPath();
         mvc.perform(get(PUBLIC + slug)).andExpect(status().isNotFound());
-        save(path, 1, "Pilot path", nodes(), edges(), questions()).andExpect(status().isOk());
+        save(path, 1, "Pilot path", nodes(), edges(), questions())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unavailableNodeIds.length()").value(0));
         publish(path, 2)
                 .andExpect(jsonPath("$.levels.length()").value(5))
                 .andExpect(jsonPath("$.edges.length()").value(4));
@@ -136,6 +138,47 @@ class LearningPathIntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("ROADMAP_RESOURCE_UNAVAILABLE"));
         mvc.perform(get(PUBLIC + slug)).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void tracksUnavailableNodeIdsInDraftWithoutBlockingSave() throws Exception {
+        long path = createPath();
+        var mixed =
+                List.of(
+                        node("z-missing", Level.BEGINNER, lesson("not-published")),
+                        node("a-missing", Level.FOUNDATION, lesson("also-missing")),
+                        node("ok", Level.INTERMEDIATE, lesson("xin-chao-python")));
+        save(path, 1, "Mixed resources", mixed, List.of(), questions())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unavailableNodeIds[0]").value("a-missing"))
+                .andExpect(jsonPath("$.unavailableNodeIds[1]").value("z-missing"))
+                .andExpect(jsonPath("$.unavailableNodeIds.length()").value(2));
+        readPrivate(ADMIN + "/" + path + "/draft", admin)
+                .andExpect(jsonPath("$.unavailableNodeIds[0]").value("a-missing"))
+                .andExpect(jsonPath("$.unavailableNodeIds[1]").value("z-missing"));
+    }
+
+    @Test
+    void persistsAndValidatesOptionalDurationMinutesAndReadsLegacyJsonb() throws Exception {
+        long path = createPath();
+        var invalidZero = List.of(node("n1", Level.BEGINNER, lesson("xin-chao-python"), 0));
+        save(path, 1, "Invalid min", invalidZero, List.of(), questions())
+                .andExpect(status().isBadRequest());
+        var invalidMax = List.of(node("n1", Level.BEGINNER, lesson("xin-chao-python"), 6001));
+        save(path, 1, "Invalid max", invalidMax, List.of(), questions())
+                .andExpect(status().isBadRequest());
+        var validNodes =
+                List.of(
+                        node("n1", Level.BEGINNER, lesson("xin-chao-python"), 45),
+                        node("n2", Level.FOUNDATION, lesson("bien-va-gia-tri"), null));
+        save(path, 1, "Timed path", validNodes, List.of(), questions())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nodes[0].durationMinutes").value(45))
+                .andExpect(jsonPath("$.nodes[1].durationMinutes").doesNotExist());
+        publish(path, 2)
+                .andExpect(jsonPath("$.nodes[0].durationMinutes").value(45))
+                .andExpect(jsonPath("$.nodes[1].durationMinutes").doesNotExist());
+        assertLegacyJsonbWithoutDurationMinutes();
     }
 
     @Test
@@ -323,8 +366,56 @@ class LearningPathIntegrationTest {
                 new Edge("course", "join"));
     }
 
+    private void assertLegacyJsonbWithoutDurationMinutes() throws Exception {
+        String legacySlug = "legacy-" + slug;
+        long legacyId = seedLegacyPath(legacySlug);
+        readPrivate(ADMIN + "/" + legacyId + "/draft", admin)
+                .andExpect(jsonPath("$.nodes[0].id").value("legacy-node"))
+                .andExpect(jsonPath("$.nodes[0].durationMinutes").doesNotExist())
+                .andExpect(jsonPath("$.unavailableNodeIds.length()").value(0));
+        mvc.perform(get(PUBLIC + legacySlug))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nodes[0].durationMinutes").doesNotExist())
+                .andExpect(jsonPath("$.nodes[0].available").value(true));
+    }
+
+    private long seedLegacyPath(String legacySlug) {
+        String legacyDoc =
+                """
+                {"title":"Legacy","description":"Legacy desc","nodes":[{"id":"legacy-node",
+                "level":"BEGINNER","title":"Legacy node","description":"Legacy node desc",
+                "position":0,"x":10.0,"y":20.0,"resource":{"type":"COURSE",
+                "courseSlug":"python-co-ban","lessonSlug":null,"exerciseId":null}}],
+                "edges":[],"placement":[]}
+                """;
+        long legacyId =
+                jdbc.sql(
+                                "INSERT INTO learning_path (slug, draft_document) VALUES (:slug, CAST(:doc AS jsonb)) RETURNING id")
+                        .param("slug", legacySlug)
+                        .param("doc", legacyDoc)
+                        .query(Long.class)
+                        .single();
+        jdbc.sql(
+                        """
+                INSERT INTO learning_path_release (path_id, revision, document, published_by)
+                VALUES (:id, 1, CAST(:doc AS jsonb), :admin)
+                """)
+                .param("id", legacyId)
+                .param("doc", legacyDoc)
+                .param("admin", admin.id())
+                .update();
+        jdbc.sql("UPDATE learning_path SET published_revision = 1 WHERE id = :id")
+                .param("id", legacyId)
+                .update();
+        return legacyId;
+    }
+
     private Node node(String id, Level level, Resource resource) {
-        return new Node(id, level, id, "Node", 0, 0.0, 0.0, resource);
+        return node(id, level, resource, null);
+    }
+
+    private Node node(String id, Level level, Resource resource, Integer durationMinutes) {
+        return new Node(id, level, id, "Node", 0, 0.0, 0.0, resource, durationMinutes);
     }
 
     private Resource lesson(String lessonSlug) {
