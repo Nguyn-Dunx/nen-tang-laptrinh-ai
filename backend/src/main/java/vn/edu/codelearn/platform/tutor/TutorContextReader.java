@@ -15,12 +15,17 @@ class TutorContextReader {
     private final PublishedCatalog courses;
     private final ExerciseCatalog exercises;
     private final GradingHistory history;
+    private final TutorConfigService configs;
 
     TutorContextReader(
-            PublishedCatalog courses, ExerciseCatalog exercises, GradingHistory history) {
+            PublishedCatalog courses,
+            ExerciseCatalog exercises,
+            GradingHistory history,
+            TutorConfigService configs) {
         this.courses = courses;
         this.exercises = exercises;
         this.history = history;
+        this.configs = configs;
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -40,6 +45,7 @@ class TutorContextReader {
                         .orElseThrow(
                                 () -> new ApiException(HttpStatus.NOT_FOUND, "EXERCISE_NOT_FOUND"));
         var grading = history.summarize(userId, request.exerciseId());
+        var thresholds = configs.resolve();
         return new Context(
                 lessonTitle,
                 lessonExcerpt,
@@ -48,7 +54,10 @@ class TutorContextReader {
                         exercise.language(),
                         TutorText.redact(exercise.statement())),
                 grading.latestVerdict(),
-                hintLevel(grading.unsuccessfulAttempts()));
+                hintLevel(
+                        grading.unsuccessfulAttempts(),
+                        thresholds.tier2Threshold(),
+                        thresholds.tier3Threshold()));
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -59,17 +68,18 @@ class TutorContextReader {
                         .orElseThrow(
                                 () -> new ApiException(HttpStatus.NOT_FOUND, "SOLUTION_NOT_FOUND"));
         var grading = history.summarize(userId, exerciseId);
-        if (!grading.accepted() && grading.unsuccessfulAttempts() < 6) {
+        int unlockThreshold = configs.resolve().solutionUnlockThreshold();
+        if (!grading.accepted() && grading.unsuccessfulAttempts() < unlockThreshold) {
             throw new ApiException(HttpStatus.LOCKED, "SOLUTION_LOCKED");
         }
         return solution;
     }
 
-    private int hintLevel(long unsuccessfulAttempts) {
-        if (unsuccessfulAttempts >= 4) {
+    private int hintLevel(long unsuccessfulAttempts, int tier2Threshold, int tier3Threshold) {
+        if (unsuccessfulAttempts >= tier3Threshold) {
             return 3;
         }
-        return unsuccessfulAttempts >= 2 ? 2 : 1;
+        return unsuccessfulAttempts >= tier2Threshold ? 2 : 1;
     }
 
     record Context(

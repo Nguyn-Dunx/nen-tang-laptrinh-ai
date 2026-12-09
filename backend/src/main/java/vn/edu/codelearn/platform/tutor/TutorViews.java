@@ -1,6 +1,7 @@
 package vn.edu.codelearn.platform.tutor;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import org.hibernate.validator.constraints.CodePointLength;
@@ -21,5 +22,14 @@ final class TutorViews {
         }
     }
 
-    record Hint(String answer, int hintLevel) {}
+    record Hint(Long interactionId, String answer, int hintLevel) {}
+
+    enum Feedback {
+        HELPFUL,
+        NOT_HELPFUL
+    }
+
+    record FeedbackRequest(@NotNull Feedback feedback) {}
+
+    record FeedbackResponse(long interactionId, Feedback feedback) {}
 }

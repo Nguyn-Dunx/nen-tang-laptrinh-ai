@@ -43,6 +43,30 @@ test("Tutor uses real lesson context, redacts email and forgets local conversati
   await expect(
     history.getByText(/Gợi ý kiểm thử cho bài.*\[email\]/),
   ).toBeVisible();
+  const helpfulButton = history.getByRole("button", {
+    name: "Hữu ích",
+    exact: true,
+  });
+  const notHelpfulButton = history.getByRole("button", {
+    name: "Chưa hữu ích",
+    exact: true,
+  });
+  await expect(helpfulButton).toHaveAttribute("aria-pressed", "false");
+  const firstRating = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/feedback") && response.request().method() === "PUT",
+  );
+  await helpfulButton.click();
+  expect((await firstRating).status()).toBe(200);
+  await expect(helpfulButton).toHaveAttribute("aria-pressed", "true");
+  const changedRating = page.waitForResponse(
+    (response) =>
+      response.url().endsWith("/feedback") && response.request().method() === "PUT",
+  );
+  await notHelpfulButton.click();
+  expect((await changedRating).status()).toBe(200);
+  await expect(notHelpfulButton).toHaveAttribute("aria-pressed", "true");
+  await expect(helpfulButton).toHaveAttribute("aria-pressed", "false");
   await expect(
     panel.getByLabel("Câu hỏi của bạn", { exact: true }),
   ).toHaveValue("");

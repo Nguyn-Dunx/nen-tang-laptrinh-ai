@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Positive;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 import vn.edu.codelearn.platform.identity.CurrentUser;
@@ -26,6 +27,13 @@ class TutorController {
     @PostMapping("/api/v1/tutor/hints")
     TutorViews.Hint hint(@Valid @RequestBody TutorViews.Request request) {
         return tutor.hint(request);
+    }
+
+    @PutMapping("/api/v1/tutor/interactions/{interactionId}/feedback")
+    TutorViews.FeedbackResponse feedback(
+            @PathVariable @Positive long interactionId,
+            @Valid @RequestBody TutorViews.FeedbackRequest request) {
+        return tutor.submitFeedback(interactionId, request);
     }
 
     @GetMapping("/api/v1/exercises/{exerciseId}/solution")

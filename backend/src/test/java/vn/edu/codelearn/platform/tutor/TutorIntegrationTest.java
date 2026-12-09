@@ -10,6 +10,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -174,6 +175,44 @@ class TutorIntegrationTest {
                 .update();
         mvc.perform(get(url).with(user(learner))).andExpect(status().isNotFound());
         verifyNoInteractions(provider);
+    }
+
+    @Test
+    @Transactional
+    void recordsTutorInteractionAndAllowsOwnerFeedback() throws Exception {
+        when(provider.generate(any(), anyString())).thenReturn(ANSWER);
+        String json =
+                hint(learner, "dieu-kien", "Giải thích toán tử điều kiện")
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.interactionId").isNumber())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        long interactionId = Long.parseLong(json.replaceAll(".*\"interactionId\":(\\d+).*", "$1"));
+        String outsider = "other-" + learner;
+        insertAccount(outsider);
+        String feedbackUrl = "/api/v1/tutor/interactions/" + interactionId + "/feedback";
+        sendFeedback(feedbackUrl, outsider, "HELPFUL").andExpect(status().isNotFound());
+        sendFeedback(feedbackUrl, learner, "HELPFUL")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.feedback").value("HELPFUL"));
+        sendFeedback(feedbackUrl, learner, "NOT_HELPFUL")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.feedback").value("NOT_HELPFUL"));
+        assertThat(
+                        jdbc.sql("SELECT feedback FROM tutor_interaction WHERE id = :id")
+                                .param("id", interactionId)
+                                .query(String.class)
+                                .single())
+                .isEqualTo("NOT_HELPFUL");
+    }
+
+    private ResultActions sendFeedback(String url, String email, String rating) throws Exception {
+        return mvc.perform(
+                put(url).with(user(email))
+                        .with(csrf())
+                        .contentType("application/json")
+                        .content("{\"feedback\":\"" + rating + "\"}"));
     }
 
     private long insertAccount(String email) {
