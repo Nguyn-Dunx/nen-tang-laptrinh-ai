@@ -810,6 +810,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liệt kê tài khoản người dùng theo bộ lọc email và vai trò */
+        get: operations["listAdminUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/users/{userId}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Cập nhật vai trò người dùng và thu hồi mọi phiên hiện hoạt */
+        put: operations["updateAdminUserRole"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/courses/{courseSlug}/authors": {
         parameters: {
             query?: never;
@@ -1088,6 +1122,23 @@ export interface paths {
         put?: never;
         /** Xuất bản bất biến đề bài và bộ test */
         post: operations["publishExerciseDraft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liệt kê bài tập cho quản trị viên theo khóa, bài học hoặc từ khóa */
+        get: operations["listAdminExercises"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1599,6 +1650,7 @@ export interface components {
             /** Format: double */
             y?: number | null;
             resource: components["schemas"]["LearningPathResource"];
+            durationMinutes?: number | null;
         };
         LearningPathPublicNode: {
             id: string;
@@ -1612,6 +1664,7 @@ export interface components {
             /** Format: double */
             y: number | null;
             resource: components["schemas"]["LearningPathResource"];
+            durationMinutes: number | null;
             available: boolean;
         };
         LearningPathEdge: {
@@ -1640,6 +1693,7 @@ export interface components {
             nodes: components["schemas"]["LearningPathNode"][];
             edges: components["schemas"]["LearningPathEdge"][];
             placement: components["schemas"]["PlacementDraftQuestion"][];
+            unavailableNodeIds: string[];
         };
         LearningPathItem: {
             /** Format: int64 */
@@ -1792,6 +1846,47 @@ export interface components {
             exerciseId: number;
             language: string;
             sourceCode: string;
+        };
+        AdminExerciseItem: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            language: string;
+            difficulty: string;
+            courseSlug: string;
+            courseTitle: string;
+            lessonSlug: string;
+            lessonTitle: string;
+            published: boolean;
+        };
+        AdminExercisePage: {
+            items: components["schemas"]["AdminExerciseItem"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+        };
+        UpdateUserRole: {
+            /** @enum {string} */
+            role: "LEARNER" | "AUTHOR" | "ADMIN";
+        };
+        AdminUser: {
+            /** Format: int64 */
+            id: number;
+            /** Format: email */
+            email: string;
+            /** @enum {string} */
+            role: "LEARNER" | "AUTHOR" | "ADMIN";
+            emailVerified: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        AdminUserPage: {
+            items: components["schemas"]["AdminUser"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
         };
     };
     responses: {
@@ -3671,6 +3766,72 @@ export interface operations {
             403: components["responses"]["AuthForbidden"];
         };
     };
+    listAdminUsers: {
+        parameters: {
+            query?: {
+                /** @description Chuỗi con khớp không phân biệt hoa thường theo nghĩa đen trên email. */
+                query?: string;
+                /** @description Lọc chính xác theo vai trò tài khoản. */
+                role?: "LEARNER" | "AUTHOR" | "ADMIN";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách người dùng phân trang sắp theo id giảm dần. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUserPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+        };
+    };
+    updateAdminUserRole: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserRole"];
+            };
+        };
+        responses: {
+            /** @description Vai trò tài khoản đã được cập nhật. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
     listCourseAuthors: {
         parameters: {
             query?: never;
@@ -4330,6 +4491,39 @@ export interface operations {
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["ResourceNotFound"];
             409: components["responses"]["StateConflict"];
+        };
+    };
+    listAdminExercises: {
+        parameters: {
+            query?: {
+                /** @description Lọc theo slug khóa học. */
+                courseSlug?: string;
+                /** @description Lọc theo slug bài học. */
+                lessonSlug?: string;
+                /** @description Chuỗi con khớp không phân biệt hoa thường trên tiêu đề bài tập, bài học hoặc khóa học. */
+                query?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Danh sách bài tập phân trang kèm trạng thái xuất bản của khóa và bài học. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminExercisePage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
         };
     };
 }

@@ -131,12 +131,24 @@ const errorMessages: Record<string, string> = {
   CONFLICT:
     "Thông tin đã được sử dụng hoặc vừa thay đổi. Vui lòng kiểm tra lại.",
   NOT_FOUND: "Nội dung này không tồn tại hoặc chưa được xuất bản.",
+  ACCOUNT_NOT_FOUND: "Không tìm thấy tài khoản người dùng này.",
+  CANNOT_DEMOTE_SELF:
+    "Bạn không thể tự hạ vai trò quản trị viên của chính mình.",
+  LAST_ADMIN_REQUIRED:
+    "Hệ thống cần giữ lại ít nhất một quản trị viên khác trước khi hạ quyền tài khoản này.",
+  COURSE_NOT_FOUND: "Không tìm thấy khóa học này.",
+  LESSON_NOT_FOUND: "Không tìm thấy bài học này.",
   EXERCISE_NOT_FOUND: "Bài tập này không còn khả dụng.",
   LANGUAGE_NOT_SUPPORTED: "Ngôn ngữ này chưa được hỗ trợ cho bài tập.",
   SOURCE_CODE_TOO_LARGE: "Mã nguồn vượt quá kích thước cho phép.",
   RATE_LIMITED: "Bạn thao tác quá nhanh. Vui lòng chờ một lúc rồi thử lại.",
   TOO_MANY_PENDING_SUBMISSIONS:
     "Bạn đang có nhiều bài chờ chấm. Hãy chờ kết quả trước khi nộp tiếp.",
+  SUBMISSION_NOT_FOUND: "Không tìm thấy lượt nộp bài này.",
+  SUBMISSION_STREAM_UNAVAILABLE:
+    "Kênh theo dõi kết quả chấm đang tạm gián đoạn. Vui lòng thử lại.",
+  SUBMISSION_STREAM_LIMIT:
+    "Bạn đang mở quá nhiều phiên theo dõi kết quả chấm cùng lúc.",
   GRADER_UNAVAILABLE: "Dịch vụ chấm bài đang bận. Vui lòng thử lại sau.",
   AUTH_RATE_LIMITED: "Bạn thao tác quá nhanh. Vui lòng chờ rồi thử lại.",
   AUTH_UNAVAILABLE: "Tài khoản đang tạm thời không khả dụng. Vui lòng thử lại.",
@@ -155,6 +167,11 @@ const errorMessages: Record<string, string> = {
     "Máy chủ đã có bản mới hơn. Hãy đối chiếu chỉnh sửa trước khi tải lại.",
   REVIEW_STATE_CONFLICT:
     "Trạng thái duyệt đã thay đổi. Hãy tải lại bản đang làm.",
+  REVIEW_COMMENT_REQUIRED:
+    "Vui lòng nhập nhận xét để tác giả biết phần cần chỉnh sửa.",
+  REVIEW_NOT_FOUND: "Không tìm thấy yêu cầu duyệt này.",
+  LESSON_DRAFT_NOT_FOUND: "Không tìm thấy bản nháp bài học này.",
+  EXERCISE_DRAFT_NOT_FOUND: "Không tìm thấy bản nháp bài tập này.",
   CONTENT_TARGET_CHANGED:
     "Bài đang công khai đã thay đổi. Yêu cầu tác giả đối chiếu và gửi duyệt lại.",
   AUTHOR_NOT_FOUND: "Tài khoản này không có vai trò tác giả.",
@@ -169,7 +186,24 @@ const errorMessages: Record<string, string> = {
   ROADMAP_NODE_RESOURCE_CHANGED:
     "Nút đã xuất bản cần giữ tài nguyên cũ. Hãy tạo nút khác để đổi tài nguyên.",
   ROADMAP_RESOURCE_UNAVAILABLE:
-    "Một tài nguyên chưa được công khai. Hãy kiểm tra các nút đã gắn tài nguyên.",
+    "Một nút trong lộ trình đang gắn tài nguyên chưa xuất bản hoặc không còn khả dụng. Hãy kiểm tra lại các nút được cảnh báo.",
+  ROADMAP_CYCLE:
+    "Lộ trình đang có vòng lặp tiên quyết giữa các nút. Hãy gỡ bớt liên kết tạo vòng lặp.",
+  ROADMAP_EMPTY: "Lộ trình cần có ít nhất một nút trước khi xuất bản.",
+  ROADMAP_NOT_FOUND: "Lộ trình này không tồn tại hoặc chưa được xuất bản.",
+  ROADMAP_DUPLICATE_NODE:
+    "Mã nút trong lộ trình bị trùng. Hãy tải lại trang hoặc tạo nút mới.",
+  ROADMAP_INVALID_RESOURCE:
+    "Tài nguyên gắn cho nút lộ trình chưa hợp lệ. Hãy chọn lại khóa học, bài học hoặc bài tập.",
+  ROADMAP_INVALID_EDGE:
+    "Liên kết tiên quyết giữa hai nút lộ trình chưa hợp lệ.",
+  ROADMAP_INVALID_QUESTION:
+    "Câu hỏi kiểm tra đầu vào chưa hợp lệ. Hãy kiểm tra các lựa chọn và đáp án đúng.",
+  PLACEMENT_INVALID_ANSWERS:
+    "Bài nộp kiểm tra đầu vào chưa đầy đủ hoặc có lựa chọn không hợp lệ.",
+  PLACEMENT_NOT_AVAILABLE: "Lộ trình này hiện chưa có bài kiểm tra đầu vào.",
+  PLACEMENT_ATTEMPT_NOT_FOUND:
+    "Không tìm thấy kết quả bài kiểm tra đầu vào này.",
   ROADMAP_SLUG_TAKEN: "Đường dẫn lộ trình đã được dùng.",
   COURSE_SLUG_TAKEN: "Đường dẫn khóa học đã được sử dụng.",
   LESSON_SLUG_TAKEN: "Đường dẫn bài học đã được sử dụng trong khóa này.",
