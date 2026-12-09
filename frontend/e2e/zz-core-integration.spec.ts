@@ -278,12 +278,14 @@ test("admin publishes a saved learning path and a learner takes its placement te
       .getByLabel("Thời lượng dự kiến (phút)", { exact: true })
       .fill("25");
     await node
-      .getByLabel("Loại tài nguyên", { exact: true })
+      .getByRole("combobox", { name: "Loại tài nguyên", exact: true })
       .selectOption("LESSON");
     await node
-      .getByLabel("Khóa học", { exact: true })
+      .getByRole("combobox", { name: "Khóa học", exact: true })
       .selectOption("python-co-ban");
-    await node.getByLabel("Bài học", { exact: true }).selectOption("dieu-kien");
+    await node
+      .getByRole("combobox", { name: "Bài học", exact: true })
+      .selectOption("dieu-kien");
     await node.getByRole("button", { name: "Lưu thông tin" }).click();
     await expect(
       admin
@@ -510,14 +512,19 @@ test("admin attaches an exercise node without numeric IDs, sees early unpublishe
       .getByLabel("Thời lượng dự kiến (phút)", { exact: true })
       .fill("15");
     await node
-      .getByLabel("Loại tài nguyên", { exact: true })
+      .getByRole("combobox", { name: "Loại tài nguyên", exact: true })
       .selectOption("EXERCISE");
-    const exerciseSelect = node.getByLabel("Bài tập Python", { exact: true });
+    const exerciseSelect = node.getByRole("combobox", {
+      name: "Bài tập Python",
+      exact: true,
+    });
     await expect(exerciseSelect).toBeVisible();
     await node
-      .getByLabel("Khóa học", { exact: true })
+      .getByRole("combobox", { name: "Khóa học", exact: true })
       .selectOption("python-co-ban");
-    await node.getByLabel("Bài học", { exact: true }).selectOption("dieu-kien");
+    await node
+      .getByRole("combobox", { name: "Bài học", exact: true })
+      .selectOption("dieu-kien");
     const exerciseOption = exerciseSelect.locator("option", {
       hasText: /^Qua ngưỡng điểm · /,
     });
@@ -546,13 +553,13 @@ test("admin attaches an exercise node without numeric IDs, sees early unpublishe
     await admin.getByRole("button", { name: "Thêm nút", exact: true }).click();
     await node.getByLabel("Tên nút").fill("Bài học chưa xuất bản");
     await node
-      .getByLabel("Loại tài nguyên", { exact: true })
+      .getByRole("combobox", { name: "Loại tài nguyên", exact: true })
       .selectOption("LESSON");
     await node
-      .getByLabel("Khóa học", { exact: true })
+      .getByRole("combobox", { name: "Khóa học", exact: true })
       .selectOption(draftCourseSlug);
     await node
-      .getByLabel("Bài học", { exact: true })
+      .getByRole("combobox", { name: "Bài học", exact: true })
       .selectOption(draftLessonSlug);
     await expect(node.getByText(/đang ở trạng thái Bản nháp/)).toBeVisible();
     await node.getByRole("button", { name: "Lưu thông tin" }).click();
@@ -617,14 +624,14 @@ test("admin attaches an exercise node without numeric IDs, sees early unpublishe
       .getByRole("button", { name: "Luyện tập ngưỡng điểm", exact: true })
       .click();
     await expect(
-      node.getByLabel("Loại tài nguyên", { exact: true }),
+      node.getByRole("combobox", { name: "Loại tài nguyên", exact: true }),
     ).toHaveValue("EXERCISE");
-    await expect(node.getByLabel("Khóa học", { exact: true })).toHaveValue(
-      "python-co-ban",
-    );
-    await expect(node.getByLabel("Bài học", { exact: true })).toHaveValue(
-      "dieu-kien",
-    );
+    await expect(
+      node.getByRole("combobox", { name: "Khóa học", exact: true }),
+    ).toHaveValue("python-co-ban");
+    await expect(
+      node.getByRole("combobox", { name: "Bài học", exact: true }),
+    ).toHaveValue("dieu-kien");
     await expect(
       node.getByText("/python-co-ban/dieu-kien · Qua ngưỡng điểm"),
     ).toBeVisible();
@@ -633,10 +640,10 @@ test("admin attaches an exercise node without numeric IDs, sees early unpublishe
       .getByRole("button", { name: "Bài học chưa xuất bản", exact: true })
       .click();
     await node
-      .getByLabel("Khóa học", { exact: true })
+      .getByRole("combobox", { name: "Khóa học", exact: true })
       .selectOption("python-co-ban");
     await node
-      .getByLabel("Bài học", { exact: true })
+      .getByRole("combobox", { name: "Bài học", exact: true })
       .selectOption("bien-va-gia-tri");
     await node.getByLabel("Tên nút").fill("Biến và giá trị cơ bản");
     await node.getByRole("button", { name: "Lưu thông tin" }).click();
