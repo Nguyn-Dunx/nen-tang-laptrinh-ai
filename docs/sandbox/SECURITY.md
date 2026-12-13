@@ -204,11 +204,11 @@ Route cụ thể và mã lỗi: `04-API-CONTRACT.md` mục 3, 7, 10.
 
 ## 8. Runbook Judge0 (spike tuần 1–2, M1, R7)
 
-Mục tiêu: chạy thử Judge0 bằng Docker Compose để đánh giá độ khó vận hành. Phiên bản, yêu cầu hệ điều hành/kernel/cgroup, tham số giới hạn, cách chặn mạng, cổng: chưa có thông tin. **Mọi giá trị là `TODO(xác nhận)` điền sau spike.** Không có lệnh cài hay tên biến môi trường ở đây.
+Mục tiêu: chạy thử Judge0 bằng Docker Compose để đánh giá độ khó vận hành. Quy trình dựng release trên VM riêng, tên biến môi trường và cách nối worker nằm trong [hướng dẫn deploy](../DEPLOYMENT.md#dựng-judge0-bằng-docker-compose-trên-vm-riêng). Repo không chứa Compose cho Judge0 thật; chỉ có HTTP stub E2E. Release, yêu cầu hệ điều hành/kernel/cgroup, tham số giới hạn và cách chặn mạng vẫn cần được xác minh trong spike trước khi nhận mã thật.
 
 **Khung các bước:**
-1. **Điều kiện tiên quyết VPS 2:** hệ điều hành, kernel, cgroup, Docker. Ghi lại: `TODO(xác nhận)`.
-2. **Dựng bằng Docker Compose:** ghi lại phiên bản Judge0, các service, tệp cấu hình, mọi vướng mắc. `TODO(xác nhận)`.
+1. **Điều kiện tiên quyết VPS 2:** hệ điều hành, kernel, cgroup, Docker. Ghi lại phiên bản và kết quả kiểm thử: `TODO(xác nhận)`.
+2. **Dựng bằng Docker Compose:** theo [hướng dẫn deploy](../DEPLOYMENT.md#dựng-judge0-bằng-docker-compose-trên-vm-riêng), ghi nhận release/image digest, các service, tệp cấu hình và mọi vướng mắc.
 3. **Cô lập mạng:**
    - Chặn Internet ra từ Judge0 và tiến trình chạy mã.
    - Chặn Judge0 truy cập ngược vào VPS chính.
