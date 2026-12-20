@@ -297,6 +297,24 @@
   flex-shrink: 0;
 }
 
+.sandbox-submit-actions {
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.sandbox-quota {
+  display: grid;
+  gap: 3px;
+  color: #a9bfd4;
+  text-align: right;
+}
+
+.sandbox-quota-status {
+  color: #ffd2a8;
+}
+
 .sandbox-action-buttons kbd {
   padding-left: 8px;
   border-left: 1px solid #9e4b18;
@@ -883,7 +901,7 @@
     flex-wrap: wrap;
   }
 
-  .sandbox-action-buttons {
+  .sandbox-submit-actions {
     margin-left: auto;
   }
 
@@ -974,6 +992,16 @@
   .sandbox-action-buttons {
     width: 100%;
     margin-left: 0;
+  }
+
+  .sandbox-submit-actions {
+    width: 100%;
+    justify-items: stretch;
+    margin-left: 0;
+  }
+
+  .sandbox-quota {
+    text-align: left;
   }
 
   .sandbox-action-buttons > .button {

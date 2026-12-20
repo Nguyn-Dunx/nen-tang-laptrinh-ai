@@ -75,7 +75,9 @@ test("failed writes preserve ProblemDetail correlation and are never replayed", 
     requests += 1;
     if (requests === 1)
       return json({ headerName: "X-CSRF-TOKEN", token: "fresh" });
-    return json({ code: "RATE_LIMITED", traceId: "request-42" }, 429);
+    return json({ code: "RATE_LIMITED", traceId: "request-42" }, 429, {
+      "Retry-After": "17",
+    });
   };
 
   await assert.rejects(
@@ -88,6 +90,7 @@ test("failed writes preserve ProblemDetail correlation and are never replayed", 
       assert.equal(error.status, 429);
       assert.equal(error.code, "RATE_LIMITED");
       assert.equal(error.traceId, "request-42");
+      assert.equal(error.retryAfterSeconds, 17);
       assert.match(getErrorMessage(error), /chờ/);
       return true;
     },

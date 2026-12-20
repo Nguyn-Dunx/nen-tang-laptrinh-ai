@@ -21,6 +21,7 @@ export type SubmissionView = Schema["SubmissionView"];
 export type SubmissionDetail = Schema["SubmissionDetail"];
 export type SubmissionSummary = Schema["SubmissionSummary"];
 export type SubmissionPage = Schema["SubmissionPage"];
+export type SubmissionQuota = Schema["SubmissionQuota"];
 export type SubmissionTestResult = Schema["SubmissionTestResult"];
 export type TrialRunReceipt = Schema["TrialRunReceipt"];
 export type TrialRunView = Schema["TrialRunView"];

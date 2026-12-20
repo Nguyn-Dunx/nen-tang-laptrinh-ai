@@ -63,10 +63,20 @@ export function useSubmission(exerciseId: number, userId: number | undefined) {
       void queryClient.invalidateQueries({
         queryKey: ["submissions", userId, exerciseId],
       });
+      void queryClient.invalidateQueries({
+        queryKey: ["submission-quota", userId],
+      });
     },
     onError: (error) => {
-      if (error instanceof ApiError && error.status === 401) {
-        void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+      if (error instanceof ApiError) {
+        if (error.status === 429 && userId) {
+          void queryClient.invalidateQueries({
+            queryKey: ["submission-quota", userId],
+          });
+        }
+        if (error.status === 401) {
+          void queryClient.invalidateQueries({ queryKey: ["auth", "me"] });
+        }
       }
     },
   });
@@ -138,6 +148,11 @@ export function useSubmission(exerciseId: number, userId: number | undefined) {
       void queryClient.invalidateQueries({
         queryKey: ["submissions", userId, exerciseId],
       });
+      if (userId) {
+        void queryClient.invalidateQueries({
+          queryKey: ["submission-quota", userId],
+        });
+      }
     }
   }, [submission.data, userId, exerciseId, queryClient]);
 
