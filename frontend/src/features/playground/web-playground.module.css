@@ -44,6 +44,67 @@
   background: #21445f;
   color: white;
 }
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.resetButton {
+  background: transparent;
+  color: #e7f1f9;
+  border-color: #3b5d7a;
+}
+.resetButton:hover:not(:disabled) {
+  background: #21445f;
+  color: white;
+  border-color: #547594;
+}
+.resetButton:disabled {
+  color: #9cb4c9;
+  border-color: #27445d;
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 12px;
+  padding: 14px;
+  border: 1px solid #3b5d7a;
+  border-radius: 8px;
+  background: #14304a;
+  color: #f1f6fb;
+}
+.confirm p {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+.confirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cancelButton {
+  background: transparent;
+  color: #e7f1f9;
+  border-color: #547594;
+}
+.cancelButton:hover:not(:disabled) {
+  background: #21445f;
+  color: white;
+}
+.status {
+  font-size: 0.8125rem;
+  color: #80d7d0;
+}
+.status:not(:empty) {
+  padding: 8px 14px;
+  border-bottom: 1px solid #27445d;
+  background: #102a42;
+}
 .sources :focus-visible {
   outline-color: #80d7d0;
 }

@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useState } from "react";
 import { useAuth } from "@/features/auth/use-auth";
 import { VerificationNotice } from "@/features/auth/verification-notice";
+import { PracticeReview } from "@/features/revision/practice-review";
+import { SavedLessons } from "@/features/notebook/saved-lessons";
 import { EmptyState, ErrorState, LoadingState } from "@/components/feedback";
 import { catalogQueries, coursePath } from "@/lib/catalog";
 import { CourseProgress } from "./course-progress";
@@ -79,6 +81,8 @@ export function Dashboard() {
           <ArrowRight size={17} aria-hidden="true" />
         </Link>
       </nav>
+      <PracticeReview key={auth.user.id} userId={auth.user.id} />
+      <SavedLessons key={auth.user.id} userId={auth.user.id} />
       <div className="section-heading dashboard-courses-heading">
         <div>
           <h2>Tiến độ theo khóa học</h2>

@@ -60,6 +60,8 @@ class SecurityConfiguration {
     private static final String LEARNING_API = "/api/v1/me/learning";
     private static final String COURSE_PROGRESS = LEARNING_API + "/courses/{courseSlug}";
     private static final String LESSON_PROGRESS = COURSE_PROGRESS + "/lessons/{lessonSlug}";
+    private static final String LESSON_NOTEBOOK = LESSON_PROGRESS + "/notebook";
+    private static final String LESSON_QUIZ = LESSON_PROGRESS + "/quiz";
     private static final String CONTINUE_LEARNING = LEARNING_API + "/continue";
     private static final PathPatternRequestMatcher TUTOR =
             pathPattern(HttpMethod.POST, "/api/v1/tutor/hints");
@@ -73,6 +75,8 @@ class SecurityConfiguration {
             pathPattern(HttpMethod.PUT, LESSON_PROGRESS);
     private static final PathPatternRequestMatcher CONTINUE_READ =
             pathPattern(HttpMethod.GET, CONTINUE_LEARNING);
+    private static final PathPatternRequestMatcher PRACTICE_REVIEW =
+            pathPattern(HttpMethod.GET, LEARNING_API + "/practice-review");
     private static final PathPatternRequestMatcher COURSE_ADMIN = pathPattern(COURSE_ADMIN_API);
     private static final PathPatternRequestMatcher AUTHOR = pathPattern(AUTHOR_API);
     private static final OrRequestMatcher CORE_ADMIN =
@@ -87,7 +91,13 @@ class SecurityConfiguration {
                     pathPattern(ADMIN_PATHS_API));
     private static final OrRequestMatcher CORE_LEARNER =
             new OrRequestMatcher(
-                    pathPattern(OWN_PATHS_API), pathPattern(HttpMethod.GET, EXERCISE_SOLUTION));
+                    pathPattern(OWN_PATHS_API),
+                    pathPattern(HttpMethod.GET, LEARNING_API + "/notebook"),
+                    pathPattern(HttpMethod.GET, LESSON_NOTEBOOK),
+                    pathPattern(HttpMethod.PUT, LESSON_NOTEBOOK),
+                    pathPattern(HttpMethod.GET, LESSON_QUIZ),
+                    pathPattern(HttpMethod.POST, LESSON_QUIZ),
+                    pathPattern(HttpMethod.GET, EXERCISE_SOLUTION));
     private static final PathPatternRequestMatcher PROFILE =
             pathPattern(HttpMethod.GET, AUTH_API + "/me");
     private static final PathPatternRequestMatcher SUBMISSION_CREATE =
@@ -165,6 +175,7 @@ class SecurityConfiguration {
                         COURSE_PROGRESS_READ,
                         LESSON_PROGRESS_WRITE,
                         CONTINUE_READ,
+                        PRACTICE_REVIEW,
                         TUTOR,
                         TUTOR_FEEDBACK,
                         CORE_LEARNER)
@@ -229,6 +240,7 @@ class SecurityConfiguration {
                 || COURSE_PROGRESS_READ.matches(request)
                 || LESSON_PROGRESS_WRITE.matches(request)
                 || CONTINUE_READ.matches(request)
+                || PRACTICE_REVIEW.matches(request)
                 || TUTOR.matches(request)
                 || TUTOR_FEEDBACK.matches(request)
                 || AUTHOR.matches(request)
@@ -301,6 +313,7 @@ class SecurityConfiguration {
         source.registerCorsConfiguration(ADMIN_PATHS_API, courseAdmin);
         source.registerCorsConfiguration(OWN_PATHS_API, authenticated);
         source.registerCorsConfiguration(EXERCISE_SOLUTION, authenticated);
+        source.registerCorsConfiguration(LEARNING_API + "/courses/*/lessons/*/quiz", authenticated);
         source.registerCorsConfiguration(
                 LEARNING_API + "/**", credentialedCors(config, List.of("GET", "PUT")));
         source.registerCorsConfiguration("/api/v1/tutor/hints", authenticated);

@@ -4,15 +4,19 @@ import {
   CheckCircle2,
   CircleAlert,
   Clock3,
+  Lightbulb,
   LoaderCircle,
   LockKeyhole,
   XCircle,
 } from "lucide-react";
+import { useRef } from "react";
 import type { SubmissionTestResult, SubmissionView } from "@/lib/api/types";
 import {
+  firstFailedTest,
   isSubmissionPending,
   submissionLabel,
   submissionTone,
+  verdictGuidance,
 } from "./submission-status";
 
 type SubmissionResultsProps = {
@@ -20,10 +24,31 @@ type SubmissionResultsProps = {
   sourceChanged: boolean;
 };
 
-function TestResult({ test }: { test: SubmissionTestResult }) {
+function TestResult({
+  test,
+  isFirstFailure,
+  detailsRef,
+}: {
+  test: SubmissionTestResult;
+  isFirstFailure: boolean;
+  detailsRef: (node: HTMLDetailsElement | null) => void;
+}) {
+  const testGuidance = test.passed
+    ? null
+    : verdictGuidance("DONE", test.verdict);
+  const classes = [
+    "test-result",
+    test.passed ? "test-result-success" : "test-result-danger",
+    isFirstFailure ? "test-result-first-failure" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <details
-      className={`test-result ${test.passed ? "test-result-success" : "test-result-danger"}`}
+      ref={detailsRef}
+      id={`test-result-${test.position}`}
+      className={classes}
     >
       <summary>
         {test.passed ? <CheckCircle2 size={17} /> : <XCircle size={17} />}
@@ -34,9 +59,16 @@ function TestResult({ test }: { test: SubmissionTestResult }) {
           <LockKeyhole size={14} aria-label="Dữ liệu test được bảo vệ" />
         )}
         <span className="test-result-verdict">
-          {submissionLabel("DONE", test.verdict)}
+          {test.public
+            ? submissionLabel("DONE", test.verdict)
+            : test.passed
+              ? "Đạt"
+              : "Chưa đạt"}
         </span>
       </summary>
+      {!test.passed && testGuidance?.oneLine && (
+        <p className="test-result-hint">{testGuidance.oneLine}</p>
+      )}
       {test.public ? (
         <div className="test-io">
           <div>
@@ -66,8 +98,15 @@ export function SubmissionResults({
   submission,
   sourceChanged,
 }: SubmissionResultsProps) {
+  const testRefs = useRef(new Map<number, HTMLDetailsElement>());
   const pending = isSubmissionPending(submission.status);
   const tone = submissionTone(submission.status, submission.verdict);
+  const failedTest =
+    submission.status === "DONE"
+      ? firstFailedTest(submission.tests)
+      : undefined;
+  const effectiveVerdict = failedTest?.verdict ?? submission.verdict;
+  const guidance = verdictGuidance(submission.status, effectiveVerdict);
   const Icon = pending
     ? LoaderCircle
     : submission.status === "FAILED"
@@ -75,6 +114,24 @@ export function SubmissionResults({
       : submission.verdict === "ACCEPTED"
         ? CheckCircle2
         : XCircle;
+  const GuidanceIcon =
+    submission.status === "FAILED"
+      ? CircleAlert
+      : effectiveVerdict === "ACCEPTED"
+        ? CheckCircle2
+        : Lightbulb;
+  const guidanceTitle =
+    submission.status === "DONE" && effectiveVerdict === "ACCEPTED"
+      ? "Gợi ý tiếp theo"
+      : "Chuyện gì đã xảy ra?";
+
+  function openFailedTest(position: number) {
+    const details = testRefs.current.get(position);
+    if (!details) return;
+    details.open = true;
+    details.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    details.querySelector("summary")?.focus();
+  }
 
   return (
     <section
@@ -115,6 +172,52 @@ export function SubmissionResults({
           )}
         </div>
       </div>
+      {guidance && (
+        <div className={`verdict-guidance verdict-guidance-${tone}`}>
+          <p className="verdict-guidance-title">
+            <GuidanceIcon size={16} aria-hidden="true" />
+            <span>{guidanceTitle}</span>
+          </p>
+          <p>{guidance.explanation}</p>
+          {submission.status === "DONE" &&
+            effectiveVerdict === "COMPILE_ERROR" && (
+              <p className="verdict-guidance-note">
+                Các test còn lại chưa được chạy.
+              </p>
+            )}
+          {failedTest &&
+            (failedTest.public ? (
+              <p>
+                Xem{" "}
+                <a
+                  href={`#test-result-${failedTest.position}`}
+                  className="verdict-guidance-link"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openFailedTest(failedTest.position);
+                  }}
+                >
+                  Test {failedTest.position}
+                </a>{" "}
+                bên dưới để so sánh kết quả mong đợi và thực tế.
+              </p>
+            ) : (
+              <p className="verdict-guidance-hidden">
+                <LockKeyhole size={14} aria-hidden="true" />
+                <span>
+                  Lỗi xảy ra ở một test ẩn. Hãy thử các trường hợp biên: dữ liệu
+                  rỗng, số lớn, số âm, khoảng trắng thừa.
+                </span>
+              </p>
+            ))}
+          <p className="verdict-guidance-heading">Nên thử</p>
+          <ul className="verdict-guidance-tips">
+            {guidance.tips.map((tip) => (
+              <li key={tip}>{tip}</li>
+            ))}
+          </ul>
+        </div>
+      )}
       {sourceChanged && (
         <p className="sandbox-notice">
           <CircleAlert size={16} />
@@ -138,7 +241,18 @@ export function SubmissionResults({
       {submission.tests.length > 0 && (
         <div className="test-results-list">
           {submission.tests.map((test) => (
-            <TestResult key={test.position} test={test} />
+            <TestResult
+              key={`${submission.submission_id}-${test.position}`}
+              test={test}
+              isFirstFailure={failedTest?.position === test.position}
+              detailsRef={(node) => {
+                if (node) {
+                  testRefs.current.set(test.position, node);
+                } else {
+                  testRefs.current.delete(test.position);
+                }
+              }}
+            />
           ))}
         </div>
       )}

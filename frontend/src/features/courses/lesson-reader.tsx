@@ -18,6 +18,8 @@ import { useAuth } from "@/features/auth/use-auth";
 import { learningQueries } from "@/features/learning/learning-api";
 import { LessonProgress } from "@/features/learning/lesson-progress";
 import { CourseProgress } from "@/features/learning/course-progress";
+import { LessonNotebook } from "@/features/notebook/lesson-notebook";
+import { LessonQuiz } from "@/features/assessment/lesson-quiz";
 import { TutorPanel } from "@/features/tutor/tutor-panel";
 import {
   catalogQueries,
@@ -132,8 +134,24 @@ export function LessonReader({
             </span>
             <h1>{data.title}</h1>
           </div>
+          {auth.user && (
+            <LessonNotebook
+              key={`${auth.user.id}/${courseSlug}/${lessonSlug}`}
+              userId={auth.user.id}
+              courseSlug={courseSlug}
+              lessonSlug={lessonSlug}
+            />
+          )}
           <Markdown tryWebExamples>{data.bodyMarkdown}</Markdown>
         </article>
+        {auth.user && (
+          <LessonQuiz
+            key={`${auth.user.id}/${courseSlug}/${lessonSlug}`}
+            userId={auth.user.id}
+            courseSlug={courseSlug}
+            lessonSlug={lessonSlug}
+          />
+        )}
         <section className="lesson-exercises">
           <div className="section-heading">
             <div>

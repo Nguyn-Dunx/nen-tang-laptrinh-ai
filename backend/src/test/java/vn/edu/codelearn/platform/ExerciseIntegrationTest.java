@@ -84,8 +84,10 @@ class ExerciseIntegrationTest {
         String lesson = "/api/v1/courses/python-co-ban/lessons/xin-chao-python/exercises";
         mvc.perform(get(lesson))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(id))
-                .andExpect(jsonPath("$[0].publicTests").doesNotExist());
+                .andExpect(
+                        jsonPath("$[?(@.title == 'sandbox-published-exercise')].id")
+                                .value(org.hamcrest.Matchers.contains((int) id)))
+                .andExpect(jsonPath("$[*].publicTests").isEmpty());
         mvc.perform(
                         put("/api/v1/admin/courses/python-co-ban/publication")
                                 .with(user("admin").roles("ADMIN"))

@@ -1,8 +1,9 @@
 "use client";
 
-import { Code2, Play } from "lucide-react";
-import { useId, useState } from "react";
+import { Code2, Play, RotateCcw } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
+  isWebSourceChanged,
   previewDocument,
   WEB_SOURCE_LIMIT,
   webExample,
@@ -26,8 +27,16 @@ export function WebPlayground({
   language?: WebLanguage;
 }) {
   const textId = useId();
-  const [source, setSource] = useState(initial);
+  const resetHintId = useId();
+  const confirmMessageId = useId();
+  const resetButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const [original] = useState(initial);
+  const [source, setSource] = useState(original);
   const [selected, setSelected] = useState(language);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [statusMessage, setStatusMessage] = useState("");
   const [result, setResult] = useState<{ run: number; doc: string } | null>(
     null,
   );
@@ -35,13 +44,50 @@ export function WebPlayground({
     (item) => source[item].length > WEB_SOURCE_LIMIT,
   );
   const hasSource = webLanguages.some((item) => Boolean(source[item].trim()));
+  const hasChanges = isWebSourceChanged(source, original);
+
+  useEffect(() => {
+    if (confirmReset) {
+      cancelButtonRef.current?.focus();
+    }
+  }, [confirmReset]);
 
   function run() {
     if (tooLong || !hasSource) return;
+    setStatusMessage("");
     setResult((previous) => ({
       run: (previous?.run ?? 0) + 1,
       doc: previewDocument(source),
     }));
+  }
+
+  function handleChange(value: string) {
+    const next = { ...source, [selected]: value };
+    setSource(next);
+    setStatusMessage("");
+    if (confirmReset && !isWebSourceChanged(next, original)) {
+      setConfirmReset(false);
+    }
+  }
+
+  function openResetConfirm() {
+    if (!hasChanges) return;
+    setStatusMessage("");
+    setConfirmReset(true);
+  }
+
+  function cancelReset() {
+    setConfirmReset(false);
+    resetButtonRef.current?.focus();
+  }
+
+  function confirmRestore() {
+    setSource(original);
+    setResult(null);
+    setConfirmReset(false);
+    setStatusMessage("Đã khôi phục mã ví dụ.");
+    // The reset button becomes disabled once source matches original, so move focus to the textarea.
+    textareaRef.current?.focus();
   }
 
   return (
@@ -64,26 +110,80 @@ export function WebPlayground({
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            className="button button-primary"
-            disabled={tooLong || !hasSource}
-            onClick={run}
+          <div className={styles.actions}>
+            <span id={resetHintId} className="sr-only">
+              Khôi phục HTML, CSS và JavaScript về ví dụ ban đầu.
+            </span>
+            <button
+              ref={resetButtonRef}
+              type="button"
+              className={`button ${styles.resetButton}`}
+              aria-describedby={resetHintId}
+              aria-expanded={confirmReset}
+              disabled={!hasChanges}
+              onClick={openResetConfirm}
+            >
+              <RotateCcw size={16} aria-hidden="true" /> Đặt lại ví dụ
+            </button>
+            <button
+              type="button"
+              className="button button-primary"
+              disabled={tooLong || !hasSource}
+              onClick={run}
+            >
+              <Play size={16} aria-hidden="true" /> Chạy thử
+            </button>
+          </div>
+        </div>
+        {confirmReset && (
+          <div
+            className={styles.confirm}
+            role="group"
+            aria-labelledby={confirmMessageId}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.preventDefault();
+                event.stopPropagation();
+                cancelReset();
+              }
+            }}
           >
-            <Play size={16} aria-hidden="true" /> Chạy thử
-          </button>
+            <p id={confirmMessageId}>
+              Khôi phục mã ví dụ ban đầu? Mã bạn đang sửa ở cả HTML, CSS và
+              JavaScript sẽ bị thay thế.
+            </p>
+            <div className={styles.confirmActions}>
+              <button
+                type="button"
+                className="button button-primary"
+                onClick={confirmRestore}
+              >
+                Khôi phục
+              </button>
+              <button
+                ref={cancelButtonRef}
+                type="button"
+                className={`button ${styles.cancelButton}`}
+                onClick={cancelReset}
+              >
+                Hủy
+              </button>
+            </div>
+          </div>
+        )}
+        <div role="status" aria-live="polite" className={styles.status}>
+          {statusMessage}
         </div>
         <label className="sr-only" htmlFor={textId}>
           Mã {labels[selected]}
         </label>
         <textarea
+          ref={textareaRef}
           id={textId}
           className={styles.source}
           rows={14}
           value={source[selected]}
-          onChange={(event) =>
-            setSource({ ...source, [selected]: event.target.value })
-          }
+          onChange={(event) => handleChange(event.target.value)}
           spellCheck={false}
           autoCapitalize="off"
           autoComplete="off"

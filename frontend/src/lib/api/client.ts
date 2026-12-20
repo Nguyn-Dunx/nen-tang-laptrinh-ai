@@ -125,6 +125,16 @@ export const api = {
 };
 
 const errorMessages: Record<string, string> = {
+  QUIZ_VERSION_CONFLICT:
+    "Quiz đã có phiên bản mới. Mở lại bài học hoặc tạo bản nháp mới.",
+  QUIZ_INVALID_ANSWERS: "Hãy chọn một đáp án hợp lệ cho mỗi câu.",
+  QUIZ_INVALID_CHOICES: "Các đáp án phải khác nhau và có một đáp án đúng.",
+  PROPOSAL_TESTS_REQUIRED:
+    "Thêm lời giải, ít nhất một test công khai và một test ẩn trước khi kiểm tra.",
+  PROPOSAL_NOT_FOUND:
+    "Không tìm thấy bản soạn. Kiểm tra quyền phân công và trạng thái bài học.",
+  PROPOSAL_CHECK_BUSY:
+    "Bạn có một lượt kiểm tra khác đang chạy. Hãy đợi kết quả.",
   UNAUTHENTICATED: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
   FORBIDDEN: "Bạn chưa có quyền thực hiện thao tác này. Hãy thử tải lại trang.",
   VALIDATION_ERROR: "Vui lòng kiểm tra lại thông tin đã nhập.",
@@ -176,6 +186,10 @@ const errorMessages: Record<string, string> = {
   SOLUTION_NOT_FOUND: "Bài tập chưa có lời giải khả dụng.",
   DRAFT_REVISION_CONFLICT:
     "Máy chủ đã có bản mới hơn. Hãy đối chiếu chỉnh sửa trước khi tải lại.",
+  NOTEBOOK_ACCOUNT_CHANGED:
+    "Tài khoản đã thay đổi. Tải lại trang để mở đúng sổ tay.",
+  NOTEBOOK_REVISION_CONFLICT:
+    "Bài này đã được chỉnh sửa ở tab khác. Hãy sao chép phần muốn giữ trước khi tải bản mới.",
   REVIEW_STATE_CONFLICT:
     "Trạng thái duyệt đã thay đổi. Hãy tải lại bản đang làm.",
   REVIEW_COMMENT_REQUIRED:

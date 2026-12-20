@@ -187,7 +187,12 @@ class SubmissionIntegrationTest {
                         .andExpect(jsonPath("$.tests.length()").value(2))
                         .andExpect(jsonPath("$.tests[0].public").value(true))
                         .andExpect(jsonPath("$.tests[0].stdin").value("public input"))
+                        .andExpect(jsonPath("$.tests[0].verdict").value("WRONG_ANSWER"))
                         .andExpect(jsonPath("$.tests[1].public").value(false))
+                        .andExpect(jsonPath("$.tests[1].passed").value(false))
+                        .andExpect(jsonPath("$.tests[1].verdict").doesNotExist())
+                        .andExpect(jsonPath("$.tests[1].time_ms").doesNotExist())
+                        .andExpect(jsonPath("$.tests[1].memory_kb").doesNotExist())
                         .andReturn();
         assertThat(result.getResponse().getContentAsString())
                 .doesNotContain(
@@ -203,7 +208,10 @@ class SubmissionIntegrationTest {
                         get("/api/v1/submissions/{submissionId}/detail", submissionId)
                                 .with(user(email).roles("LEARNER")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.source_code").value(SOURCE_CODE));
+                .andExpect(jsonPath("$.source_code").value(SOURCE_CODE))
+                .andExpect(jsonPath("$.tests[1].verdict").doesNotExist())
+                .andExpect(jsonPath("$.tests[1].time_ms").doesNotExist())
+                .andExpect(jsonPath("$.tests[1].memory_kb").doesNotExist());
 
         MvcResult history =
                 mvc.perform(
@@ -299,9 +307,9 @@ class SubmissionIntegrationTest {
         jdbc.sql(
                         """
                 INSERT INTO submission_test_result (
-                    submission_id, test_case_id, passed, verdict, actual_output
+                    submission_id, test_case_id, passed, verdict, actual_output, time_ms, memory_kb
                 )
-                VALUES (:submissionId, :testCaseId, false, 'WRONG_ANSWER', :actualOutput)
+                VALUES (:submissionId, :testCaseId, false, 'WRONG_ANSWER', :actualOutput, 22, 4096)
                 """)
                 .param("submissionId", submissionId)
                 .param("testCaseId", testIds.get(1))

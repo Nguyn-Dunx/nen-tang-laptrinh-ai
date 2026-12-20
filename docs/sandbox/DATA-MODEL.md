@@ -154,7 +154,7 @@ Quy ước chung (đề xuất):
   - `UNIQUE (submission_id, test_case_id)`.
   - `CHECK (passed = (verdict = 'ACCEPTED'))`.
 - Test công khai: API ghép `stdin`, `expected_output` (từ view `test_case_public`) với `actual_output`.
-- Test ẩn: API chỉ nhận `passed`, `time_ms`, `memory_kb`. Không bao giờ đọc `actual_output`.
+- Với test ẩn, API chỉ nhận vị trí, cờ công khai và `passed`. Truy vấn trả null cho verdict, chỉ số tài nguyên và dữ liệu vào/ra của từng test ẩn.
 - Worker không ghi `actual_output` cho test ẩn, vì output khớp chính là `expected_output`.
 - Chi tiết khi Compile Error (dừng chấm sớm) và cách ghi các test chưa chạy: xem `03-GRADING-SPEC.md`.
 
