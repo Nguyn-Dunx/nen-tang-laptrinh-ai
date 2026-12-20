@@ -61,6 +61,7 @@ class SecurityConfiguration {
     private static final String COURSE_PROGRESS = LEARNING_API + "/courses/{courseSlug}";
     private static final String LESSON_PROGRESS = COURSE_PROGRESS + "/lessons/{lessonSlug}";
     private static final String LESSON_NOTEBOOK = LESSON_PROGRESS + "/notebook";
+    private static final String LESSON_QUIZ = LESSON_PROGRESS + "/quiz";
     private static final String CONTINUE_LEARNING = LEARNING_API + "/continue";
     private static final PathPatternRequestMatcher TUTOR =
             pathPattern(HttpMethod.POST, "/api/v1/tutor/hints");
@@ -94,6 +95,8 @@ class SecurityConfiguration {
                     pathPattern(HttpMethod.GET, LEARNING_API + "/notebook"),
                     pathPattern(HttpMethod.GET, LESSON_NOTEBOOK),
                     pathPattern(HttpMethod.PUT, LESSON_NOTEBOOK),
+                    pathPattern(HttpMethod.GET, LESSON_QUIZ),
+                    pathPattern(HttpMethod.POST, LESSON_QUIZ),
                     pathPattern(HttpMethod.GET, EXERCISE_SOLUTION));
     private static final PathPatternRequestMatcher PROFILE =
             pathPattern(HttpMethod.GET, AUTH_API + "/me");
@@ -302,6 +305,7 @@ class SecurityConfiguration {
         source.registerCorsConfiguration(ADMIN_PATHS_API, courseAdmin);
         source.registerCorsConfiguration(OWN_PATHS_API, authenticated);
         source.registerCorsConfiguration(EXERCISE_SOLUTION, authenticated);
+        source.registerCorsConfiguration(LEARNING_API + "/courses/*/lessons/*/quiz", authenticated);
         source.registerCorsConfiguration(
                 LEARNING_API + "/**", credentialedCors(config, List.of("GET", "PUT")));
         source.registerCorsConfiguration("/api/v1/tutor/hints", authenticated);

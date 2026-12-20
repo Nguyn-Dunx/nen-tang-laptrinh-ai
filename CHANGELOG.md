@@ -9,12 +9,13 @@
 
 ### Added
 
+- [UC13 và quiz cuối bài](docs/AUTHOR_ASSESSMENTS.md) với phân công, kiểm tra lời giải Python qua worker, duyệt riêng và lưu điểm theo phiên bản quiz. Flyway V19 bổ sung dữ liệu biên tập và kết quả quiz.
 - Sổ tay cá nhân cho từng bài học với dấu trang, ghi chú văn bản, phím tắt lưu và cảnh báo khi bản ở tab khác đã thay đổi. Flyway V18 thêm bảng `lesson_notebook`.
 - Bộ tài liệu kiến trúc, phát triển và vận hành cho backend.
 - Đăng ký và đăng nhập bằng email, xem hồ sơ và đăng xuất bằng phiên lưu trong PostgreSQL.
 - Cấu hình format, lint, kiểm tra Conventional Commit và đóng gói backend bằng Docker.
 - Sandbox Python gồm API bài tập, nộp bài, polling, lịch sử, Redis và worker Judge0.
-- Quản trị viên có thể biên tập khóa và bài nháp, sắp xếp bài, xuất bản và thu hồi. Khóa Python mẫu có sáu bài và ba bài tập trong profile dev.
+- Quản trị viên có thể biên tập khóa và bài nháp, sắp xếp bài, xuất bản và thu hồi. Khóa Python mẫu có sáu bài, 18 câu quiz và sáu bài tập khi cài mới với profile `dev` hoặc `pilot`.
 - API bài học trả bài trước, bài sau và hỗ trợ tìm bài tập theo slug thông qua endpoint riêng.
 - Tiến độ bài học theo tài khoản, Tiếp tục học và roadmap công khai theo thứ tự bài đã xuất bản.
 - Mục **Bài cần ôn** trong Góc học tập hiển thị các bài tập công khai đã chấm nhưng chưa đạt, kèm kết quả gần nhất, liên kết ôn lý thuyết và nút làm lại. [API theo tài khoản](docs/api/openapi.yaml) chỉ đọc lịch sử nộp bài.

@@ -24,7 +24,7 @@ npm ci
 npm run dev
 ```
 
-Mở `http://127.0.0.1:3000/courses/python-co-ban/lessons/dieu-kien` sau khi readiness báo `UP`. Dùng cùng tên host frontend và backend theo file môi trường. Next.js proxy `/api/v1` sang `BACKEND_URL`. Profile `dev` có 6 bài và 3 bài tập Python. Compose này chạy API, PostgreSQL và Redis. Muốn chạy luồng chấm có kết quả tại máy dev, dùng bộ E2E có Judge0 HTTP stub hoặc cấu hình worker với runner QA riêng. [Chạy local](ENVIRONMENT_SETUP.md) · [Chạy frontend](../frontend/README.md)
+Mở `http://127.0.0.1:3000/courses/python-co-ban/lessons/dieu-kien` sau khi readiness báo `UP`. Dùng cùng tên host frontend và backend theo file môi trường. Next.js proxy `/api/v1` sang `BACKEND_URL`. Cài mới với profile `dev` có 6 bài, 18 câu quiz và 6 bài tập Python. [Luồng tác giả và quiz](AUTHOR_ASSESSMENTS.md) Compose này chạy API, PostgreSQL và Redis. Muốn chạy luồng chấm có kết quả tại máy dev, dùng bộ E2E có Judge0 HTTP stub hoặc cấu hình worker với runner QA riêng. [Chạy local](ENVIRONMENT_SETUP.md) · [Chạy frontend](../frontend/README.md)
 
 ```powershell
 # Từ frontend/, bộ thử tự tạo và dọn Compose project/DB riêng.

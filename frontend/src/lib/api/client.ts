@@ -125,6 +125,16 @@ export const api = {
 };
 
 const errorMessages: Record<string, string> = {
+  QUIZ_VERSION_CONFLICT:
+    "Quiz đã có phiên bản mới. Mở lại bài học hoặc tạo bản nháp mới.",
+  QUIZ_INVALID_ANSWERS: "Hãy chọn một đáp án hợp lệ cho mỗi câu.",
+  QUIZ_INVALID_CHOICES: "Các đáp án phải khác nhau và có một đáp án đúng.",
+  PROPOSAL_TESTS_REQUIRED:
+    "Thêm lời giải, ít nhất một test công khai và một test ẩn trước khi kiểm tra.",
+  PROPOSAL_NOT_FOUND:
+    "Không tìm thấy bản soạn. Kiểm tra quyền phân công và trạng thái bài học.",
+  PROPOSAL_CHECK_BUSY:
+    "Bạn có một lượt kiểm tra khác đang chạy. Hãy đợi kết quả.",
   UNAUTHENTICATED: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
   FORBIDDEN: "Bạn chưa có quyền thực hiện thao tác này. Hãy thử tải lại trang.",
   VALIDATION_ERROR: "Vui lòng kiểm tra lại thông tin đã nhập.",

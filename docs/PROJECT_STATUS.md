@@ -5,13 +5,13 @@
 
 # Hiện trạng EduSky
 
-Backend Spring Boot dùng chung một image cho API và worker. Next.js đã nối các luồng học, thực hành và quản trị. PostgreSQL lưu dữ liệu nghiệp vụ, Redis chuyển tín hiệu chấm và áp hạn mức. Flyway V18 bổ sung sổ tay theo tài khoản. [Kiến trúc](ARCHITECTURE.md) · [OpenAPI](api/openapi.yaml) · [Đối chiếu nghiệp vụ desktop](DESKTOP_ROLE_AUDIT.md)
+Backend Spring Boot dùng chung một image cho API và worker. Next.js đã nối các luồng học, thực hành và quản trị. PostgreSQL lưu dữ liệu nghiệp vụ, Redis chuyển tín hiệu chấm và áp hạn mức. Flyway V18 bổ sung sổ tay theo tài khoản. V19 thêm [UC13 và quiz](AUTHOR_ASSESSMENTS.md). [Kiến trúc](ARCHITECTURE.md) · [OpenAPI](api/openapi.yaml) · [Đối chiếu nghiệp vụ desktop](DESKTOP_ROLE_AUDIT.md)
 
 | Module | Đã triển khai | Tiếp theo |
 | --- | --- | --- |
-| Khóa học và biên tập | Catalog, bài Markdown, mục lục, bookmark, ghi chú riêng, bài cần ôn, phân công tác giả, bản nháp, phản hồi duyệt và khôi phục phiên bản. Có khóa Python mẫu cho `dev` và `pilot`. | Duyệt nội dung pilot, quiz cuối bài và Blog. |
+| Khóa học và biên tập | Catalog, bài Markdown, mục lục, bookmark, ghi chú riêng, bài cần ôn, phân công tác giả, bản nháp, phản hồi duyệt và khôi phục phiên bản. Có quiz chấm trên server và khóa Python mẫu cho `dev` và `pilot`. | Nghiệm thu nội dung pilot và triển khai Blog. |
 | Roadmap và tiến độ | Đồ thị năm cấp, trình dựng kéo-thả, bản nháp và phát hành, kiểm tra đầu vào và tiến độ theo node. | Biên soạn lộ trình thực tế và bổ sung node quiz. |
-| Sandbox và chấm bài | Try it Web, CMS bài tập Python dành cho Admin, bộ test công khai và ẩn, worker Judge0, SSE và polling dự phòng, lịch sử riêng. | Nghiệm thu Judge0 thật, Pyodide và luồng duyệt bài tập do tác giả soạn. |
+| Sandbox và chấm bài | Try it Web, CMS bài tập Python của Admin, kiểm tra lời giải và duyệt bài do Tác giả soạn, bộ test công khai và ẩn, worker Judge0, SSE và polling dự phòng, lịch sử riêng. | Nghiệm thu Judge0 thật và bổ sung Pyodide. |
 | AI Tutor | Spring AI, trích đoạn công khai, bậc gợi ý theo lịch sử chấm, quota và quyền xem lời giải. | Đánh giá model, chi phí và chính sách dữ liệu trên provider thật. |
 | Tài khoản và quản trị | Session, CSRF, giới hạn thao tác, xác minh email, đặt lại mật khẩu, quản lý vai trò học viên, tác giả và Admin. | SMTP thật, OAuth và chỉnh sửa hồ sơ cá nhân. |
 | Cộng đồng | Trang luyện tập tổng hợp bài tập từ các khóa. | Q&A, bảng xếp hạng và phỏng vấn thử. |

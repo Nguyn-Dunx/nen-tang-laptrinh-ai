@@ -1258,6 +1258,348 @@ paths:
           $ref: '#/components/responses/ProbeUp'
         '503':
           $ref: '#/components/responses/ProbeUnavailable'
+  /api/v1/author/proposals/targets:
+    get:
+      tags: [Editorial]
+      operationId: getProposalTargets
+      summary: Các bài đã xuất bản thuộc khóa được giao
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalTargetList'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+  /api/v1/author/proposals:
+    get:
+      tags: [Editorial]
+      operationId: listOwnProposals
+      summary: Bản nháp và trạng thái của tôi
+      security:
+        - SessionCookie: []
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 12}}
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+    post:
+      tags: [Editorial]
+      operationId: createProposal
+      summary: Tạo bài tập hoặc quiz cho một bài học
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalCreate'
+      responses:
+        '201':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalDetail'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/StateConflict'
+  /api/v1/author/proposals/{id}:
+    get:
+      tags: [Editorial]
+      operationId: getProposal
+      summary: Đọc tài liệu của chính tác giả trong khóa được giao
+      security:
+        - SessionCookie: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalDetail'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+    put:
+      tags: [Editorial]
+      operationId: editProposal
+      summary: Cập nhật bản nháp, hủy kết quả chạy cũ
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+        - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalEdit'
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalDetail'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/StateConflict'
+  /api/v1/author/proposals/{id}/checks:
+    post:
+      tags: [Editorial]
+      operationId: checkProposal
+      summary: Chạy lời giải Python qua worker, tối đa 5 yêu cầu mỗi phút mỗi tác giả
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+        - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalAction'
+      responses:
+        '202':
+          description: Đã xếp lịch chạy, đọc lại trạng thái bằng GET.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalDetail'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/StateConflict'
+        '413': {description: Mã vượt giới hạn.}
+        '429': {description: Vượt hạn mức kiểm tra.}
+  /api/v1/author/proposals/{id}/submissions:
+    post:
+      tags: [Editorial]
+      operationId: submitProposal
+      summary: Đóng băng phiên bản và gửi duyệt
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+        - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalAction'
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalDetail'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/StateConflict'
+  /api/v1/admin/reviews/proposals:
+    get:
+      tags: [Editorial]
+      operationId: listProposalReviews
+      summary: Hàng đợi và lịch sử duyệt dành cho Admin
+      security:
+        - SessionCookie: []
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 0, default: 0}}
+        - {name: size, in: query, schema: {type: integer, minimum: 1, maximum: 50, default: 12}}
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+  /api/v1/admin/reviews/proposals/{id}:
+    get:
+      tags: [Editorial]
+      operationId: readProposalReview
+      summary: Đọc bản gửi duyệt gồm cả test và lời giải riêng
+      security:
+        - SessionCookie: []
+      parameters:
+        - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalDetail'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+  /api/v1/admin/reviews/proposals/{id}/decisions:
+    post:
+      tags: [Editorial]
+      operationId: decideProposal
+      summary: Yêu cầu sửa kèm nhận xét, phê duyệt hoặc phát hành bản đã duyệt
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+        - {name: id, in: path, required: true, schema: {type: integer, format: int64}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposalReview'
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposalDetail'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/StateConflict'
+  /api/v1/me/learning/courses/{courseSlug}/lessons/{lessonSlug}/quiz:
+    get:
+      tags: [Learning]
+      operationId: readLessonQuiz
+      summary: Đọc câu hỏi và kết quả gần nhất của chính người học, quizId null khi bài chưa có quiz
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CourseSlug'
+        - $ref: '#/components/parameters/LessonSlug'
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonQuiz'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+    post:
+      tags: [Learning]
+      operationId: gradeLessonQuiz
+      summary: Chấm trên server, lưu lượt gần nhất và điểm cao nhất theo phiên bản
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CourseSlug'
+        - $ref: '#/components/parameters/LessonSlug'
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizAttempt'
+      responses:
+        '200':
+          description: Thành công.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LessonQuiz'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ResourceNotFound'
+        '409':
+          $ref: '#/components/responses/StateConflict'
   /api/v1/author/courses:
     get:
       tags: [Editorial]
@@ -4378,6 +4720,137 @@ components:
               status:
                 type: string
                 enum: [NOT_STARTED, IN_PROGRESS, COMPLETED, UNAVAILABLE]
+    ProposalState:
+      type: string
+      enum: [DRAFT, CHECKING, CHECK_FAILED, VERIFIED, IN_REVIEW, CHANGES_REQUESTED, APPROVED, PUBLISHED]
+    ProposalTarget:
+      type: object
+      required: [lessonId, courseTitle, lessonTitle]
+      properties:
+        lessonId: {type: integer, format: int64}
+        courseTitle: {type: string}
+        lessonTitle: {type: string}
+    ProposalTargetList:
+      type: array
+      items: {$ref: '#/components/schemas/ProposalTarget'}
+    QuizQuestion:
+      type: object
+      required: [prompt, choices, correctIndex, explanation]
+      properties:
+        prompt: {type: string, maxLength: 500}
+        choices: {type: array, minItems: 2, maxItems: 5, uniqueItems: true, items: {type: string, maxLength: 300}}
+        correctIndex: {type: integer, minimum: 0, maximum: 4}
+        explanation: {type: string, maxLength: 1000}
+    ProposalDocument:
+      type: object
+      description: Chỉ một trong hai trường có giá trị. Dùng exercise cho Python OUTPUT_MATCH hoặc questions cho quiz.
+      properties:
+        exercise:
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/ExerciseDraftContent'
+        questions: {type: array, minItems: 1, maxItems: 10, nullable: true, items: {$ref: '#/components/schemas/QuizQuestion'}}
+    ProposalCreate:
+      type: object
+      required: [lessonId, document]
+      properties:
+        lessonId: {type: integer, format: int64}
+        document: {$ref: '#/components/schemas/ProposalDocument'}
+    ProposalAction:
+      type: object
+      required: [revision]
+      properties:
+        revision: {type: integer, format: int64, minimum: 1}
+    ProposalEdit:
+      allOf:
+        - $ref: '#/components/schemas/ProposalAction'
+        - type: object
+          required: [document]
+          properties:
+            document: {$ref: '#/components/schemas/ProposalDocument'}
+    ProposalReview:
+      allOf:
+        - $ref: '#/components/schemas/ProposalAction'
+        - type: object
+          required: [decision]
+          properties:
+            decision: {type: string, enum: [REQUEST_CHANGES, APPROVE, PUBLISH]}
+            comment: {type: string, nullable: true, maxLength: 1500}
+    ProposalSummary:
+      type: object
+      required: [id, revision, authorId, target, kind, title, state]
+      properties:
+        id: {type: integer, format: int64}
+        revision: {type: integer, format: int64}
+        authorId: {type: integer, format: int64}
+        target: {$ref: '#/components/schemas/ProposalTarget'}
+        kind: {type: string, enum: [EXERCISE, QUIZ]}
+        title: {type: string}
+        state: {$ref: '#/components/schemas/ProposalState'}
+    ProposalPage:
+      type: object
+      required: [items, page, size, totalElements]
+      properties:
+        items: {type: array, items: {$ref: '#/components/schemas/ProposalSummary'}}
+        page: {type: integer}
+        size: {type: integer}
+        totalElements: {type: integer, format: int64}
+    ProposalDetail:
+      type: object
+      required: [summary, document, checked, checkError, exerciseId, quizId, events]
+      properties:
+        summary: {$ref: '#/components/schemas/ProposalSummary'}
+        document: {$ref: '#/components/schemas/ProposalDocument'}
+        checked: {type: integer}
+        checkError: {type: string, nullable: true}
+        exerciseId: {type: integer, format: int64, nullable: true}
+        quizId: {type: integer, format: int64, nullable: true}
+        events:
+          type: array
+          items:
+            type: object
+            required: [revision, state, comment, createdAt]
+            properties:
+              revision: {type: integer, format: int64}
+              state: {$ref: '#/components/schemas/ProposalState'}
+              comment: {type: string}
+              createdAt: {type: string, format: date-time}
+    QuizAttempt:
+      type: object
+      required: [quizId, answers]
+      properties:
+        quizId: {type: integer, format: int64}
+        answers: {type: array, minItems: 1, maxItems: 10, items: {type: integer, minimum: 0, maximum: 4}}
+    LessonQuiz:
+      type: object
+      required: [quizId, questions, result]
+      properties:
+        quizId: {type: integer, format: int64, nullable: true}
+        questions:
+          type: array
+          items:
+            type: object
+            required: [prompt, choices]
+            properties:
+              prompt: {type: string}
+              choices: {type: array, items: {type: string}}
+        result:
+          type: object
+          nullable: true
+          required: [correctCount, bestCount, attempts, feedback]
+          properties:
+            correctCount: {type: integer}
+            bestCount: {type: integer}
+            attempts: {type: integer}
+            feedback:
+              type: array
+              items:
+                type: object
+                required: [selectedIndex, correctIndex, explanation]
+                properties:
+                  selectedIndex: {type: integer}
+                  correctIndex: {type: integer}
+                  explanation: {type: string}
     ExerciseDraftTestCase:
       type: object
       required: [stdin, expectedOutput, public, weight]

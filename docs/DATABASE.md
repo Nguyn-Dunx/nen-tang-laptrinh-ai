@@ -59,6 +59,8 @@ Sandbox nối `exercise.lesson_id` với `lesson`. PostgreSQL giữ bài nộp v
 
 V9 thêm view `published_lesson` và kiểm tra vị trí bài duy nhất ở cuối câu lệnh cập nhật. Nhờ vậy một câu lệnh có thể đổi chỗ hai bài mà giữ nguyên ID và liên kết bài tập. Ghi bài học và đổi thứ tự đều khóa row khóa học trong transaction. [Migration V9](../backend/src/main/resources/db/migration/V9__support_course_authoring.sql)
 
+[V19](../backend/src/main/resources/db/migration/V19__author_proposals_and_lesson_quizzes.sql) thêm `author_proposal` và `proposal_event` lưu nháp, trạng thái, snapshot khi gửi duyệt và lease kiểm tra. Unique index giới hạn một bản `CHECKING` mỗi tác giả. `lesson_quiz` lưu các phiên bản bất biến theo bài, chọn ID mới nhất. `lesson_quiz_result` có khóa chính `(user_id, quiz_id)` để cập nhật nguyên tử điểm gần nhất, điểm cao nhất và số lượt. [Luồng UC13](AUTHOR_ASSESSMENTS.md)
+
 [V18](../backend/src/main/resources/db/migration/V18__add_lesson_notebook.sql) thêm sổ tay do module learning quản lý. Mỗi tài khoản có tối đa một dòng cho một bài. Ghi chú trống và bỏ dấu trang sẽ xóa dòng. Thu hồi xuất bản ẩn dữ liệu khỏi API qua `published_lesson`, xuất bản lại cùng ID sẽ khôi phục khả năng đọc. Xóa hẳn bài hoặc tài khoản sẽ xóa dòng liên quan.
 
 [NotebookRepository](../backend/src/main/java/vn/edu/codelearn/platform/learning/NotebookRepository.java) dùng `revision` UUID mới cho mỗi thay đổi, kiểm tra revision khi cập nhật hoặc xóa. Chỉ mục `lesson_notebook_recent_idx` phục vụ truy vấn theo `user_id` và thứ tự `updated_at DESC, lesson_id DESC`. Nội dung ghi chú là văn bản riêng tư, không đưa vào log, danh sách dashboard hoặc prompt Tutor.
