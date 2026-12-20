@@ -1,6 +1,8 @@
 package vn.edu.codelearn.platform.submission;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vn.edu.codelearn.platform.common.ApiException;
+import vn.edu.codelearn.platform.common.RedisWindowRateLimiter;
 import vn.edu.codelearn.platform.identity.CurrentUser;
 import vn.edu.codelearn.platform.sandbox.SandboxLimitRepository;
 
@@ -88,15 +91,44 @@ class SubmissionService {
     private void checkRateLimit(long userId) {
         try {
             queue.checkConnection();
-            if (!rateLimiter.allow(
-                    userId,
-                    limits.get("submit_rate_max"),
-                    limits.get("submit_rate_window_seconds"))) {
-                throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "RATE_LIMITED");
+            var usage =
+                    rateLimiter.acquire(
+                            userId,
+                            limits.get("submit_rate_max"),
+                            limits.get("submit_rate_window_seconds"));
+            if (usage.used() > usage.limit()) {
+                long retryAfter =
+                        Math.max(
+                                1,
+                                usage.resetAt().getEpochSecond() - Instant.now().getEpochSecond());
+                throw new ApiException(
+                        HttpStatus.TOO_MANY_REQUESTS,
+                        "RATE_LIMITED",
+                        Map.of(),
+                        Map.of("Retry-After", Long.toString(retryAfter)));
             }
         } catch (DataAccessException exception) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "GRADER_UNAVAILABLE");
         }
+    }
+
+    @Transactional(readOnly = true)
+    SubmissionViews.Quota quota() {
+        long userId = currentUser.id();
+        long rateLimit = limits.get("submit_rate_max");
+        long windowSeconds = limits.get("submit_rate_window_seconds");
+        RedisWindowRateLimiter.WindowUsage usage;
+        try {
+            usage = rateLimiter.peek(userId, rateLimit, windowSeconds);
+        } catch (DataAccessException exception) {
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "SUBMISSION_QUOTA_UNAVAILABLE");
+        }
+        int pending = submissions.countPendingForUser(userId);
+        long pendingLimit = limits.get("max_pending_per_user");
+        return new SubmissionViews.Quota(
+                new SubmissionViews.RateQuota(
+                        usage.limit(), usage.remaining(), windowSeconds, usage.resetAt()),
+                new SubmissionViews.PendingQuota(pendingLimit, pending));
     }
 
     @Transactional(readOnly = true)

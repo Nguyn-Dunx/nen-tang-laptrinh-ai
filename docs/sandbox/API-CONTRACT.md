@@ -35,6 +35,7 @@
 | GET | `/api/v1/courses/{courseSlug}/lessons/{lessonSlug}` | Chi tiết bài học | Không | Không | ĐÃ CÓ |
 | GET | `/api/v1/exercises/{exerciseId}` | Xem Exercise + test công khai | Không | Không | ĐÃ CÓ (T2b) |
 | POST | `/api/v1/exercises/{exerciseId}/submissions` | Nộp bài | Có + CSRF | LEARNER trở lên | ĐÃ CÓ |
+| GET | `/api/v1/submissions/quota` | Đọc hạn mức nộp bài của người dùng hiện tại | Có | LEARNER trở lên | B04 |
 | GET | `/api/v1/submissions/{submissionId}` | Trạng thái/kết quả một submission (polling) | Có | Chủ submission | ĐÃ CÓ |
 | GET | `/api/v1/submissions/{submissionId}/events` | SSE theo dõi kết quả | Chưa chốt | Chủ submission | CHƯA CÓ |
 | GET | `/api/v1/exercises/{exerciseId}/submissions?page=0&size=20` | Lịch sử nộp theo bài tập | Có | Chủ | ĐÃ CÓ |
@@ -95,7 +96,14 @@
   - Hệ quả: hai lần bấm có thể ra hai submission.
   - Hướng thay thế: header `Idempotency-Key` (đề xuất, chưa làm). `TODO(xác nhận)`.
 
-### 4.3 `GET /api/v1/submissions/{submissionId}` (polling)
+### 4.3 `GET /api/v1/submissions/quota`
+
+- Chỉ đọc bộ đếm, không tăng số lượt đã dùng. Cửa sổ thời gian giữ thuật toán cố định hiện tại.
+- Cần session đăng nhập; khách không gọi endpoint. Phản hồi dùng `Cache-Control: no-store`.
+- 200 gồm cả hạn mức cửa sổ hiện tại (`limit`, `remaining`, `windowSeconds`, `resetAt`) và số bài đang chờ (`limit`, `current`).
+- Lỗi Redis trả `503`; giao diện ẩn dòng hạn mức và để backend quyết định khi nộp.
+
+### 4.4 `GET /api/v1/submissions/{submissionId}` (polling)
 
 - 200 là `SubmissionView` ở mục 6:
 
@@ -126,7 +134,7 @@
 - Không có `source_code` ở endpoint này. Mã nguồn chỉ có ở 4.6.
 - Lỗi: `AUTH_REQUIRED` (401), `SUBMISSION_NOT_FOUND` (404).
 
-### 4.4 `GET /api/v1/exercises/{exerciseId}/submissions?page=0&size=20`
+### 4.5 `GET /api/v1/exercises/{exerciseId}/submissions?page=0&size=20`
 
 - Query: `page` (từ 0), `size` (tối đa 50, kẹp ở tầng repository, theo `02-DATA-MODEL.md` mục 6).
 - Chỉ trả submission của user hiện tại, mới nhất trước. Không có `source_code`, không có `tests`.
@@ -145,13 +153,13 @@
 - Dạng phân trang cuối (offset hay cursor): theo catalog hiện có hoặc keyset ở 02. `TODO(xác nhận)`. Nếu keyset thì `page` thay bằng `cursor` (đề xuất).
 - Lỗi: `AUTH_REQUIRED` (401), `EXERCISE_NOT_FOUND` (404), `VALIDATION_ERROR` (400, `size` > 50 hoặc `page` < 0; hoặc kẹp, theo catalog).
 
-### 4.5 Quyền sở hữu: submission của người khác
+### 4.6 Quyền sở hữu: submission của người khác
 
 - **Đề xuất: trả 404** (`SUBMISSION_NOT_FOUND`), không phân biệt "không tồn tại" và "không phải của bạn".
 - Lý do: không lộ sự tồn tại của submission, không cho dò id tuần tự. Cùng cách với 404 cho nội dung chưa xuất bản.
 - Đánh đổi: khó phân biệt lỗi khi debug, dùng `traceId`. `TODO(xác nhận)`: 404 hay 403.
 
-### 4.6 `GET /api/v1/submissions/{submissionId}/detail` (xem lại)
+### 4.7 `GET /api/v1/submissions/{submissionId}/detail` (xem lại)
 
 - 200 là `SubmissionView` ở 4.3 cộng thêm `source_code` và `language`. Chỉ chủ submission.
 
@@ -162,7 +170,7 @@
 - Lỗi: `AUTH_REQUIRED`, `SUBMISSION_NOT_FOUND`.
 - `source_code` không được log, không cache dùng chung (đề xuất, `05-SECURITY.md`).
 
-### 4.7 Admin config (nếu có): `GET/PUT /api/v1/admin/sandbox-limits`
+### 4.8 Admin config (nếu có): `GET/PUT /api/v1/admin/sandbox-limits`
 
 - **Chưa chốt có làm.** Nếu làm: cần quyền Quản trị (403 với vai trò khác), thay đổi theo key trong `sandbox_limit_config` (`02-DATA-MODEL.md`).
 - Request/response chi tiết chưa thiết kế. `TODO(xác nhận)`. Nếu không làm: chỉ đọc từ bảng, không endpoint.

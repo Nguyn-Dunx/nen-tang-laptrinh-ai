@@ -1075,7 +1075,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemDetail'
         '429':
-          description: Đã vượt giới hạn tần suất hoặc số bài đang chờ.
+          description: |
+            RATE_LIMITED có Retry-After là số giây tới khi cửa sổ đặt lại.
+            TOO_MANY_PENDING_SUBMISSIONS không có Retry-After.
+          headers:
+            Retry-After:
+              $ref: '#/components/headers/RetryAfter'
           content:
             application/problem+json:
               schema:
@@ -1228,6 +1233,37 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           description: Lượt chạy thử không tồn tại hoặc không thuộc người dùng hiện tại.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /api/v1/submissions/quota:
+    get:
+      tags: [Sandbox]
+      operationId: getSubmissionQuota
+      summary: Đọc hạn mức nộp bài của người dùng hiện tại
+      description: Chỉ đọc bộ đếm Redis, không tăng số lượt đã dùng.
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Hạn mức theo cửa sổ hiện tại và số bài đang chờ chấm.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              description: Phản hồi không được lưu cache.
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubmissionQuota'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '503':
+          description: Không đọc được bộ đếm hạn mức. Mã lỗi SUBMISSION_QUOTA_UNAVAILABLE.
           content:
             application/problem+json:
               schema:
@@ -3234,6 +3270,11 @@ components:
     CreatedLocation:
       description: Đường dẫn tài nguyên mới trong phạm vi phiên hiện tại.
       schema: {type: string, format: uri-reference}
+    RetryAfter:
+      description: Số giây tới khi cửa sổ hạn mức nộp bài được đặt lại.
+      schema:
+        type: integer
+        minimum: 1
   responses:
     ValidationError:
       description: Payload hoặc tham số không hợp lệ. Xem code và trường lỗi nếu có.
@@ -4087,6 +4128,41 @@ components:
           type: integer
         size:
           type: integer
+    SubmissionQuota:
+      type: object
+      required: [rate, pending]
+      properties:
+        rate:
+          type: object
+          required: [limit, remaining, windowSeconds, resetAt]
+          properties:
+            limit:
+              type: integer
+              format: int64
+              minimum: 1
+            remaining:
+              type: integer
+              format: int64
+              minimum: 0
+            windowSeconds:
+              type: integer
+              format: int64
+              minimum: 1
+            resetAt:
+              type: string
+              format: date-time
+        pending:
+          type: object
+          required: [limit, current]
+          properties:
+            limit:
+              type: integer
+              format: int64
+              minimum: 1
+            current:
+              type: integer
+              format: int32
+              minimum: 0
     LearningPathDraftPage:
       type: object
       required: [items, page, size, totalElements]
