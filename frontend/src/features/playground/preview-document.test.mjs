@@ -14,7 +14,10 @@ test("returns true when any single region differs", () => {
     true,
   );
   assert.equal(
-    isWebSourceChanged({ ...webExample, css: "h1 { color: red; }" }, webExample),
+    isWebSourceChanged(
+      { ...webExample, css: "h1 { color: red; }" },
+      webExample,
+    ),
     true,
   );
   assert.equal(
