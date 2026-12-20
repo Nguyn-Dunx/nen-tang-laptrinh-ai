@@ -614,6 +614,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/submissions/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đọc hạn mức nộp bài của người dùng hiện tại
+         * @description Chỉ đọc bộ đếm Redis, không tăng số lượt đã dùng.
+         */
+        get: operations["getSubmissionQuota"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/submissions/{submissionId}": {
         parameters: {
             query?: never;
@@ -1897,6 +1917,24 @@ export interface components {
             page: number;
             size: number;
         };
+        SubmissionQuota: {
+            rate: {
+                /** Format: int64 */
+                limit: number;
+                /** Format: int64 */
+                remaining: number;
+                /** Format: int64 */
+                windowSeconds: number;
+                /** Format: date-time */
+                resetAt: string;
+            };
+            pending: {
+                /** Format: int64 */
+                limit: number;
+                /** Format: int32 */
+                current: number;
+            };
+        };
         LearningPathDraftPage: {
             items: {
                 /** Format: int64 */
@@ -2856,6 +2894,8 @@ export interface components {
         RequestId: string;
         /** @description Đường dẫn tài nguyên mới trong phạm vi phiên hiện tại. */
         CreatedLocation: string;
+        /** @description Số giây tới khi cửa sổ hạn mức nộp bài được đặt lại. */
+        RetryAfter: number;
     };
     pathItems: never;
 }
@@ -4035,9 +4075,13 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Đã vượt giới hạn tần suất hoặc số bài đang chờ. */
+            /**
+             * @description RATE_LIMITED có Retry-After là số giây tới khi cửa sổ đặt lại.
+             *     TOO_MANY_PENDING_SUBMISSIONS không có Retry-After.
+             */
             429: {
                 headers: {
+                    "Retry-After": components["headers"]["RetryAfter"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -4151,6 +4195,39 @@ export interface operations {
             401: components["responses"]["Unauthenticated"];
             /** @description Lượt chạy thử không tồn tại hoặc không thuộc người dùng hiện tại. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getSubmissionQuota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hạn mức theo cửa sổ hiện tại và số bài đang chờ chấm. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    /** @description Phản hồi không được lưu cache. */
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionQuota"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description Không đọc được bộ đếm hạn mức. Mã lỗi SUBMISSION_QUOTA_UNAVAILABLE. */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

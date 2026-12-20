@@ -104,6 +104,8 @@ class SecurityConfiguration {
             pathPattern(HttpMethod.POST, "/api/v1/exercises/{exerciseId}/submissions");
     private static final PathPatternRequestMatcher SUBMISSION_READ =
             pathPattern(HttpMethod.GET, "/api/v1/submissions/{submissionId}");
+    private static final PathPatternRequestMatcher SUBMISSION_QUOTA =
+            pathPattern(HttpMethod.GET, "/api/v1/submissions/quota");
     private static final PathPatternRequestMatcher SUBMISSION_DETAIL =
             pathPattern(HttpMethod.GET, "/api/v1/submissions/{submissionId}/detail");
     private static final PathPatternRequestMatcher SUBMISSION_EVENTS =
@@ -187,6 +189,7 @@ class SecurityConfiguration {
                 .requestMatchers(
                         SUBMISSION_CREATE,
                         SUBMISSION_READ,
+                        SUBMISSION_QUOTA,
                         SUBMISSION_DETAIL,
                         SUBMISSION_EVENTS,
                         SUBMISSION_HISTORY,
@@ -249,6 +252,7 @@ class SecurityConfiguration {
                 || COURSE_ADMIN.matches(request)
                 || SUBMISSION_CREATE.matches(request)
                 || SUBMISSION_READ.matches(request)
+                || SUBMISSION_QUOTA.matches(request)
                 || SUBMISSION_DETAIL.matches(request)
                 || SUBMISSION_EVENTS.matches(request)
                 || SUBMISSION_HISTORY.matches(request)

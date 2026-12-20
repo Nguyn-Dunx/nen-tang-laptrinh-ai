@@ -3,6 +3,7 @@ package vn.edu.codelearn.platform.submission;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 
@@ -70,6 +71,12 @@ final class SubmissionViews {
             @JsonProperty("created_at") OffsetDateTime createdAt) {}
 
     record Page(List<Summary> items, int page, int size) {}
+
+    record Quota(RateQuota rate, PendingQuota pending) {}
+
+    record RateQuota(long limit, long remaining, long windowSeconds, Instant resetAt) {}
+
+    record PendingQuota(long limit, int current) {}
 
     record SubmissionRow(
             long submissionId,

@@ -28,11 +28,13 @@ import { api, ApiError, getErrorMessage } from "@/lib/api/client";
 import type { ExerciseView } from "@/lib/api/types";
 import { catalogQueries, exercisePath, lessonPath } from "@/lib/catalog";
 import { SubmissionHistory } from "./submission-history";
+import { SubmissionQuotaView } from "./submission-quota-view";
 import { SubmissionResults } from "./submission-results";
 import { SubmittedSource } from "./submitted-source";
 import { TrialRunResults } from "./trial-run-results";
 import { useDraftCode } from "./use-draft-code";
 import { useSubmission } from "./use-submission";
+import { useSubmissionQuota } from "./use-submission-quota";
 import { useTrialRun } from "./use-trial-run";
 
 const CodeEditor = dynamic(() => import("./code-editor"), {
@@ -101,9 +103,11 @@ function WorkspaceBody({
   const [tab, setTab] = useState<"results" | "history">("results");
   const [confirmReset, setConfirmReset] = useState(false);
   const grading = useSubmission(exercise.id, userId);
+  const quota = useSubmissionQuota(userId, grading.create.error);
   const trial = useTrialRun(exercise.id, userId);
   const hasPublicTests = exercise.publicTests.length > 0;
-  const submitDisabled = !userId || !code.trim() || grading.pending;
+  const submitDisabled =
+    !userId || !code.trim() || grading.pending || quota.blocked;
   const trialDisabled =
     !userId || !hasPublicTests || !code.trim() || trial.pending;
   const sourceChanged =
@@ -211,36 +215,39 @@ function WorkspaceBody({
               </p>
             )}
           </div>
-          <div className="sandbox-action-buttons">
-            <button
-              className="button button-secondary"
-              disabled={trialDisabled}
-              onClick={() => void runTrial()}
-            >
-              {trial.pending ? (
-                <LoaderCircle size={17} className="spin" />
-              ) : (
-                <Play size={17} />
-              )}
-              {trial.pending ? "Đang chạy thử…" : "Chạy thử"}
-            </button>
-            <button
-              className="button button-primary"
-              disabled={submitDisabled}
-              onClick={() => void submit()}
-            >
-              {grading.pending ? (
-                <LoaderCircle size={17} className="spin" />
-              ) : (
-                <Send size={17} />
-              )}
-              {grading.create.isPending
-                ? "Đang nộp…"
-                : grading.pending
-                  ? "Đang chấm…"
-                  : "Nộp bài"}
-              <kbd>⌘/Ctrl ↵</kbd>
-            </button>
+          <div className="sandbox-submit-actions">
+            <div className="sandbox-action-buttons">
+              <button
+                className="button button-secondary"
+                disabled={trialDisabled}
+                onClick={() => void runTrial()}
+              >
+                {trial.pending ? (
+                  <LoaderCircle size={17} className="spin" />
+                ) : (
+                  <Play size={17} />
+                )}
+                {trial.pending ? "Đang chạy thử…" : "Chạy thử"}
+              </button>
+              <button
+                className="button button-primary"
+                disabled={submitDisabled}
+                onClick={() => void submit()}
+              >
+                {grading.pending ? (
+                  <LoaderCircle size={17} className="spin" />
+                ) : (
+                  <Send size={17} />
+                )}
+                {grading.create.isPending
+                  ? "Đang nộp…"
+                  : grading.pending
+                    ? "Đang chấm…"
+                    : "Nộp bài"}
+                <kbd>⌘/Ctrl ↵</kbd>
+              </button>
+            </div>
+            <SubmissionQuotaView quota={quota} />
           </div>
         </div>
         {!userId && (

@@ -15,4 +15,12 @@ class SubmissionRateLimiter {
     boolean allow(long userId, long maxRequests, long windowSeconds) {
         return limiter.allow("sandbox:rate:" + userId, maxRequests, windowSeconds);
     }
+
+    RedisWindowRateLimiter.WindowUsage acquire(long userId, long maxRequests, long windowSeconds) {
+        return limiter.acquire("sandbox:rate:" + userId, maxRequests, windowSeconds);
+    }
+
+    RedisWindowRateLimiter.WindowUsage peek(long userId, long maxRequests, long windowSeconds) {
+        return limiter.peek("sandbox:rate:" + userId, maxRequests, windowSeconds);
+    }
 }

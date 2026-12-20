@@ -3,6 +3,7 @@ package vn.edu.codelearn.platform.submission;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import java.net.URI;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -35,6 +36,11 @@ class SubmissionController {
                         HttpHeaders.LOCATION,
                         URI.create("/api/v1/submissions/" + receipt.submissionId()).toString())
                 .body(receipt);
+    }
+
+    @GetMapping("/api/v1/submissions/quota")
+    ResponseEntity<SubmissionViews.Quota> quota() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(submissions.quota());
     }
 
     @GetMapping("/api/v1/submissions/{submissionId}")

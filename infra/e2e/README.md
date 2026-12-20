@@ -3,8 +3,9 @@
 Run `npm run e2e` from `frontend/` with Docker Desktop running. The harness builds
 the current backend, starts isolated PostgreSQL, Redis, SMTP and grading fixtures,
 provisions an admin and an author, runs Playwright against a Next.js production
-build, then checks 30 concurrent submissions and recovery after restarting Redis
-and the worker. It removes its containers, volumes and image afterwards. Existing
+build, checks submission-quota UI reset and guest behavior, then checks 30
+concurrent submissions and recovery after restarting Redis and the worker. It
+removes its containers, volumes and image afterwards. Existing
 development services are not stopped.
 
 Required free loopback ports: frontend `13000`, API `18089`, limited API

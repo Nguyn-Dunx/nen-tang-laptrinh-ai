@@ -14,11 +14,17 @@ export class ApiError extends Error {
   readonly code: string;
   readonly traceId?: string;
   readonly detail?: string;
+  readonly retryAfterSeconds?: number;
+  readonly retryAfterAt?: number;
 
   constructor(
     status: number,
     code: string,
-    options: { detail?: string; traceId?: string } = {},
+    options: {
+      detail?: string;
+      traceId?: string;
+      retryAfterSeconds?: number;
+    } = {},
   ) {
     super(options.detail ?? code);
     this.name = "ApiError";
@@ -26,6 +32,11 @@ export class ApiError extends Error {
     this.code = code;
     this.detail = options.detail;
     this.traceId = options.traceId;
+    this.retryAfterSeconds = options.retryAfterSeconds;
+    this.retryAfterAt =
+      options.retryAfterSeconds !== undefined
+        ? Date.now() + options.retryAfterSeconds * 1000
+        : undefined;
   }
 }
 
@@ -43,10 +54,17 @@ async function responseError(response: Response): Promise<ApiError> {
   const detail = "detail" in problem ? readString(problem.detail) : undefined;
   const traceId =
     "traceId" in problem ? readString(problem.traceId) : undefined;
+  const retryAfterValue = response.headers.get("Retry-After");
+  const parsedRetryAfter = retryAfterValue ? Number(retryAfterValue) : NaN;
+  const retryAfterSeconds = Number.isSafeInteger(parsedRetryAfter)
+    && parsedRetryAfter > 0
+    ? parsedRetryAfter
+    : undefined;
 
   return new ApiError(response.status, code ?? `HTTP_${response.status}`, {
     detail,
     traceId: traceId ?? response.headers.get("X-Request-Id") ?? undefined,
+    retryAfterSeconds,
   });
 }
 
@@ -167,6 +185,8 @@ const errorMessages: Record<string, string> = {
   GRADER_UNAVAILABLE: "Dịch vụ chấm bài đang bận. Vui lòng thử lại sau.",
   AUTH_RATE_LIMITED: "Bạn thao tác quá nhanh. Vui lòng chờ rồi thử lại.",
   AUTH_UNAVAILABLE: "Tài khoản đang tạm thời không khả dụng. Vui lòng thử lại.",
+  SUBMISSION_QUOTA_UNAVAILABLE:
+    "Hạn mức nộp bài tạm thời chưa khả dụng. Vui lòng thử lại.",
   EMAIL_DELIVERY_UNAVAILABLE: "Chưa thể gửi email. Vui lòng thử lại sau.",
   EMAIL_VERIFICATION_REQUIRED: "Hãy xác minh email để sử dụng chức năng này.",
   ACCOUNT_TOKEN_INVALID:

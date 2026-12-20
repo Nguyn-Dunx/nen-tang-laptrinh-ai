@@ -25,9 +25,11 @@ class ApiExceptionHandler extends ResponseEntityExceptionHandler {
     ResponseEntity<ProblemDetail> handleApiException(ApiException exception, WebRequest request) {
         var body = problem(exception.status(), exception.code(), request);
         exception.properties().forEach(body::setProperty);
-        return ResponseEntity.status(exception.status())
-                .contentType(MediaType.APPLICATION_PROBLEM_JSON)
-                .body(body);
+        var response =
+                ResponseEntity.status(exception.status())
+                        .contentType(MediaType.APPLICATION_PROBLEM_JSON);
+        exception.headers().forEach(response::header);
+        return response.body(body);
     }
 
     @ExceptionHandler(BadCredentialsException.class)
