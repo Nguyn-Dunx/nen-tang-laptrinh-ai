@@ -190,7 +190,7 @@ DTO cụ thể: `04-API-CONTRACT.md`. Theo loại test:
 | `expected_output` | Hiện | **Không bao giờ** |
 | stdout thực tế | Hiện, cắt theo giới hạn output | Không |
 | Kết quả test | Passed/Failed + verdict của test | Chỉ Passed/Failed |
-| `time_ms`, `memory_kb` | Hiện | Hiện (đề xuất) |
+| `time_ms`, `memory_kb` | Có trong API nếu đo được | Không |
 | stderr/traceback | Hiện, cắt ngắn (đề xuất) | Không (stderr có thể in lại stdin ẩn) |
 
 Theo verdict tổng:
@@ -245,4 +245,4 @@ N2: tối thiểu 30 bài nộp mẫu. Mỗi quy tắc cần ≥ 1 ca. Chỉ nê
 - `TODO(xác nhận):` `02-DATA-MODEL.md` chưa có key config cho độ dài output và dung lượng ghi đĩa, cần bổ sung.
 - `TODO(xác nhận):` `02-DATA-MODEL.md` mục 5 chỉ cho job quét đưa `RUNNING` về `QUEUED`. Cần xác nhận worker có được trả bài về `QUEUED` sau lỗi hệ thống để retry theo backoff không.
 - `TODO(xác nhận):` số test điển hình mỗi bài và thời gian thực đo cho NF-01/NF-02; có cần batch hoặc chạy song song test.
-- `TODO(xác nhận):` có chấp nhận hiện `time_ms`/`memory_kb` của test ẩn không; cách bỏ đường dẫn sandbox khỏi thông báo lỗi.
+- `TODO(xác nhận):` cách bỏ đường dẫn sandbox khỏi thông báo lỗi.

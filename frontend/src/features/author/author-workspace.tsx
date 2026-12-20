@@ -161,13 +161,23 @@ export function AuthorWorkspace() {
           </Link>
         </section>
       ) : (
-        <AuthorDesk key={auth.user.id} userId={auth.user.id} />
+        <AuthorDesk
+          key={auth.user.id}
+          userId={auth.user.id}
+          canPropose={auth.user.role === "AUTHOR"}
+        />
       )}
     </main>
   );
 }
 
-function AuthorDesk({ userId }: { userId: number }) {
+function AuthorDesk({
+  userId,
+  canPropose,
+}: {
+  userId: number;
+  canPropose: boolean;
+}) {
   const activeTab = useSyncExternalStore(
     subscribeTab,
     readTabFromLocation,
@@ -251,6 +261,11 @@ function AuthorDesk({ userId }: { userId: number }) {
             hoặc chuyển sang tab ngoại tuyến để nháp trên trình duyệt.
           </p>
         </div>
+        {canPropose && (
+          <Link className="button button-secondary" href="/author/assessments">
+            Bài tập & quiz
+          </Link>
+        )}
         <button
           className={`button button-primary ${styles.newButton}`}
           type="button"

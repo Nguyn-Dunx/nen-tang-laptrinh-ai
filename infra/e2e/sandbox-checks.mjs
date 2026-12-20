@@ -68,13 +68,23 @@ export async function checkSandbox(compose, metricsToken) {
       const result = await poll(sessions[index], id);
       assert.equal(result.status, "DONE");
       assert.equal(result.verdict, cases[index % cases.length][1]);
+      for (const item of result.tests.filter((test) => !test.public)) {
+        assert.equal(typeof item.passed, "boolean");
+        for (const field of [
+          "stdin",
+          "expected_output",
+          "actual_output",
+          "verdict",
+          "time_ms",
+          "memory_kb",
+        ]) {
+          assert.equal(item[field], null);
+        }
+      }
       if (result.verdict === "ACCEPTED") {
         assert.equal(result.score, 100);
         const hidden = result.tests.find((item) => !item.public);
         assert.ok(hidden?.passed);
-        assert.equal(hidden.stdin, null);
-        assert.equal(hidden.expected_output, null);
-        assert.equal(hidden.actual_output, null);
       }
     }),
   );
