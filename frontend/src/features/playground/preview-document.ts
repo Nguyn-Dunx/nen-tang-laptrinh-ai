@@ -11,6 +11,15 @@ export const webExample: WebSource = {
     'document.querySelector("#greet").addEventListener("click", () => {\n  document.querySelector("h1").textContent = "Mình vừa viết JavaScript!";\n});',
 };
 
+export function isWebSourceChanged(
+  current: WebSource,
+  initial: WebSource,
+): boolean {
+  return webLanguages.some(
+    (language) => current[language] !== initial[language],
+  );
+}
+
 export function previewDocument(source: WebSource) {
   // Keep the sample data inside the bootstrap script and render it in the sandbox.
   const serialized = JSON.stringify(source).replace(/</g, "\\u003c");
