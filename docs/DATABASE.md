@@ -1,6 +1,6 @@
 - **Mục đích** Quản lý schema PostgreSQL và truy vấn theo module.
 - **Đối tượng đọc** Dev backend và reviewer.
-- **Cập nhật lần cuối** 2026-11-25
+- **Cập nhật lần cuối** 2026-12-20
 - **Owner** Backend
 
 # Dữ liệu và migration
@@ -10,6 +10,16 @@
 ```mermaid
 erDiagram
     COURSE ||--o{ LESSON : contains
+    ACCOUNT ||--o{ LESSON_NOTEBOOK : owns
+    LESSON ||--o{ LESSON_NOTEBOOK : annotated
+    LESSON_NOTEBOOK {
+        bigint user_id PK, FK
+        bigint lesson_id PK, FK
+        boolean bookmarked
+        text note
+        uuid revision
+        timestamptz updated_at
+    }
     SPRING_SESSION ||--o{ SPRING_SESSION_ATTRIBUTES : stores
     COURSE {
         bigint id PK
@@ -48,6 +58,10 @@ erDiagram
 Sandbox nối `exercise.lesson_id` với `lesson`. PostgreSQL giữ bài nộp và verdict. Worker dùng `attempt_count` và `lease_expires_at` để kiểm soát recovery. V7 cấp mặc định mà giữ các giá trị đã cấu hình, V8 bổ sung lease. [Mô hình dữ liệu Sandbox](sandbox/DATA-MODEL.md) · [ADR worker](adr/0002-sandbox-worker-and-queue.md)
 
 V9 thêm view `published_lesson` và kiểm tra vị trí bài duy nhất ở cuối câu lệnh cập nhật. Nhờ vậy một câu lệnh có thể đổi chỗ hai bài mà giữ nguyên ID và liên kết bài tập. Ghi bài học và đổi thứ tự đều khóa row khóa học trong transaction. [Migration V9](../backend/src/main/resources/db/migration/V9__support_course_authoring.sql)
+
+[V18](../backend/src/main/resources/db/migration/V18__add_lesson_notebook.sql) thêm sổ tay do module learning quản lý. Mỗi tài khoản có tối đa một dòng cho một bài. Ghi chú trống và bỏ dấu trang sẽ xóa dòng. Thu hồi xuất bản ẩn dữ liệu khỏi API qua `published_lesson`, xuất bản lại cùng ID sẽ khôi phục khả năng đọc. Xóa hẳn bài hoặc tài khoản sẽ xóa dòng liên quan.
+
+[NotebookRepository](../backend/src/main/java/vn/edu/codelearn/platform/learning/NotebookRepository.java) dùng `revision` UUID mới cho mỗi thay đổi, kiểm tra revision khi cập nhật hoặc xóa. Chỉ mục `lesson_notebook_recent_idx` phục vụ truy vấn theo `user_id` và thứ tự `updated_at DESC, lesson_id DESC`. Nội dung ghi chú là văn bản riêng tư, không đưa vào log, danh sách dashboard hoặc prompt Tutor.
 
 - Tên bảng/cột dùng `snake_case`. Đặt khóa chính `id`, khóa ngoại `<table>_id` và cột thời điểm `timestamptz` để việc join và xử lý timezone nhất quán.
 - Tạo migration `V<n>__<verb>_<noun>.sql` theo version kế tiếp. Giữ checksum của migration đã áp dụng. Chạy Flyway trên DB trống và DB ở version trước để kiểm tra cài mới lẫn nâng cấp.

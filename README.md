@@ -1,6 +1,6 @@
 - **Mục đích** Giới thiệu EduSky và hướng dẫn chạy, kiểm thử, triển khai dự án.
 - **Đối tượng đọc** Thành viên mới, reviewer và người triển khai.
-- **Cập nhật lần cuối** 2026-12-07
+- **Cập nhật lần cuối** 2026-12-20
 - **Owner** Nhóm EduSky
 
 # EduSky
@@ -11,13 +11,13 @@ EduSky là nền tảng học lập trình cho sinh viên và người mới. Ng
 
 | Khu vực | Luồng hiện có |
 | --- | --- |
-| Học tập | Danh mục khóa, bài Markdown, tiến độ theo tài khoản, Tiếp tục học, Roadmap năm cấp và bài kiểm tra đầu vào. |
+| Học tập | Danh mục khóa, bài Markdown, tiến độ theo tài khoản, Tiếp tục học, Sổ tay cá nhân, Bài cần ôn, Roadmap năm cấp và bài kiểm tra đầu vào. |
 | Biên tập | Phân công tác giả, lưu bản nháp trên máy chủ, gửi duyệt, yêu cầu sửa, xuất bản và khôi phục phiên bản bài học. Admin dựng Roadmap và phát hành bài tập Python cùng bộ test. |
 | Thực hành | Try it cho HTML, CSS và JavaScript trong iframe. Bài tập Python dùng worker và Judge0, có test công khai và ẩn, lịch sử riêng, SSE và polling dự phòng. |
 | Tutor | Spring AI gọi OpenAI, Azure OpenAI v1 hoặc API tương thích OpenAI. Backend tính bậc gợi ý, quota và điều kiện mở lời giải tác giả. |
 | Tài khoản | Đăng ký, đăng nhập, xác minh email, đặt lại mật khẩu và các quyền `LEARNER`, `AUTHOR`, `ADMIN`. Khách đọc nội dung đã công khai. |
 
-Phạm vi tiếp theo và các điều kiện nghiệm thu staging được theo dõi trong [Hiện trạng dự án](docs/PROJECT_STATUS.md).
+Xem [nghiệp vụ desktop theo ba vai trò](docs/DESKTOP_ROLE_AUDIT.md) để thử từng luồng và [hiện trạng dự án](docs/PROJECT_STATUS.md) để kiểm tra điều kiện nghiệm thu staging.
 
 ## Chạy local
 

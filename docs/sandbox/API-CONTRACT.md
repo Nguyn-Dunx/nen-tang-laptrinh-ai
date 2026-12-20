@@ -115,13 +115,14 @@
   "tests": [
     { "position": 1, "public": true, "passed": true, "verdict": "ACCEPTED", "time_ms": 20, "memory_kb": 8800,
       "stdin": "1 2\n", "expected_output": "3\n", "actual_output": "3\n" },
-    { "position": 2, "public": false, "passed": false, "verdict": "WRONG_ANSWER", "time_ms": 30, "memory_kb": 9000 }
+    { "position": 2, "public": false, "passed": false, "verdict": null, "time_ms": null, "memory_kb": null,
+      "stdin": null, "expected_output": null, "actual_output": null }
   ]
 }
 ```
 
 - `tests` có mặt khi `status = DONE`. Khi `QUEUED`/`RUNNING` thì rỗng hoặc vắng (đề xuất).
-- Test ẩn chỉ có `position`, `public: false`, `passed`, `verdict`, `time_ms`, `memory_kb` (đề xuất, `TODO` mục 11; 03 mục 9 đang đề xuất hiện time/memory của test ẩn).
+- UC10 chỉ hiển thị `passed` cho từng test ẩn. Ngoài `position` và `public: false`, các trường còn lại của test đều null. Áp dụng cả cho chi tiết lịch sử. Điểm, verdict, thời gian và bộ nhớ tổng bài giữ nguyên theo [OpenAPI](../api/openapi.yaml).
 - Không có `source_code` ở endpoint này. Mã nguồn chỉ có ở 4.6.
 - Lỗi: `AUTH_REQUIRED` (401), `SUBMISSION_NOT_FOUND` (404).
 
@@ -296,7 +297,6 @@ Hiện tại: stateless, chỉ whitelist GET, route/method khác bị từ chố
 - `TODO(xác nhận):` có endpoint admin config không, và chi tiết request/response nếu có.
 - `TODO(xác nhận):` `Retry-After` cho 429.
 - `TODO(xác nhận):` idempotency khi nộp trùng (đề xuất MVP: dựa vào giới hạn số bài đang chờ).
-- `TODO(xác nhận):` có trả `time_ms`/`memory_kb` của test ẩn không (thống nhất với `03-GRADING-SPEC.md` mục 9).
 - `TODO(xác nhận):` kiểu id (exercise, submission, user) và dạng phân trang cuối (offset hay keyset).
 - `TODO(xác nhận):` chu kỳ heartbeat SSE, khoảng chờ reconnect, tần suất polling.
 - `TODO(xác nhận):` tên `code` lỗi, đường dẫn endpoint submission và tên trường JSON cuối cùng; có gộp `/detail` vào endpoint submission không.

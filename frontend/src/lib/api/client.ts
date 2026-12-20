@@ -171,6 +171,10 @@ const errorMessages: Record<string, string> = {
   SOLUTION_NOT_FOUND: "Bài tập chưa có lời giải khả dụng.",
   DRAFT_REVISION_CONFLICT:
     "Máy chủ đã có bản mới hơn. Hãy đối chiếu chỉnh sửa trước khi tải lại.",
+  NOTEBOOK_ACCOUNT_CHANGED:
+    "Tài khoản đã thay đổi. Tải lại trang để mở đúng sổ tay.",
+  NOTEBOOK_REVISION_CONFLICT:
+    "Bài này đã được chỉnh sửa ở tab khác. Hãy sao chép phần muốn giữ trước khi tải bản mới.",
   REVIEW_STATE_CONFLICT:
     "Trạng thái duyệt đã thay đổi. Hãy tải lại bản đang làm.",
   REVIEW_COMMENT_REQUIRED:

@@ -34,7 +34,11 @@ function TestResult({ test }: { test: SubmissionTestResult }) {
           <LockKeyhole size={14} aria-label="Dữ liệu test được bảo vệ" />
         )}
         <span className="test-result-verdict">
-          {submissionLabel("DONE", test.verdict)}
+          {test.public
+            ? submissionLabel("DONE", test.verdict)
+            : test.passed
+              ? "Đạt"
+              : "Chưa đạt"}
         </span>
       </summary>
       {test.public ? (

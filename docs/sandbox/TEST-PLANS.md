@@ -309,4 +309,5 @@ docs/sandbox/fixtures/
 - `TODO(xác nhận):` môi trường chạy test Judge0 thật (N2, N4, NF) và cách cấp tài khoản/`CurrentUser` stub cho môi trường đó.
 - `TODO(xác nhận):` nơi lưu bằng chứng (`docs/sandbox/evidence/` hay phụ lục, nhất quán `05` mục 8).
 - `TODO(xác nhận):` công cụ secret scanning trong CI; cách tách test nightly khỏi `./mvnw verify` mặc định; thay đổi cụ thể ở `backend-ci.yml`.
-- `TODO(xác nhận):` các giá trị chờ từ `03`/`02`/`04` (retry, ngưỡng kẹt, 404 hay 403, hiện `time_ms`/`memory_kb` của test ẩn): test phải cập nhật theo khi chốt.
+- UC10 kiểm tra cả kết quả trực tiếp và lịch sử. Với test ẩn, `passed` là boolean, `verdict`, `time_ms`, `memory_kb`, `stdin`, `expected_output` và `actual_output` đều null.
+- `TODO(xác nhận):` các giá trị chờ từ `03`/`02`/`04` (retry, ngưỡng kẹt, 404 hay 403).

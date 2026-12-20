@@ -196,7 +196,10 @@ class SubmissionRepository implements GradingHistory {
     List<SubmissionViews.TestResult> findTestResults(long submissionId) {
         return jdbc.sql(
                         """
-                SELECT tc.position, tc.is_public, tr.passed, tr.verdict, tr.time_ms, tr.memory_kb,
+                SELECT tc.position, tc.is_public, tr.passed,
+                       CASE WHEN tc.is_public THEN tr.verdict END AS verdict,
+                       CASE WHEN tc.is_public THEN tr.time_ms END AS time_ms,
+                       CASE WHEN tc.is_public THEN tr.memory_kb END AS memory_kb,
                        public_case.stdin, public_case.expected_output,
                        CASE WHEN tc.is_public THEN tr.actual_output END AS actual_output
                 FROM submission_test_result tr

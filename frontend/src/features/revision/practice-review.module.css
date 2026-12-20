@@ -1,0 +1,106 @@
+.panel {
+  margin-top: 36px;
+  overflow-wrap: anywhere;
+}
+.heading,
+.empty,
+.pages,
+.summary,
+.lesson {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.heading,
+.empty {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.panel h2 {
+  font-size: 22px;
+  margin: 0;
+}
+.panel p,
+.verdict span {
+  color: var(--muted);
+  margin: 0;
+}
+.summary,
+.lesson {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--teal);
+}
+.lesson {
+  width: fit-content;
+  min-height: 32px;
+}
+.lesson:hover {
+  text-decoration: underline;
+}
+.lesson svg {
+  flex-shrink: 0;
+}
+.empty {
+  margin-top: 6px;
+}
+.list {
+  list-style: none;
+  padding: 0 20px;
+  margin: 16px 0 0;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(155px, 24%) auto;
+  align-items: center;
+  gap: 20px;
+  padding-block: 16px;
+}
+.list li + li {
+  border-top: 1px solid var(--line);
+}
+.details h3 {
+  font-size: 16px;
+  margin: 0;
+}
+.verdict {
+  display: grid;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--warning);
+}
+.pages {
+  margin-top: 12px;
+  justify-content: flex-end;
+  color: var(--muted);
+  font-size: 13px;
+}
+@media (max-width: 680px) {
+  .list {
+    padding-inline: 14px;
+  }
+  .list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 12px;
+  }
+  .details {
+    grid-column: 1 / -1;
+  }
+  .heading,
+  .empty {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+  .panel p {
+    margin-top: 6px;
+  }
+  .empty a {
+    min-height: 40px;
+  }
+  .pages {
+    justify-content: center;
+  }
+}

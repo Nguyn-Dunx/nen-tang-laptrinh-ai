@@ -687,6 +687,86 @@ paths:
           $ref: '#/components/responses/AuthForbidden'
         '404':
           $ref: '#/components/responses/CourseResourceNotFound'
+  /api/v1/me/learning/notebook:
+    get:
+      tags: [Learning]
+      operationId: listNotebookLessons
+      summary: Các bài còn công khai đã đánh dấu hoặc có ghi chú, mới cập nhật trước
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: page
+          in: query
+          schema: {type: integer, minimum: 0, default: 0}
+        - name: size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 20, default: 4}
+      responses:
+        '200':
+          description: Chỉ metadata, trang vượt phạm vi trả về trang cuối hoặc trang 0 khi rỗng.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotebookPage'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /api/v1/me/learning/courses/{courseSlug}/lessons/{lessonSlug}/notebook:
+    parameters:
+      - $ref: '#/components/parameters/CourseSlug'
+      - $ref: '#/components/parameters/LessonSlug'
+    get:
+      tags: [Learning]
+      operationId: getLessonNotebook
+      summary: Đọc dấu trang và ghi chú của chính người dùng
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Nếu chưa lưu, bookmarked bằng false, note rỗng và revision null.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotebookEntry'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          $ref: '#/components/responses/ContentNotFound'
+    put:
+      tags: [Learning]
+      operationId: putLessonNotebook
+      summary: Thay thế cả dấu trang và ghi chú, gửi revision vừa đọc để chống ghi đè
+      description: >
+        Tài khoản lấy từ phiên. expectedAccountId phải khớp với tài khoản đang mở trình soạn thảo.
+        Gửi note trống để xóa ghi chú. Nếu đồng thời bỏ dấu trang, bản ghi được xóa.
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotebookUpdate'
+      responses:
+        '200':
+          description: Trạng thái sau khi lưu.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotebookEntry'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/ContentNotFound'
+        '409':
+          $ref: '#/components/responses/StateConflict'
   /api/v1/me/learning/continue:
     get:
       tags: [Learning]
@@ -701,6 +781,35 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ContinueLearning'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /api/v1/me/learning/practice-review:
+    get:
+      tags: [Learning]
+      operationId: getPracticeReview
+      summary: Thống kê bài tập đã chấm và liệt kê bài cần ôn của tài khoản hiện tại
+      description: >
+        Chỉ tính lượt DONE của bài còn công khai. Bài đã từng ACCEPTED được tính
+        là đã đạt. Các bài chưa đạt xếp theo lần nộp đã chấm mới nhất, sau đó
+        theo exerciseId giảm dần. Trang vượt phạm vi trả về trang cuối còn dữ liệu.
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: page
+          in: query
+          schema: {type: integer, format: int32, minimum: 0, default: 0}
+        - name: size
+          in: query
+          schema: {type: integer, minimum: 1, maximum: 20, default: 3}
+      responses:
+        '200':
+          description: Tổng số bài đã đạt, số bài cần ôn và trang bài cần ôn. Trang trống có page bằng 0.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PracticeReview'
+        '400':
+          $ref: '#/components/responses/ValidationError'
         '401':
           $ref: '#/components/responses/Unauthenticated'
   /api/v1/roadmaps/{courseSlug}:
@@ -3044,6 +3153,62 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LessonProgress'
+    NotebookEntry:
+      type: object
+      required: [bookmarked, note, revision]
+      properties:
+        bookmarked: {type: boolean}
+        note: {type: string, maxLength: 4000}
+        revision: {type: string, format: uuid, nullable: true}
+    NotebookUpdate:
+      allOf:
+        - $ref: '#/components/schemas/NotebookEntry'
+        - type: object
+          required: [expectedAccountId]
+          properties:
+            expectedAccountId: {type: integer, format: int64, minimum: 1}
+    NotebookPage:
+      type: object
+      required: [page, size, totalElements, items]
+      properties:
+        page: {type: integer, minimum: 0}
+        size: {type: integer, minimum: 1, maximum: 20}
+        totalElements: {type: integer, format: int64, minimum: 0}
+        items:
+          type: array
+          items:
+            type: object
+            required: [courseSlug, courseTitle, lessonSlug, lessonTitle, bookmarked, hasNote]
+            properties:
+              courseSlug: {type: string}
+              courseTitle: {type: string}
+              lessonSlug: {type: string}
+              lessonTitle: {type: string}
+              bookmarked: {type: boolean}
+              hasNote: {type: boolean}
+    PracticeReview:
+      type: object
+      required: [solved, needsReview, page, size, items]
+      properties:
+        solved: {type: integer, format: int64, minimum: 0}
+        needsReview: {type: integer, format: int64, minimum: 0}
+        page: {type: integer, minimum: 0}
+        size: {type: integer, minimum: 1, maximum: 20}
+        items:
+          type: array
+          items:
+            type: object
+            required: [exerciseId, title, courseSlug, lessonSlug, lessonTitle, attempts, lastVerdict]
+            properties:
+              exerciseId: {type: integer, format: int64}
+              title: {type: string}
+              courseSlug: {type: string}
+              lessonSlug: {type: string}
+              lessonTitle: {type: string}
+              attempts: {type: integer, format: int64, minimum: 1, description: Số lượt nộp đã chấm xong.}
+              lastVerdict:
+                type: string
+                enum: [WRONG_ANSWER, TIME_LIMIT, MEMORY_LIMIT, RUNTIME_ERROR, COMPILE_ERROR]
     ContinueLearning:
       type: object
       required: [item]
@@ -3349,6 +3514,7 @@ components:
             $ref: '#/components/schemas/SubmissionTestResult'
     SubmissionTestResult:
       type: object
+      description: Với test ẩn chỉ có vị trí, cờ public và passed. Verdict, thời gian, bộ nhớ và các trường vào/ra của test đều null.
       required: [position, public, passed, verdict]
       properties:
         position:
@@ -3359,7 +3525,8 @@ components:
           type: boolean
         verdict:
           type: string
-          enum: [ACCEPTED, WRONG_ANSWER, TIME_LIMIT, MEMORY_LIMIT, RUNTIME_ERROR, COMPILE_ERROR]
+          nullable: true
+          enum: [ACCEPTED, WRONG_ANSWER, TIME_LIMIT, MEMORY_LIMIT, RUNTIME_ERROR, COMPILE_ERROR, null]
         time_ms:
           type: integer
           nullable: true
@@ -3368,10 +3535,13 @@ components:
           nullable: true
         stdin:
           type: string
+          nullable: true
         expected_output:
           type: string
+          nullable: true
         actual_output:
           type: string
+          nullable: true
     SubmissionDetail:
       allOf:
         - $ref: '#/components/schemas/SubmissionView'
