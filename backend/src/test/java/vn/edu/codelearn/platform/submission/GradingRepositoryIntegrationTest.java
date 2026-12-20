@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -62,6 +63,7 @@ class GradingRepositoryIntegrationTest {
         var grader =
                 new GradingService(
                         grading,
+                        mock(TrialRunRepository.class),
                         request ->
                                 new SandboxResult(
                                         3,
@@ -76,7 +78,15 @@ class GradingRepositoryIntegrationTest {
                         5000,
                         250);
 
-        new SubmissionWorker(queue, grading, grader, limits).processNext();
+        new SubmissionWorker(
+                        queue,
+                        mock(TrialRunQueue.class),
+                        grading,
+                        mock(TrialRunRepository.class),
+                        grader,
+                        limits,
+                        mock(MeterRegistry.class))
+                .processNext();
 
         assertPersistedGrade(id);
     }

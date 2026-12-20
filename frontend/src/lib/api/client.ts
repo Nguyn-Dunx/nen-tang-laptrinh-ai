@@ -154,6 +154,11 @@ const errorMessages: Record<string, string> = {
   RATE_LIMITED: "Bạn thao tác quá nhanh. Vui lòng chờ một lúc rồi thử lại.",
   TOO_MANY_PENDING_SUBMISSIONS:
     "Bạn đang có nhiều bài chờ chấm. Hãy chờ kết quả trước khi nộp tiếp.",
+  TRIAL_RATE_LIMITED: "Bạn chạy thử quá nhanh, thử lại sau ít giây.",
+  TOO_MANY_PENDING_TRIALS:
+    "Bạn đang có lượt chạy thử chờ xử lý. Hãy đợi kết quả rồi thử lại.",
+  NO_PUBLIC_TESTS: "Bài này chưa có ví dụ công khai để chạy thử.",
+  TRIAL_RUN_NOT_FOUND: "Không tìm thấy lượt chạy thử này.",
   SUBMISSION_NOT_FOUND: "Không tìm thấy lượt nộp bài này.",
   SUBMISSION_STREAM_UNAVAILABLE:
     "Kênh theo dõi kết quả chấm đang tạm gián đoạn. Vui lòng thử lại.",

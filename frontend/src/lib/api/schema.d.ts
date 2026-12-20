@@ -576,6 +576,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exercises/{exerciseId}/trial-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chạy thử mã Python trên ví dụ công khai
+         * @description Chạy tối đa số ví dụ công khai được cấu hình, không tạo bài nộp hay ảnh hưởng điểm và lịch sử.
+         *     Cần session đăng nhập đã xác minh email và CSRF token.
+         */
+        post: operations["createTrialRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trial-runs/{trialRunId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc trạng thái và kết quả chạy thử */
+        get: operations["getTrialRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/submissions/{submissionId}": {
         parameters: {
             query?: never;
@@ -1769,6 +1807,31 @@ export interface components {
             /** @enum {string} */
             language: "python";
             source_code: string;
+        };
+        TrialRunReceipt: {
+            /** Format: int64 */
+            trial_run_id: number;
+            /** @enum {string} */
+            status: "QUEUED";
+        };
+        TrialRunView: {
+            /** Format: int64 */
+            trial_run_id: number;
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "DONE" | "FAILED";
+            tests: components["schemas"]["TrialRunTestResult"][];
+            error_message?: string | null;
+            test_count: number;
+        };
+        TrialRunTestResult: {
+            position: number;
+            passed: boolean;
+            /** @enum {string} */
+            verdict: "ACCEPTED" | "WRONG_ANSWER" | "TIME_LIMIT" | "MEMORY_LIMIT" | "RUNTIME_ERROR" | "COMPILE_ERROR";
+            stdin: string;
+            expected_output: string;
+            actual_output?: string | null;
+            time_ms?: number | null;
         };
         SubmissionReceipt: {
             /** Format: int64 */
@@ -3983,6 +4046,111 @@ export interface operations {
             };
             /** @description Grader chưa sẵn sàng nhận bài. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    createTrialRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                exerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSubmission"];
+            };
+        };
+        responses: {
+            /** @description Lượt chạy thử đã được xếp hàng. */
+            202: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    /** @description Đường dẫn để polling trạng thái lượt chạy thử. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialRunReceipt"];
+                };
+            };
+            400: components["responses"]["InvalidCredentialsBody"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["VerifiedActionForbidden"];
+            404: components["responses"]["ContentNotFound"];
+            /** @description Bài tập chưa có ví dụ công khai. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Mã nguồn lớn hơn giới hạn cấu hình. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Đã vượt giới hạn tần suất hoặc số lượt chạy thử đang chờ. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Grader chưa sẵn sàng nhận lượt chạy thử. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getTrialRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trialRunId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trạng thái và kết quả của chủ lượt chạy thử. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialRunView"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description Lượt chạy thử không tồn tại hoặc không thuộc người dùng hiện tại. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

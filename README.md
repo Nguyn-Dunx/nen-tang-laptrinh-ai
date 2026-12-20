@@ -13,7 +13,7 @@ EduSky là nền tảng học lập trình cho sinh viên và người mới. Ng
 | --- | --- |
 | Học tập | Danh mục khóa, bài Markdown, quiz cuối bài kèm giải thích và điểm cao nhất, tiến độ theo tài khoản, Tiếp tục học, Sổ tay cá nhân, Bài cần ôn, Roadmap năm cấp và bài kiểm tra đầu vào. |
 | Biên tập | Phân công tác giả, lưu bản nháp trên máy chủ, gửi duyệt, yêu cầu sửa, xuất bản và khôi phục phiên bản bài học. Tác giả tạo bài tập Python và quiz, Admin phản hồi, duyệt và phát hành. Admin dựng Roadmap. |
-| Thực hành | Try it cho HTML, CSS và JavaScript trong iframe. Bài tập Python dùng worker và Judge0, có test công khai và ẩn, lịch sử riêng, SSE và polling dự phòng. |
+| Thực hành | Try it cho HTML, CSS và JavaScript trong iframe. Bài tập Python dùng worker và Judge0, có chạy thử riêng trên tối đa 3 ví dụ công khai, test ẩn, lịch sử nộp, SSE và polling dự phòng. |
 | Tutor | Spring AI gọi OpenAI, Azure OpenAI v1 hoặc API tương thích OpenAI. Backend tính bậc gợi ý, quota và điều kiện mở lời giải tác giả. |
 | Tài khoản | Đăng ký, đăng nhập, xác minh email, đặt lại mật khẩu và các quyền `LEARNER`, `AUTHOR`, `ADMIN`. Khách đọc nội dung đã công khai. |
 

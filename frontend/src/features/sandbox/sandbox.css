@@ -285,11 +285,19 @@
   font-size: 11px;
 }
 
-.sandbox-submit-row > .button {
+.sandbox-submit-copy {
+  display: grid;
+  gap: 5px;
+}
+
+.sandbox-action-buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   flex-shrink: 0;
 }
 
-.sandbox-submit-row kbd {
+.sandbox-action-buttons kbd {
   padding-left: 8px;
   border-left: 1px solid #9e4b18;
   font-family: var(--font-sans);
@@ -875,7 +883,7 @@
     flex-wrap: wrap;
   }
 
-  .sandbox-submit-row > .button {
+  .sandbox-action-buttons {
     margin-left: auto;
   }
 
@@ -963,8 +971,14 @@
     gap: 14px;
   }
 
-  .sandbox-submit-row > .button {
+  .sandbox-action-buttons {
+    width: 100%;
     margin-left: 0;
+  }
+
+  .sandbox-action-buttons > .button {
+    flex: 1;
+    justify-content: center;
   }
 
   .sandbox-signin {
