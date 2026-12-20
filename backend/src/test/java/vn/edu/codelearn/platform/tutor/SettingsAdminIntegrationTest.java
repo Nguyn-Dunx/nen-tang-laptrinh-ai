@@ -174,7 +174,12 @@ class SettingsAdminIntegrationTest {
     void readsAndValidatesSandboxLimitUpdates() throws Exception {
         mvc.perform(get("/api/v1/admin/settings/sandbox").with(user(adminEmail).roles("ADMIN")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.limits.length()").value(16));
+                .andExpect(jsonPath("$.limits.length()").value(21))
+                .andExpect(jsonPath("$.limits[16].key").value("trial_rate_max"))
+                .andExpect(jsonPath("$.limits[17].key").value("trial_rate_window_seconds"))
+                .andExpect(jsonPath("$.limits[18].key").value("trial_max_tests"))
+                .andExpect(jsonPath("$.limits[19].key").value("trial_max_pending_per_user"))
+                .andExpect(jsonPath("$.limits[20].key").value("trial_retention_hours"));
 
         mvc.perform(
                         put("/api/v1/admin/settings/sandbox")
