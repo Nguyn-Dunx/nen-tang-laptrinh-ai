@@ -100,6 +100,10 @@ class SecurityConfiguration {
             pathPattern(HttpMethod.GET, "/api/v1/submissions/{submissionId}/events");
     private static final PathPatternRequestMatcher SUBMISSION_HISTORY =
             pathPattern(HttpMethod.GET, "/api/v1/exercises/{exerciseId}/submissions");
+    private static final PathPatternRequestMatcher TRIAL_RUN_CREATE =
+            pathPattern(HttpMethod.POST, "/api/v1/exercises/{exerciseId}/trial-runs");
+    private static final PathPatternRequestMatcher TRIAL_RUN_READ =
+            pathPattern(HttpMethod.GET, "/api/v1/trial-runs/{trialRunId}");
 
     @Bean
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
@@ -174,7 +178,9 @@ class SecurityConfiguration {
                         SUBMISSION_READ,
                         SUBMISSION_DETAIL,
                         SUBMISSION_EVENTS,
-                        SUBMISSION_HISTORY)
+                        SUBMISSION_HISTORY,
+                        TRIAL_RUN_CREATE,
+                        TRIAL_RUN_READ)
                 .hasAnyRole("LEARNER", "AUTHOR", "ADMIN")
                 .anyRequest()
                 .denyAll();
@@ -233,7 +239,9 @@ class SecurityConfiguration {
                 || SUBMISSION_READ.matches(request)
                 || SUBMISSION_DETAIL.matches(request)
                 || SUBMISSION_EVENTS.matches(request)
-                || SUBMISSION_HISTORY.matches(request);
+                || SUBMISSION_HISTORY.matches(request)
+                || TRIAL_RUN_CREATE.matches(request)
+                || TRIAL_RUN_READ.matches(request);
     }
 
     private boolean metricsAllowed(HttpServletRequest request, String token) {
@@ -299,7 +307,9 @@ class SecurityConfiguration {
         source.registerCorsConfiguration(
                 "/api/v1/tutor/interactions/*/feedback", credentialedCors(config, List.of("PUT")));
         source.registerCorsConfiguration("/api/v1/exercises/*/submissions", authenticated);
+        source.registerCorsConfiguration("/api/v1/exercises/*/trial-runs", authenticated);
         source.registerCorsConfiguration("/api/v1/submissions/**", authenticated);
+        source.registerCorsConfiguration("/api/v1/trial-runs/**", authenticated);
         source.registerCorsConfiguration("/api/v1/**", config);
         return source;
     }

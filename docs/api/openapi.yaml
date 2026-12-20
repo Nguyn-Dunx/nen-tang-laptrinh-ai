@@ -1019,6 +1019,110 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '404':
           $ref: '#/components/responses/ContentNotFound'
+  /api/v1/exercises/{exerciseId}/trial-runs:
+    post:
+      tags: [Sandbox]
+      operationId: createTrialRun
+      summary: Chạy thử mã Python trên ví dụ công khai
+      description: |
+        Chạy tối đa số ví dụ công khai được cấu hình, không tạo bài nộp hay ảnh hưởng điểm và lịch sử.
+        Cần session đăng nhập đã xác minh email và CSRF token.
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: exerciseId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateSubmission'
+      responses:
+        '202':
+          description: Lượt chạy thử đã được xếp hàng.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            Location:
+              description: Đường dẫn để polling trạng thái lượt chạy thử.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrialRunReceipt'
+        '400':
+          $ref: '#/components/responses/InvalidCredentialsBody'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/VerifiedActionForbidden'
+        '404':
+          $ref: '#/components/responses/ContentNotFound'
+        '409':
+          description: Bài tập chưa có ví dụ công khai.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '413':
+          description: Mã nguồn lớn hơn giới hạn cấu hình.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '429':
+          description: Đã vượt giới hạn tần suất hoặc số lượt chạy thử đang chờ.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+        '503':
+          description: Grader chưa sẵn sàng nhận lượt chạy thử.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
+  /api/v1/trial-runs/{trialRunId}:
+    get:
+      tags: [Sandbox]
+      operationId: getTrialRun
+      summary: Đọc trạng thái và kết quả chạy thử
+      security:
+        - SessionCookie: []
+      parameters:
+        - name: trialRunId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+      responses:
+        '200':
+          description: Trạng thái và kết quả của chủ lượt chạy thử.
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrialRunView'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '404':
+          description: Lượt chạy thử không tồn tại hoặc không thuộc người dùng hiện tại.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
   /api/v1/submissions/{submissionId}:
     get:
       tags: [Sandbox]
@@ -3289,6 +3393,57 @@ components:
         source_code:
           type: string
           minLength: 1
+    TrialRunReceipt:
+      type: object
+      required: [trial_run_id, status]
+      properties:
+        trial_run_id:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [QUEUED]
+    TrialRunView:
+      type: object
+      required: [trial_run_id, status, tests, test_count]
+      properties:
+        trial_run_id:
+          type: integer
+          format: int64
+        status:
+          type: string
+          enum: [QUEUED, RUNNING, DONE, FAILED]
+        tests:
+          type: array
+          items:
+            $ref: '#/components/schemas/TrialRunTestResult'
+        error_message:
+          type: string
+          nullable: true
+        test_count:
+          type: integer
+          minimum: 0
+    TrialRunTestResult:
+      type: object
+      required: [position, passed, verdict, stdin, expected_output]
+      properties:
+        position:
+          type: integer
+        passed:
+          type: boolean
+        verdict:
+          type: string
+          enum: [ACCEPTED, WRONG_ANSWER, TIME_LIMIT, MEMORY_LIMIT, RUNTIME_ERROR, COMPILE_ERROR]
+        stdin:
+          type: string
+        expected_output:
+          type: string
+        actual_output:
+          type: string
+          nullable: true
+        time_ms:
+          type: integer
+          nullable: true
     SubmissionReceipt:
       type: object
       required: [submission_id, status, verdict, created_at]
