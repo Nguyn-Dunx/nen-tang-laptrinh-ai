@@ -144,7 +144,47 @@ class SandboxSettingsService {
                             Category.WORKER,
                             10,
                             500,
-                            15));
+                            15),
+                    spec(
+                            "trial_rate_max",
+                            "Số lượt chạy thử tối đa mỗi cửa sổ",
+                            "Ngưỡng tần suất chạy thử nhanh trên ví dụ công khai theo từng tài khoản.",
+                            Category.RATE_QUOTA,
+                            1,
+                            120,
+                            16),
+                    spec(
+                            "trial_rate_window_seconds",
+                            "Độ dài cửa sổ chạy thử",
+                            "Chu kỳ tính giới hạn lượt chạy thử (giây).",
+                            Category.RATE_QUOTA,
+                            10,
+                            3_600,
+                            17),
+                    spec(
+                            "trial_max_tests",
+                            "Số ví dụ công khai tối đa mỗi lượt chạy thử",
+                            "Giới hạn số test công khai đầu tiên theo thứ tự position được chạy thử.",
+                            Category.RATE_QUOTA,
+                            1,
+                            10,
+                            18),
+                    spec(
+                            "trial_max_pending_per_user",
+                            "Số lượt chạy thử đang chờ tối đa / học viên",
+                            "Chặn gửi chồng nhiều lượt chạy thử cùng lúc trên mỗi tài khoản.",
+                            Category.RATE_QUOTA,
+                            1,
+                            10,
+                            19),
+                    spec(
+                            "trial_retention_hours",
+                            "Thời gian lưu kết quả chạy thử (giờ)",
+                            "Worker tự động xóa bản ghi chạy thử cũ hơn ngưỡng này.",
+                            Category.WORKER,
+                            1,
+                            168,
+                            20));
 
     private static final Map<String, Spec> SPEC_BY_KEY = indexSpecs();
 
