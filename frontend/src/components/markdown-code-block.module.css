@@ -1,0 +1,30 @@
+.block {
+  margin-block: 24px;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px 10px 0 0;
+  background: var(--surface-muted);
+}
+
+.actions > button {
+  min-height: 34px;
+  padding: 4px 10px;
+}
+
+.actions > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.block > .actions + pre {
+  border-radius: 0 0 10px 10px;
+  margin-block: 0;
+}

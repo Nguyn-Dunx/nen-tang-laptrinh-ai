@@ -2,6 +2,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { WebCodeExample } from "@/features/playground/web-playground";
 import type { WebLanguage } from "@/features/playground/preview-document";
+import { MarkdownCodeBlock } from "./markdown-code-block";
 
 const webCodeClasses = new Map<string, WebLanguage>([
   ["language-html", "html"],
@@ -28,7 +29,6 @@ export function Markdown({
         components={{
           h1: ({ children }) => <h2>{children}</h2>,
           pre: ({ children, node }) => {
-            if (!tryWebExamples) return <pre>{children}</pre>;
             const code = node?.children.find(
               (child) => child.type === "element",
             );
@@ -44,8 +44,10 @@ export function Markdown({
               .join("");
             return (
               <>
-                <pre>{children}</pre>
-                {language && text && (
+                <MarkdownCodeBlock key={text} code={text}>
+                  {children}
+                </MarkdownCodeBlock>
+                {tryWebExamples && language && text && (
                   <WebCodeExample code={text} language={language} />
                 )}
               </>
