@@ -350,6 +350,10 @@ test("admin publishes a saved learning path and a learner takes its placement te
       .click();
     await learner.getByRole("radio", { name: "if", exact: true }).check();
     await expect(learner.getByText("Đã trả lời 1/1 câu")).toBeVisible();
+    const draftKey = await learner.evaluate(() =>
+      Object.keys(sessionStorage).find((key) => key.startsWith("edusky:placement:v1:")),
+    );
+    expect(draftKey).toBeTruthy();
     await learner.reload();
     await learner
       .getByLabel("Lộ trình công khai")
@@ -360,6 +364,15 @@ test("admin publishes a saved learning path and a learner takes its placement te
     await expect(
       learner.getByRole("radio", { name: "if", exact: true }),
     ).toBeChecked();
+    await learner.evaluate((key) => {
+      const draft = JSON.parse(sessionStorage.getItem(key)!);
+      sessionStorage.setItem(key, JSON.stringify({ ...draft, version: draft.version - 1 }));
+    }, draftKey!);
+    await learner.reload();
+    await learner.getByLabel("Lộ trình công khai").selectOption({ label: title });
+    await learner.getByRole("button", { name: "Làm bài kiểm tra đầu vào" }).click();
+    await expect(learner.getByRole("radio", { name: "if", exact: true })).not.toBeChecked();
+    await learner.getByRole("radio", { name: "if", exact: true }).check();
     await learner.getByRole("button", { name: "Nộp bài đầu vào" }).click();
     await expect(
       learner.getByText("Kết quả 100% · Đề xuất Senior"),
@@ -393,6 +406,10 @@ test("admin publishes a saved learning path and a learner takes its placement te
         fullPage: true,
       });
     }
+    await learner.getByRole("button", { name: "Làm lại bài đầu vào" }).click();
+    await learner.getByRole("radio", { name: "if", exact: true }).check();
+    await learner.getByRole("button", { name: "Đăng xuất", exact: true }).click();
+    await expect.poll(() => learner.evaluate((key) => sessionStorage.getItem(key), draftKey!)).toBeNull();
   } finally {
     await learner.close();
   }
