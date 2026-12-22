@@ -6,6 +6,7 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  Clock,
   Code2,
   List,
   Terminal,
@@ -54,6 +55,10 @@ export function LessonReader({
       </main>
     );
   const data = lesson.data;
+  const readingMinutes = Math.max(
+    1,
+    Math.ceil(data.bodyMarkdown.trim().split(/\s+/u).length / 180),
+  );
 
   return (
     <main id="main-content" className="lesson-layout">
@@ -133,6 +138,10 @@ export function LessonReader({
               <BookOpen size={15} /> Bài {data.position}
             </span>
             <h1>{data.title}</h1>
+            <span className="inline-label">
+              <Clock size={15} aria-hidden="true" /> Ước tính {readingMinutes}{" "}
+              phút đọc
+            </span>
           </div>
           {auth.user && (
             <LessonNotebook
