@@ -45,6 +45,84 @@
   align-items: start;
 }
 
+.viewControls,
+.legend,
+.listBadges {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.viewControls button[aria-pressed="true"] {
+  background: var(--teal-soft);
+  color: var(--teal);
+  border-color: var(--teal);
+}
+
+.legend,
+.roadmapList ul {
+  list-style: none;
+  padding: 0;
+}
+
+.legend {
+  margin-block: 12px 20px;
+}
+
+.listBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: var(--surface-muted);
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+
+.startBadge {
+  background: var(--teal-soft);
+  color: var(--teal);
+  font-weight: 650;
+}
+
+.roadmapList h3 {
+  margin: 20px 0 8px;
+}
+
+.roadmapList ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+
+.listNode {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.listNode h4,
+.listNode p {
+  margin: 0;
+}
+
+.listNode a {
+  color: var(--teal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.listNode p {
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
 .canvas {
   position: relative;
   display: grid;

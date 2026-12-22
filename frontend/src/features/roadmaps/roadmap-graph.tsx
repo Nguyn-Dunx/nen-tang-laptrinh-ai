@@ -18,6 +18,7 @@ import {
   type RoadmapEdge,
   type RoadmapLevel,
 } from "./roadmap-model";
+import { RoadmapStart } from "./roadmap-list";
 import styles from "./roadmap.module.css";
 
 const levelIcons = [Compass, Braces, GitBranch, Layers3, Orbit];
@@ -31,6 +32,7 @@ export function RoadmapGraph({
   onMove,
   progress,
   unavailableNodes,
+  startingNodes,
 }: {
   draft: RoadmapDraft;
   selection: string | undefined;
@@ -38,6 +40,7 @@ export function RoadmapGraph({
   onMove?: (id: string, level: RoadmapLevel, before?: string) => void;
   progress?: ReadonlyMap<string, number>;
   unavailableNodes?: ReadonlySet<string>;
+  startingNodes?: ReadonlySet<string>;
 }) {
   const canvas = useRef<HTMLDivElement>(null);
   const [paths, setPaths] = useState<DrawnEdge[]>([]);
@@ -178,6 +181,7 @@ export function RoadmapGraph({
               {nodes.map((node) => {
                 const percent = progress?.get(node.id);
                 const unavailable = unavailableNodes?.has(node.id) ?? false;
+                const starting = startingNodes?.has(node.id);
                 return (
                   <div
                     key={node.id}
@@ -212,8 +216,11 @@ export function RoadmapGraph({
                       <span>{node.title}</span>
                       <ArrowUpRight size={16} aria-hidden="true" />
                     </button>
-                    {(node.durationMinutes != null || unavailable) && (
+                    {(node.durationMinutes != null ||
+                      unavailable ||
+                      starting) && (
                       <div className={styles.nodeMeta}>
+                        {starting && <RoadmapStart />}
                         {node.durationMinutes != null && (
                           <span className={styles.nodeDuration}>
                             <Clock size={12} aria-hidden="true" />
