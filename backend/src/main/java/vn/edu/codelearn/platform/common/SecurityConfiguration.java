@@ -229,6 +229,10 @@ class SecurityConfiguration {
                 .anonymous()
                 .requestMatchers(
                         HttpMethod.POST,
+                        "/api/v1/courses/{courseSlug}/lessons/{lessonSlug}/feedback")
+                .permitAll()
+                .requestMatchers(
+                        HttpMethod.POST,
                         AUTH_API + "/email-verification/confirm",
                         AUTH_API + "/password-reset/request",
                         AUTH_API + "/password-reset/confirm")

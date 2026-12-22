@@ -634,6 +634,35 @@ paths:
           $ref: '#/components/responses/AuthRateLimited'
         '503':
           $ref: '#/components/responses/AuthUnavailable'
+  /api/v1/courses/{courseSlug}/lessons/{lessonSlug}/feedback:
+    post:
+      tags: [Learning]
+      operationId: submitLessonFeedback
+      summary: Gửi phản hồi hữu ích cho một bài đã xuất bản
+      description: Khách có thể gửi. Hạn mức theo phiên trình duyệt và toàn dịch vụ. Một responseId chỉ được tính một lần trên mỗi bài.
+      parameters:
+        - $ref: '#/components/parameters/CourseSlug'
+        - $ref: '#/components/parameters/LessonSlug'
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LessonFeedbackVote'
+      responses:
+        '204':
+          description: Đã ghi nhận phản hồi.
+        '400':
+          $ref: '#/components/responses/InvalidLearningBody'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
+        '404':
+          $ref: '#/components/responses/CourseResourceNotFound'
+        '429':
+          description: Hết hạn mức phản hồi trong phút hiện tại.
+        '503':
+          description: Bộ đếm hạn mức tạm thời không khả dụng.
   /api/v1/me/learning/courses/{courseSlug}:
     get:
       tags: [Learning]
@@ -3960,6 +3989,16 @@ components:
           format: int32
           minimum: 1
           example: 1
+    LessonFeedbackVote:
+      type: object
+      required: [responseId, helpful]
+      properties:
+        responseId:
+          type: string
+          format: uuid
+          description: Mã ngẫu nhiên cho một phản hồi, dùng lại khi gửi lại.
+        helpful:
+          type: boolean
     LessonDetail:
       allOf:
         - $ref: '#/components/schemas/LessonSummary'
