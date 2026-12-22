@@ -783,6 +783,67 @@ paths:
                 $ref: '#/components/schemas/ContinueLearning'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /api/v1/me/learning/achievements:
+    get:
+      tags: [Learning]
+      operationId: listLearningAchievements
+      summary: Liệt kê huy hiệu đã nhận của tài khoản hiện tại
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Mỗi mốc xuất hiện tối đa một lần.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LearningAchievement'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+  /api/v1/me/learning/weekly-goal:
+    get:
+      tags: [Learning]
+      operationId: getWeeklyGoal
+      summary: Đọc mục tiêu tuần của tài khoản hiện tại
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Mục tiêu và số ngày đã học trong tuần.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyGoal'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    put:
+      tags: [Learning]
+      operationId: setWeeklyGoal
+      summary: Đổi hoặc tắt mục tiêu tuần của tài khoản hiện tại
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WeeklyGoalUpdate'
+      responses:
+        '200':
+          description: Mục tiêu vừa lưu và số ngày đã học trong tuần.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WeeklyGoal'
+        '400':
+          $ref: '#/components/responses/InvalidLearningBody'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
   /api/v1/me/learning/practice-review:
     get:
       tags: [Learning]
@@ -3696,6 +3757,40 @@ components:
               lastVerdict:
                 type: string
                 enum: [WRONG_ANSWER, TIME_LIMIT, MEMORY_LIMIT, RUNTIME_ERROR, COMPILE_ERROR]
+    LearningAchievement:
+      type: object
+      required: [code, earnedAt]
+      properties:
+        code:
+          type: string
+          enum: [FIRST_LESSON, FIRST_COURSE, FIRST_WEEKLY_GOAL]
+        earnedAt:
+          type: string
+          format: date-time
+    WeeklyGoalUpdate:
+      type: object
+      required: [daysPerWeek]
+      properties:
+        daysPerWeek:
+          type: integer
+          minimum: 0
+          maximum: 7
+          description: Giá trị 0 tắt mục tiêu.
+    WeeklyGoal:
+      allOf:
+        - $ref: '#/components/schemas/WeeklyGoalUpdate'
+        - type: object
+          required: [completedDays, weekStart]
+          properties:
+            completedDays:
+              type: integer
+              minimum: 0
+              maximum: 7
+              description: Số ngày có ít nhất một bài học mới hoàn thành.
+            weekStart:
+              type: string
+              format: date
+              description: Thứ Hai theo giờ Việt Nam.
     ContinueLearning:
       type: object
       required: [item]

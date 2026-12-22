@@ -17,12 +17,20 @@ class LearningService {
     private final CurrentUser currentUser;
     private final PublishedCatalog catalog;
     private final LearningRepository progress;
+    private final WeeklyGoalRepository goals;
+    private final AchievementService achievements;
 
     LearningService(
-            CurrentUser currentUser, PublishedCatalog catalog, LearningRepository progress) {
+            CurrentUser currentUser,
+            PublishedCatalog catalog,
+            LearningRepository progress,
+            WeeklyGoalRepository goals,
+            AchievementService achievements) {
         this.currentUser = currentUser;
         this.catalog = catalog;
         this.progress = progress;
+        this.goals = goals;
+        this.achievements = achievements;
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -57,12 +65,18 @@ class LearningService {
     @Transactional
     LearningViews.LessonProgress update(
             String courseSlug, String lessonSlug, LearningViews.Update input) {
-        return progress.recordView(
-                        currentUser.id(),
-                        courseSlug,
-                        lessonSlug,
-                        input.status() == LearningViews.UpdateStatus.COMPLETED)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND"));
+        long userId = currentUser.id();
+        boolean complete = input.status() == LearningViews.UpdateStatus.COMPLETED;
+        int weeklyTarget = complete ? goals.lock(userId) : 0;
+        var result =
+                progress.recordView(userId, courseSlug, lessonSlug, complete)
+                        .orElseThrow(
+                                () -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND"));
+        if (complete) {
+            achievements.recordCompletion(userId, courseSlug);
+            if (weeklyTarget > 0) achievements.recordWeeklyGoal(userId, goals.read(userId));
+        }
+        return result;
     }
 
     @Transactional(readOnly = true)

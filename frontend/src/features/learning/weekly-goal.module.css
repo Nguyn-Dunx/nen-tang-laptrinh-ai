@@ -1,0 +1,37 @@
+.goal {
+  display: grid;
+  gap: 12px;
+  margin-block: 20px;
+}
+
+.goal h2,
+.goal p {
+  margin: 0;
+}
+
+.goal p {
+  color: var(--muted);
+}
+
+.progress,
+.goal form,
+.goal label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.progress progress {
+  width: min(160px, 100%);
+  accent-color: var(--teal);
+}
+
+.goal select {
+  padding: 7px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--ink);
+}

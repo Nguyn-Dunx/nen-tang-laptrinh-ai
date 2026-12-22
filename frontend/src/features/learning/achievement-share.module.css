@@ -1,0 +1,29 @@
+.dialog {
+  width: min(540px, calc(100% - 28px));
+  max-height: calc(100% - 28px);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.dialog::backdrop {
+  background: rgb(11 28 41 / 58%);
+}
+
+.dialog img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-block: 12px;
+  border-radius: 6px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}

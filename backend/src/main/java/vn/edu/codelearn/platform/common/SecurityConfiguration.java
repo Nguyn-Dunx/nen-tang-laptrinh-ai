@@ -63,6 +63,7 @@ class SecurityConfiguration {
     private static final String LESSON_NOTEBOOK = LESSON_PROGRESS + "/notebook";
     private static final String LESSON_QUIZ = LESSON_PROGRESS + "/quiz";
     private static final String CONTINUE_LEARNING = LEARNING_API + "/continue";
+    private static final String WEEKLY_GOAL = LEARNING_API + "/weekly-goal";
     private static final PathPatternRequestMatcher TUTOR =
             pathPattern(HttpMethod.POST, "/api/v1/tutor/hints");
     private static final PathPatternRequestMatcher TUTOR_FEEDBACK =
@@ -92,6 +93,9 @@ class SecurityConfiguration {
     private static final OrRequestMatcher CORE_LEARNER =
             new OrRequestMatcher(
                     pathPattern(OWN_PATHS_API),
+                    pathPattern(HttpMethod.GET, WEEKLY_GOAL),
+                    pathPattern(HttpMethod.PUT, WEEKLY_GOAL),
+                    pathPattern(HttpMethod.GET, LEARNING_API + "/achievements"),
                     pathPattern(HttpMethod.GET, LEARNING_API + "/notebook"),
                     pathPattern(HttpMethod.GET, LESSON_NOTEBOOK),
                     pathPattern(HttpMethod.PUT, LESSON_NOTEBOOK),
