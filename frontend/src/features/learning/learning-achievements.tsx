@@ -5,6 +5,7 @@ import { Award } from "lucide-react";
 import { ErrorState, LoadingState } from "@/components/feedback";
 import { api } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
+import { AchievementShare } from "./achievement-share";
 import { learningKeys } from "./learning-api";
 import styles from "./learning-achievements.module.css";
 
@@ -68,6 +69,12 @@ export function LearningAchievements({ userId }: { userId: number }) {
                     </p>
                   ) : (
                     <p>Chưa nhận</p>
+                  )}
+                  {achievement && (
+                    <AchievementShare
+                      title={badge.title}
+                      description={badge.description}
+                    />
                   )}
                 </div>
               </li>

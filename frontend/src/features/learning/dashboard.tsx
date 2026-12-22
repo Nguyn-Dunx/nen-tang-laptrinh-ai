@@ -63,7 +63,10 @@ export function Dashboard() {
         <VerificationNotice />
       </div>
       <WeeklyGoal key={auth.user.id} userId={auth.user.id} />
-      <LearningAchievements userId={auth.user.id} />
+      <LearningAchievements
+        key={`achievements-${auth.user.id}`}
+        userId={auth.user.id}
+      />
       <nav
         className="dashboard-learning-actions"
         aria-label="Hoạt động học tập"
