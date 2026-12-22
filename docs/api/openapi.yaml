@@ -990,6 +990,44 @@ paths:
                 status: UP
         '500':
           $ref: '#/components/responses/InternalError'
+  /api/v1/search:
+    get:
+      tags: [Content]
+      operationId: searchPublishedContent
+      summary: Tìm theo tiêu đề trong khóa học, bài học và bài tập đã xuất bản
+      description: So khớp chuỗi con không phân biệt hoa thường. Mỗi trang có tối đa 20 kết quả.
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 100
+        - in: query
+          name: type
+          schema:
+            $ref: '#/components/schemas/CatalogSearchType'
+        - in: query
+          name: page
+          schema:
+            type: integer
+            minimum: 0
+            maximum: 99
+            default: 0
+      responses:
+        '200':
+          description: Kết quả tìm kiếm công khai.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogSearchPage'
+        '400':
+          description: Từ khóa, loại nội dung hoặc số trang không hợp lệ.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetail'
   /api/v1/courses:
     get:
       tags: [Content]
@@ -3929,6 +3967,36 @@ components:
           type: string
           format: uuid
           example: 7fc54937-9385-4df5-9976-494338298a97
+    CatalogSearchType:
+      type: string
+      enum: [COURSE, LESSON, EXERCISE]
+    CatalogSearchItem:
+      type: object
+      required: [type, title, courseSlug, lessonSlug, exerciseId]
+      properties:
+        type:
+          $ref: '#/components/schemas/CatalogSearchType'
+        title:
+          type: string
+        courseSlug:
+          type: string
+        lessonSlug:
+          type: [string, 'null']
+        exerciseId:
+          type: [integer, 'null']
+          format: int64
+    CatalogSearchPage:
+      type: object
+      required: [items, page, hasMore]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CatalogSearchItem'
+        page:
+          type: integer
+        hasMore:
+          type: boolean
     CourseSummary:
       type: object
       required: [slug, title, summary]

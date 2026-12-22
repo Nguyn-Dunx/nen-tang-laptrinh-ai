@@ -8,6 +8,7 @@ import {
   Menu,
   X,
   Route,
+  Search,
   GraduationCap,
   UserRound,
   NotebookPen,
@@ -58,6 +59,12 @@ export function SiteHeader() {
         isInArea(pathname, "/practice") ||
         isInArea(pathname, "/exercises") ||
         isInArea(pathname, "/playground"),
+    },
+    {
+      href: "/search",
+      label: "Tìm kiếm",
+      icon: Search,
+      active: isInArea(pathname, "/search"),
     },
     ...(role
       ? [
