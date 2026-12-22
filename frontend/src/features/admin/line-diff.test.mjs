@@ -20,12 +20,12 @@ test("normalizes CRLF and keeps trailing whitespace as a change", () => {
 });
 
 test("collapses long unchanged regions while retaining expandable lines", () => {
-  const oldText = Array.from({ length: 12 }, (_, index) => `line ${index}`).join("\n");
-  const result = diffMarkdown(oldText, oldText.replace("line 6", "changed"));
+  const oldText = Array.from({ length: 20 }, (_, index) => `line ${index}`).join("\n");
+  const result = diffMarkdown(oldText, oldText.replace("line 10", "changed"));
   const collapsed = result.hunks.find((hunk) => hunk.collapsed);
   assert.ok(collapsed);
-  assert.equal(collapsed.collapsed, 3);
-  assert.equal(collapsed.hiddenLines.length, 3);
+  assert.equal(collapsed.collapsed, 4);
+  assert.equal(collapsed.hiddenLines.length, 4);
 });
 
 test("handles 5,000 lines with 50 small changes", () => {

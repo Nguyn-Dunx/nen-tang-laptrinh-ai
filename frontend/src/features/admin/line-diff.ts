@@ -15,7 +15,7 @@ function shortestEditScript(oldLines: string[], newLines: string[]) {
   const n = oldLines.length;
   const m = newLines.length;
   const max = n + m;
-  let frontier = new Map<number, number>([[1, 0]]);
+  const frontier = new Map<number, number>([[1, 0]]);
   const trace: Map<number, number>[] = [];
 
   for (let distance = 0; distance <= max; distance += 1) {
