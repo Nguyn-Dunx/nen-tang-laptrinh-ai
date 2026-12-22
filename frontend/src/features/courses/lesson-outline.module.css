@@ -1,0 +1,17 @@
+.entry {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.status svg {
+  flex-shrink: 0;
+}

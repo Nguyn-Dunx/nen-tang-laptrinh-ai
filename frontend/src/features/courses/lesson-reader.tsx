@@ -6,6 +6,9 @@ import {
   ArrowRight,
   BookOpen,
   Check,
+  Circle,
+  CircleCheck,
+  CircleDot,
   Code2,
   List,
   Terminal,
@@ -15,7 +18,10 @@ import { useState } from "react";
 import { ErrorState, LoadingState } from "@/components/feedback";
 import { Markdown } from "@/components/markdown";
 import { useAuth } from "@/features/auth/use-auth";
-import { learningQueries } from "@/features/learning/learning-api";
+import {
+  learningQueries,
+  progressLabels,
+} from "@/features/learning/learning-api";
 import { LessonProgress } from "@/features/learning/lesson-progress";
 import { CourseProgress } from "@/features/learning/course-progress";
 import { LessonNotebook } from "@/features/notebook/lesson-notebook";
@@ -28,6 +34,13 @@ import {
   lessonPath,
 } from "@/lib/catalog";
 import navigationStyles from "./lesson-navigation.module.css";
+import outlineStyles from "./lesson-outline.module.css";
+
+const lessonStatusIcons = {
+  NOT_STARTED: Circle,
+  IN_PROGRESS: CircleDot,
+  COMPLETED: CircleCheck,
+};
 
 export function LessonReader({
   courseSlug,
@@ -55,6 +68,11 @@ export function LessonReader({
       </main>
     );
   const data = lesson.data;
+  const lessonStatuses = new Map(
+    progress.isSuccess
+      ? progress.data.lessons.map((item) => [item.lessonSlug, item.status])
+      : [],
+  );
 
   return (
     <main id="main-content" className="lesson-layout">
@@ -88,30 +106,35 @@ export function LessonReader({
           />
         ) : (
           <ol className="course-outline">
-            {course.data.lessons.map((item) => (
-              <li key={item.slug}>
-                <Link
-                  href={lessonPath(courseSlug, item.slug)}
-                  className={item.slug === lessonSlug ? "current" : ""}
-                  aria-current={item.slug === lessonSlug ? "page" : undefined}
-                  onClick={() => setOutlineOpen(false)}
-                >
-                  <span>
-                    {progress.data?.lessons.find(
-                      (lesson) => lesson.lessonSlug === item.slug,
-                    )?.status === "COMPLETED" ? (
-                      <Check size={14} aria-label="Đã hoàn thành" />
-                    ) : (
-                      String(item.position).padStart(2, "0")
+            {course.data.lessons.map((item) => {
+              const status = lessonStatuses.get(item.slug);
+              const Icon = status && lessonStatusIcons[status];
+              const current = item.slug === lessonSlug;
+              return (
+                <li key={item.slug}>
+                  <Link
+                    href={lessonPath(courseSlug, item.slug)}
+                    className={current ? "current" : ""}
+                    aria-current={current ? "page" : undefined}
+                    onClick={() => setOutlineOpen(false)}
+                  >
+                    <span>{String(item.position).padStart(2, "0")}</span>
+                    <span className={outlineStyles.entry}>
+                      {item.title}
+                      {status && Icon && (
+                        <span className={outlineStyles.status}>
+                          <Icon size={13} aria-hidden="true" />
+                          {progressLabels[status]}
+                        </span>
+                      )}
+                    </span>
+                    {current && (
+                      <span className="current-indicator" aria-hidden="true" />
                     )}
-                  </span>
-                  <span>{item.title}</span>
-                  {item.slug === lessonSlug && (
-                    <span className="current-indicator" />
-                  )}
-                </Link>
-              </li>
-            ))}
+                  </Link>
+                </li>
+              );
+            })}
           </ol>
         )}
         <p className="outline-note">
