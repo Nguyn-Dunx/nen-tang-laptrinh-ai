@@ -859,13 +859,19 @@ test("admin configures NVIDIA NIM & Sandbox limits via /admin/settings and views
       "nvidia/nemotron-3-ultra-550b-a55b",
     );
 
-    await admin.getByLabel("Bật Gia sư AI cho học viên").setChecked(true);
-    await admin.getByLabel(/API Key mới/).fill("nvapi-e2e-integration-9988");
+    await admin
+      .getByLabel("Bật Gia sư AI cho học viên")
+      .setChecked(true);
+    await admin
+      .getByLabel(/API Key mới/)
+      .fill("nvapi-e2e-integration-9988");
     await admin
       .getByRole("button", { name: "Lưu cấu hình AI Tutor", exact: true })
       .click();
     await expect(
-      admin.getByRole("status").filter({ hasText: "Đã lưu cấu hình AI Tutor" }),
+      admin
+        .getByRole("status")
+        .filter({ hasText: "Đã lưu cấu hình AI Tutor" }),
     ).toBeVisible();
 
     await admin.reload();
