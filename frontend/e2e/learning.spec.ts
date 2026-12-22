@@ -27,13 +27,11 @@ test("lesson progress survives reload and Continue Learning opens the persisted 
   await progress
     .getByRole("button", { name: "Hoàn thành bài học", exact: true })
     .click();
-  await expect(
-    progress.getByRole("button", { name: "Đã hoàn thành", exact: true }),
-  ).toBeDisabled();
+  const lesson = await (await page.request.get(`/api/v1${pilotLesson}`)).json();
+  const nextLesson = `/courses/${pilotCourse}/lessons/${lesson.nextLessonSlug}`;
+  await expect(progress.getByRole("link")).toHaveAttribute("href", nextLesson);
   await page.reload();
-  await expect(
-    progress.getByRole("button", { name: "Đã hoàn thành", exact: true }),
-  ).toBeDisabled();
+  await expect(progress.getByRole("link")).toHaveAttribute("href", nextLesson);
 
   const response = await page.request.get(
     `/api/v1/me/learning/courses/${pilotCourse}`,
@@ -79,7 +77,7 @@ test("switching accounts within the app clears the previous learner's progress a
     .getByRole("button", { name: "Hoàn thành bài học", exact: true })
     .click();
   await expect(
-    page.getByRole("button", { name: "Đã hoàn thành", exact: true }),
+    page.getByRole("heading", { name: "Bạn đã hoàn thành bài học này" }),
   ).toBeVisible();
   const exerciseLink = page.getByRole("link", { name: /Qua ngưỡng điểm/ });
   const workspacePath = await exerciseLink.getAttribute("href");

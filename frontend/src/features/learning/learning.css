@@ -239,9 +239,13 @@
   border-color: #c6e2d0;
 }
 .lesson-completion.is-complete > .button {
-  color: var(--success);
-  background: transparent;
-  opacity: 1;
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.lesson-completion.is-complete > .button svg {
+  flex-shrink: 0;
 }
 .learning-save-error {
   width: 100%;
