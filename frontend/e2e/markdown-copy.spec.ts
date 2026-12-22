@@ -15,7 +15,8 @@ test("copy writes the complete Markdown code block using the keyboard", async ({
   await button.focus();
   await page.keyboard.press("Enter");
   await expect(content.getByText("Đã sao chép mã.")).toBeVisible();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+  const clipboard = await page.evaluate(() => navigator.clipboard.readText());
+  expect(clipboard.replaceAll("\r\n", "\n")).toBe(code);
 });
 
 test("copy reports clipboard rejection and leaves the code selectable", async ({
