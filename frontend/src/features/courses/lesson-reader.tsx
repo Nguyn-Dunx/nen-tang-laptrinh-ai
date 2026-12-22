@@ -28,6 +28,7 @@ import {
   exercisePath,
   lessonPath,
 } from "@/lib/catalog";
+import { LessonReadingPosition } from "./lesson-reading-position";
 
 export function LessonReader({
   courseSlug,
@@ -151,7 +152,15 @@ export function LessonReader({
               lessonSlug={lessonSlug}
             />
           )}
-          <Markdown tryWebExamples>{data.bodyMarkdown}</Markdown>
+          <LessonReadingPosition
+            storageKey={
+              auth.isPending
+                ? null
+                : `edusky:lesson-reading:v1:${auth.user?.id ?? "guest"}:${courseSlug}/${lessonSlug}`
+            }
+          >
+            <Markdown tryWebExamples>{data.bodyMarkdown}</Markdown>
+          </LessonReadingPosition>
         </article>
         {auth.user && (
           <LessonQuiz
