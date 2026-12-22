@@ -5,6 +5,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.servlet.http.Cookie;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
@@ -12,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.simple.JdbcClient;
-import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.jdbc.Sql;
 import org.springframework.test.web.servlet.MockMvc;
@@ -38,11 +38,10 @@ class LessonFeedbackIntegrationTest {
 
     @Test
     void acceptsGuestVotesOnceAndRejectsDrafts() throws Exception {
-        var session = new MockHttpSession();
         UUID responseId = UUID.randomUUID();
         mvc.perform(post(PUBLISHED).contentType("application/json").content(body(responseId)))
                 .andExpect(status().isForbidden());
-        send(session, PUBLISHED, responseId).andExpect(status().isNoContent());
+        Cookie session = openSession(responseId);
         send(session, PUBLISHED, responseId).andExpect(status().isNoContent());
         send(session, BASE + "draft-child/feedback", UUID.randomUUID())
                 .andExpect(status().isNotFound());
@@ -56,7 +55,7 @@ class LessonFeedbackIntegrationTest {
 
     @Test
     void limitsWritesForAnAnonymousSession() throws Exception {
-        var session = new MockHttpSession();
+        Cookie session = openSession(UUID.randomUUID());
         boolean limited = false;
         for (int attempt = 0; attempt < 13 && !limited; attempt++) {
             int response =
@@ -68,17 +67,25 @@ class LessonFeedbackIntegrationTest {
             limited = response == 429;
         }
         assertThat(limited).isTrue();
-        send(new MockHttpSession(), PUBLISHED, UUID.randomUUID()).andExpect(status().isNoContent());
+        send(null, PUBLISHED, UUID.randomUUID()).andExpect(status().isNoContent());
     }
 
-    private ResultActions send(MockHttpSession session, String path, UUID responseId)
-            throws Exception {
-        return mvc.perform(
-                post(path)
-                        .session(session)
-                        .with(csrf())
-                        .contentType("application/json")
-                        .content(body(responseId)));
+    private Cookie openSession(UUID responseId) throws Exception {
+        Cookie cookie =
+                send(null, PUBLISHED, responseId)
+                        .andExpect(status().isNoContent())
+                        .andReturn()
+                        .getResponse()
+                        .getCookie("SESSION");
+        assertThat(cookie).isNotNull();
+        return cookie;
+    }
+
+    private ResultActions send(Cookie session, String path, UUID responseId) throws Exception {
+        var request =
+                post(path).with(csrf()).contentType("application/json").content(body(responseId));
+        if (session != null) request.cookie(session);
+        return mvc.perform(request);
     }
 
     private String body(UUID responseId) {
