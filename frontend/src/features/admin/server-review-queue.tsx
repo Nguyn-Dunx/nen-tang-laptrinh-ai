@@ -7,6 +7,7 @@ import {
   Clock,
   Columns2,
   FileText,
+  GitCompareArrows,
   RotateCcw,
   User,
 } from "lucide-react";
@@ -33,6 +34,7 @@ import {
 import { api } from "@/lib/api/client";
 import { lessonPath } from "@/lib/catalog";
 import { AdminError } from "./admin-shared";
+import { ContentDiff } from "./content-diff";
 import styles from "./admin-content-review.module.css";
 
 const statuses = [
@@ -309,7 +311,7 @@ function Review({
   const { review } = detail;
   const [comment, setComment] = useState("");
   const [notice, setNotice] = useState("");
-  const [viewMode, setViewMode] = useState<"submitted" | "compare">(
+  const [viewMode, setViewMode] = useState<"submitted" | "compare" | "diff">(
     "submitted",
   );
   const queryClient = useQueryClient();
@@ -355,6 +357,7 @@ function Review({
   const canPublish = review.status === "APPROVED";
   const canCompare = Boolean(detail.publicLesson);
   const isComparing = canCompare && viewMode === "compare";
+  const isDiffing = canCompare && viewMode === "diff";
 
   return (
     <section
@@ -461,11 +464,26 @@ function Review({
                   <Columns2 size={15} aria-hidden="true" />
                   So sánh với bản công khai
                 </button>
+                <button
+                  type="button"
+                  aria-pressed={isDiffing}
+                  onClick={() => setViewMode("diff")}
+                >
+                  <GitCompareArrows size={15} aria-hidden="true" />
+                  Khác biệt
+                </button>
               </div>
             )}
           </div>
 
-          {isComparing && detail.publicLesson ? (
+          {isDiffing && detail.publicLesson ? (
+            <ContentDiff
+              oldTitle={detail.publicLesson.title}
+              newTitle={review.title}
+              oldText={detail.publicLesson.bodyMarkdown}
+              newText={detail.bodyMarkdown}
+            />
+          ) : isComparing && detail.publicLesson ? (
             <div className={styles.compareGrid}>
               <section
                 className={styles.comparePane}
