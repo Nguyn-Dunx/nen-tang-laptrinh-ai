@@ -1,6 +1,6 @@
 - **Mục đích** Ghi thay đổi đáng chú ý cho người dùng, bên tích hợp và vận hành.
 - **Đối tượng đọc** Dev, bên tích hợp và người chuẩn bị release.
-- **Cập nhật lần cuối** 2026-12-07
+- **Cập nhật lần cuối** 2026-12-20
 - **Owner** Backend
 
 # Changelog
@@ -9,13 +9,16 @@
 
 ### Added
 
+- [UC13 và quiz cuối bài](docs/AUTHOR_ASSESSMENTS.md) với phân công, kiểm tra lời giải Python qua worker, duyệt riêng và lưu điểm theo phiên bản quiz. Flyway V19 bổ sung dữ liệu biên tập và kết quả quiz.
+- Sổ tay cá nhân cho từng bài học với dấu trang, ghi chú văn bản, phím tắt lưu và cảnh báo khi bản ở tab khác đã thay đổi. Flyway V18 thêm bảng `lesson_notebook`.
 - Bộ tài liệu kiến trúc, phát triển và vận hành cho backend.
 - Đăng ký và đăng nhập bằng email, xem hồ sơ và đăng xuất bằng phiên lưu trong PostgreSQL.
 - Cấu hình format, lint, kiểm tra Conventional Commit và đóng gói backend bằng Docker.
 - Sandbox Python gồm API bài tập, nộp bài, polling, lịch sử, Redis và worker Judge0.
-- Quản trị viên có thể biên tập khóa và bài nháp, sắp xếp bài, xuất bản và thu hồi. Khóa Python mẫu có sáu bài và ba bài tập trong profile dev.
+- Quản trị viên có thể biên tập khóa và bài nháp, sắp xếp bài, xuất bản và thu hồi. Khóa Python mẫu có sáu bài, 18 câu quiz và sáu bài tập khi cài mới với profile `dev` hoặc `pilot`.
 - API bài học trả bài trước, bài sau và hỗ trợ tìm bài tập theo slug thông qua endpoint riêng.
 - Tiến độ bài học theo tài khoản, Tiếp tục học và roadmap công khai theo thứ tự bài đã xuất bản.
+- Mục **Bài cần ôn** trong Góc học tập hiển thị các bài tập công khai đã chấm nhưng chưa đạt, kèm kết quả gần nhất, liên kết ôn lý thuyết và nút làm lại. [API theo tài khoản](docs/api/openapi.yaml) chỉ đọc lịch sử nộp bài.
 - Hạn mức thao tác tài khoản, xác minh email, đặt lại mật khẩu và thu hồi phiên cũ.
 - Gợi ý Tutor theo trích đoạn bài học công khai và verdict của chủ bài nộp. Spring AI hỗ trợ OpenAI, Azure OpenAI v1 và API tương thích OpenAI. Backend kiểm soát quota và điều kiện xem lời giải.
 - Cấu hình staging, metrics có bearer token, quy tắc cảnh báo, diễn tập restore và bộ E2E Chromium với worker stub.
@@ -29,6 +32,10 @@
 - Worker giới hạn body Judge0 trước khi giải mã, và gia hạn lease theo từng test case để tránh recovery nhầm.
 - Profile `worker` tắt web server, tránh trùng cổng khi API và worker thừa hưởng cùng `SERVER_PORT`.
 - Frontend giữ định dạng gốc của bộ sinh OpenAPI và xử lý request email trả `202` với body rỗng.
+
+### Security
+
+- UC10 giới hạn kết quả riêng của test ẩn ở trạng thái đạt/chưa đạt. Các trường `verdict`, `time_ms`, `memory_kb` và dữ liệu vào/ra của test ẩn là `null`. Client dùng `passed` cho từng test ẩn. Kết quả tổng bài nộp giữ nguyên.
 
 ## Quy ước ghi mục
 

@@ -49,7 +49,7 @@ class SandboxMigrationIntegrationTest {
 
     private void assertSandboxDefaults(JdbcClient jdbc) {
         assertThat(jdbc.sql("SELECT count(*) FROM sandbox_limit_config").query(Long.class).single())
-                .isEqualTo(16);
+                .isEqualTo(21);
         assertThat(
                         jdbc.sql(
                                         """
@@ -58,5 +58,17 @@ class SandboxMigrationIntegrationTest {
                                 .query(Long.class)
                                 .single())
                 .isEqualTo(12);
+        assertThat(limitValue(jdbc, "trial_rate_max")).isEqualTo(10);
+        assertThat(limitValue(jdbc, "trial_rate_window_seconds")).isEqualTo(60);
+        assertThat(limitValue(jdbc, "trial_max_tests")).isEqualTo(3);
+        assertThat(limitValue(jdbc, "trial_max_pending_per_user")).isEqualTo(1);
+        assertThat(limitValue(jdbc, "trial_retention_hours")).isEqualTo(24);
+    }
+
+    private long limitValue(JdbcClient jdbc, String key) {
+        return jdbc.sql("SELECT value_int FROM sandbox_limit_config WHERE key = :key")
+                .param("key", key)
+                .query(Long.class)
+                .single();
     }
 }

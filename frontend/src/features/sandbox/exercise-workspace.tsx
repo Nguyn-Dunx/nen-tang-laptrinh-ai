@@ -10,6 +10,7 @@ import {
   History,
   LoaderCircle,
   LogIn,
+  Play,
   RefreshCw,
   RotateCcw,
   Send,
@@ -27,10 +28,14 @@ import { api, ApiError, getErrorMessage } from "@/lib/api/client";
 import type { ExerciseView } from "@/lib/api/types";
 import { catalogQueries, exercisePath, lessonPath } from "@/lib/catalog";
 import { SubmissionHistory } from "./submission-history";
+import { SubmissionQuotaView } from "./submission-quota-view";
 import { SubmissionResults } from "./submission-results";
 import { SubmittedSource } from "./submitted-source";
+import { TrialRunResults } from "./trial-run-results";
 import { useDraftCode } from "./use-draft-code";
 import { useSubmission } from "./use-submission";
+import { useSubmissionQuota } from "./use-submission-quota";
+import { useTrialRun } from "./use-trial-run";
 
 const CodeEditor = dynamic(() => import("./code-editor"), {
   ssr: false,
@@ -98,14 +103,28 @@ function WorkspaceBody({
   const [tab, setTab] = useState<"results" | "history">("results");
   const [confirmReset, setConfirmReset] = useState(false);
   const grading = useSubmission(exercise.id, userId);
-  const submitDisabled = !userId || !code.trim() || grading.pending;
+  const quota = useSubmissionQuota(userId, grading.create.error);
+  const trial = useTrialRun(exercise.id, userId);
+  const hasPublicTests = exercise.publicTests.length > 0;
+  const submitDisabled =
+    !userId || !code.trim() || grading.pending || quota.blocked;
+  const trialDisabled =
+    !userId || !hasPublicTests || !code.trim() || trial.pending;
   const sourceChanged =
     grading.active?.source !== undefined && grading.active.source !== code;
+  const trialSourceChanged =
+    trial.active?.source !== undefined && trial.active.source !== code;
 
   async function submit() {
     if (submitDisabled) return;
     setTab("results");
     await grading.submit(code);
+  }
+
+  async function runTrial() {
+    if (trialDisabled) return;
+    setTab("results");
+    await trial.run(code);
   }
 
   return (
@@ -184,24 +203,52 @@ function WorkspaceBody({
         </div>
 
         <div className="sandbox-submit-row">
-          <p className="muted">Nộp mã để chấm trên bộ test của bài tập.</p>
-          <button
-            className="button button-primary"
-            disabled={submitDisabled}
-            onClick={() => void submit()}
-          >
-            {grading.pending ? (
-              <LoaderCircle size={17} className="spin" />
-            ) : (
-              <Send size={17} />
+          <div className="sandbox-submit-copy">
+            <p className="muted">Nộp mã để chấm trên bộ test của bài tập.</p>
+            <p className="muted">
+              Chạy thử trên tối đa 3 ví dụ công khai. Không tính điểm, không lưu
+              vào lịch sử.
+            </p>
+            {!hasPublicTests && (
+              <p className="muted">
+                Bài này chưa có ví dụ công khai để chạy thử.
+              </p>
             )}
-            {grading.create.isPending
-              ? "Đang nộp…"
-              : grading.pending
-                ? "Đang chấm…"
-                : "Nộp bài"}
-            <kbd>⌘/Ctrl ↵</kbd>
-          </button>
+          </div>
+          <div className="sandbox-submit-actions">
+            <div className="sandbox-action-buttons">
+              <button
+                className="button button-secondary"
+                disabled={trialDisabled}
+                onClick={() => void runTrial()}
+              >
+                {trial.pending ? (
+                  <LoaderCircle size={17} className="spin" />
+                ) : (
+                  <Play size={17} />
+                )}
+                {trial.pending ? "Đang chạy thử…" : "Chạy thử"}
+              </button>
+              <button
+                className="button button-primary"
+                disabled={submitDisabled}
+                onClick={() => void submit()}
+              >
+                {grading.pending ? (
+                  <LoaderCircle size={17} className="spin" />
+                ) : (
+                  <Send size={17} />
+                )}
+                {grading.create.isPending
+                  ? "Đang nộp…"
+                  : grading.pending
+                    ? "Đang chấm…"
+                    : "Nộp bài"}
+                <kbd>⌘/Ctrl ↵</kbd>
+              </button>
+            </div>
+            <SubmissionQuotaView quota={quota} />
+          </div>
         </div>
         {!userId && (
           <div className="sandbox-signin">
@@ -239,6 +286,23 @@ function WorkspaceBody({
             >
               Kiểm tra lịch sử bài nộp
             </button>
+          </div>
+        )}
+        {trial.create.isError && (
+          <div className="error-message" role="alert">
+            <p>
+              {getErrorMessage(
+                trial.create.error,
+                "Chưa gửi được lượt chạy thử. Vui lòng thử lại.",
+              )}
+            </p>
+            {trial.create.error instanceof ApiError &&
+              trial.create.error.code === "EMAIL_VERIFICATION_REQUIRED" && (
+                <Link className="text-link" href="/verify-email">
+                  Xác minh email để tiếp tục
+                </Link>
+              )}
+            <ErrorReference error={trial.create.error} />
           </div>
         )}
 
@@ -312,7 +376,49 @@ function WorkspaceBody({
           hidden={tab !== "results"}
           className="sandbox-tab-panel"
         >
-          {!grading.active && (
+          {trial.active && trial.trialRun.isPending && (
+            <p className="muted" role="status">
+              <LoaderCircle size={17} className="spin" />
+              Đang nhận trạng thái chạy thử #{trial.active.id}…
+            </p>
+          )}
+          {trial.trialRun.isError && (
+            <div className="error-message" role="alert">
+              <p>
+                {getErrorMessage(
+                  trial.trialRun.error,
+                  "Chưa cập nhật được kết quả chạy thử.",
+                )}
+              </p>
+              <ErrorReference error={trial.trialRun.error} />
+              <button
+                className="button button-secondary button-small"
+                onClick={trial.checkAgain}
+              >
+                <RefreshCw size={15} />
+                Kiểm tra lại
+              </button>
+            </div>
+          )}
+          {trial.timedOut && (
+            <div className="sandbox-notice">
+              <p>Chạy thử đang lâu hơn bình thường.</p>
+              <button
+                className="button button-secondary button-small"
+                onClick={trial.checkAgain}
+              >
+                <RefreshCw size={15} />
+                Kiểm tra lại
+              </button>
+            </div>
+          )}
+          {trial.trialRun.data && (
+            <TrialRunResults
+              trialRun={trial.trialRun.data}
+              sourceChanged={trialSourceChanged}
+            />
+          )}
+          {!grading.active && !trial.active && (
             <div className="sandbox-empty">
               <Code2 size={30} />
               <h2>Sẵn sàng cho bài nộp đầu tiên</h2>

@@ -5,7 +5,7 @@
 
 # Kế hoạch triển khai module Khóa học
 
-Backend đã có API quản trị, xuất bản, điều hướng và tìm bài tập theo bài học. Dữ liệu mẫu đã đủ 6 bài và 3 bài tập. Kế hoạch tiếp tục theo dõi tích hợp frontend, duyệt nội dung và UAT. [API và quy trình quản trị](COURSE_MODULE.md)
+Backend đã có API quản trị, xuất bản, điều hướng và tìm bài tập theo bài học. Dữ liệu mẫu cài mới có 6 bài, 18 câu quiz và 6 bài tập. [Quy trình UC13](AUTHOR_ASSESSMENTS.md) Kế hoạch tiếp tục theo dõi tích hợp frontend, duyệt nội dung và UAT. [API và quy trình quản trị](COURSE_MODULE.md)
 
 ## Đầu ra cuối tuần 6
 

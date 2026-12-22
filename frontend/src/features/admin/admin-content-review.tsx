@@ -137,6 +137,12 @@ export function AdminContentReview() {
             gói tệp ngoại tuyến khi cần.
           </p>
         </div>
+        <Link
+          href="/admin/reviews/assessments"
+          className="button button-secondary"
+        >
+          Duyệt bài tập & quiz
+        </Link>
       </header>
 
       <div

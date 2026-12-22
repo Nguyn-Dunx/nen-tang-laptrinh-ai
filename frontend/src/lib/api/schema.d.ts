@@ -342,6 +342,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/learning/notebook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Các bài còn công khai đã đánh dấu hoặc có ghi chú, mới cập nhật trước */
+        get: operations["listNotebookLessons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning/courses/{courseSlug}/lessons/{lessonSlug}/notebook": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+            };
+            cookie?: never;
+        };
+        /** Đọc dấu trang và ghi chú của chính người dùng */
+        get: operations["getLessonNotebook"];
+        /**
+         * Thay thế cả dấu trang và ghi chú, gửi revision vừa đọc để chống ghi đè
+         * @description Tài khoản lấy từ phiên. expectedAccountId phải khớp với tài khoản đang mở trình soạn thảo. Gửi note trống để xóa ghi chú. Nếu đồng thời bỏ dấu trang, bản ghi được xóa.
+         */
+        put: operations["putLessonNotebook"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/learning/continue": {
         parameters: {
             query?: never;
@@ -351,6 +396,26 @@ export interface paths {
         };
         /** Đọc gợi ý tiếp tục học */
         get: operations["getContinueLearning"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning/practice-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Thống kê bài tập đã chấm và liệt kê bài cần ôn của tài khoản hiện tại
+         * @description Chỉ tính lượt DONE của bài còn công khai. Bài đã từng ACCEPTED được tính là đã đạt. Các bài chưa đạt xếp theo lần nộp đã chấm mới nhất, sau đó theo exerciseId giảm dần. Trang vượt phạm vi trả về trang cuối còn dữ liệu.
+         */
+        get: operations["getPracticeReview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -511,6 +576,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/exercises/{exerciseId}/trial-runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Chạy thử mã Python trên ví dụ công khai
+         * @description Chạy tối đa số ví dụ công khai được cấu hình, không tạo bài nộp hay ảnh hưởng điểm và lịch sử.
+         *     Cần session đăng nhập đã xác minh email và CSRF token.
+         */
+        post: operations["createTrialRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trial-runs/{trialRunId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc trạng thái và kết quả chạy thử */
+        get: operations["getTrialRun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/submissions/quota": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Đọc hạn mức nộp bài của người dùng hiện tại
+         * @description Chỉ đọc bộ đếm Redis, không tăng số lượt đã dùng.
+         */
+        get: operations["getSubmissionQuota"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/submissions/{submissionId}": {
         parameters: {
             query?: never;
@@ -598,6 +721,162 @@ export interface paths {
         get: operations["getReadiness"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/proposals/targets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Các bài đã xuất bản thuộc khóa được giao */
+        get: operations["getProposalTargets"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bản nháp và trạng thái của tôi */
+        get: operations["listOwnProposals"];
+        put?: never;
+        /** Tạo bài tập hoặc quiz cho một bài học */
+        post: operations["createProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/proposals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc tài liệu của chính tác giả trong khóa được giao */
+        get: operations["getProposal"];
+        /** Cập nhật bản nháp, hủy kết quả chạy cũ */
+        put: operations["editProposal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/proposals/{id}/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Chạy lời giải Python qua worker, tối đa 5 yêu cầu mỗi phút mỗi tác giả */
+        post: operations["checkProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/proposals/{id}/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Đóng băng phiên bản và gửi duyệt */
+        post: operations["submitProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Hàng đợi và lịch sử duyệt dành cho Admin */
+        get: operations["listProposalReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/proposals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc bản gửi duyệt gồm cả test và lời giải riêng */
+        get: operations["readProposalReview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/proposals/{id}/decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Yêu cầu sửa kèm nhận xét, phê duyệt hoặc phát hành bản đã duyệt */
+        post: operations["decideProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning/courses/{courseSlug}/lessons/{lessonSlug}/quiz": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc câu hỏi và kết quả gần nhất của chính người học, quizId null khi bài chưa có quiz */
+        get: operations["readLessonQuiz"];
+        put?: never;
+        /** Chấm trên server, lưu lượt gần nhất và điểm cao nhất theo phiên bản */
+        post: operations["gradeLessonQuiz"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1340,6 +1619,53 @@ export interface components {
             percent: number;
             lessons: components["schemas"]["LessonProgress"][];
         };
+        NotebookEntry: {
+            bookmarked: boolean;
+            note: string;
+            /** Format: uuid */
+            revision: string | null;
+        };
+        NotebookUpdate: components["schemas"]["NotebookEntry"] & {
+            /** Format: int64 */
+            expectedAccountId: number;
+        };
+        NotebookPage: {
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+            items: {
+                courseSlug: string;
+                courseTitle: string;
+                lessonSlug: string;
+                lessonTitle: string;
+                bookmarked: boolean;
+                hasNote: boolean;
+            }[];
+        };
+        PracticeReview: {
+            /** Format: int64 */
+            solved: number;
+            /** Format: int64 */
+            needsReview: number;
+            page: number;
+            size: number;
+            items: {
+                /** Format: int64 */
+                exerciseId: number;
+                title: string;
+                courseSlug: string;
+                lessonSlug: string;
+                lessonTitle: string;
+                /**
+                 * Format: int64
+                 * @description Số lượt nộp đã chấm xong.
+                 */
+                attempts: number;
+                /** @enum {string} */
+                lastVerdict: "WRONG_ANSWER" | "TIME_LIMIT" | "MEMORY_LIMIT" | "RUNTIME_ERROR" | "COMPILE_ERROR";
+            }[];
+        };
         ContinueLearning: {
             item: {
                 courseSlug: string;
@@ -1502,6 +1828,31 @@ export interface components {
             language: "python";
             source_code: string;
         };
+        TrialRunReceipt: {
+            /** Format: int64 */
+            trial_run_id: number;
+            /** @enum {string} */
+            status: "QUEUED";
+        };
+        TrialRunView: {
+            /** Format: int64 */
+            trial_run_id: number;
+            /** @enum {string} */
+            status: "QUEUED" | "RUNNING" | "DONE" | "FAILED";
+            tests: components["schemas"]["TrialRunTestResult"][];
+            error_message?: string | null;
+            test_count: number;
+        };
+        TrialRunTestResult: {
+            position: number;
+            passed: boolean;
+            /** @enum {string} */
+            verdict: "ACCEPTED" | "WRONG_ANSWER" | "TIME_LIMIT" | "MEMORY_LIMIT" | "RUNTIME_ERROR" | "COMPILE_ERROR";
+            stdin: string;
+            expected_output: string;
+            actual_output?: string | null;
+            time_ms?: number | null;
+        };
         SubmissionReceipt: {
             /** Format: int64 */
             submission_id: number;
@@ -1531,17 +1882,18 @@ export interface components {
             finished_at?: string | null;
             tests: components["schemas"]["SubmissionTestResult"][];
         };
+        /** @description Với test ẩn chỉ có vị trí, cờ public và passed. Verdict, thời gian, bộ nhớ và các trường vào/ra của test đều null. */
         SubmissionTestResult: {
             position: number;
             public: boolean;
             passed: boolean;
-            /** @enum {string} */
-            verdict: "ACCEPTED" | "WRONG_ANSWER" | "TIME_LIMIT" | "MEMORY_LIMIT" | "RUNTIME_ERROR" | "COMPILE_ERROR";
+            /** @enum {string|null} */
+            verdict: "ACCEPTED" | "WRONG_ANSWER" | "TIME_LIMIT" | "MEMORY_LIMIT" | "RUNTIME_ERROR" | "COMPILE_ERROR" | null;
             time_ms?: number | null;
             memory_kb?: number | null;
-            stdin?: string;
-            expected_output?: string;
-            actual_output?: string;
+            stdin?: string | null;
+            expected_output?: string | null;
+            actual_output?: string | null;
         };
         SubmissionDetail: components["schemas"]["SubmissionView"] & {
             language: string;
@@ -1564,6 +1916,24 @@ export interface components {
             items: components["schemas"]["SubmissionSummary"][];
             page: number;
             size: number;
+        };
+        SubmissionQuota: {
+            rate: {
+                /** Format: int64 */
+                limit: number;
+                /** Format: int64 */
+                remaining: number;
+                /** Format: int64 */
+                windowSeconds: number;
+                /** Format: date-time */
+                resetAt: string;
+            };
+            pending: {
+                /** Format: int64 */
+                limit: number;
+                /** Format: int32 */
+                current: number;
+            };
         };
         LearningPathDraftPage: {
             items: {
@@ -1891,6 +2261,104 @@ export interface components {
                 /** @enum {string} */
                 status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "UNAVAILABLE";
             }[];
+        };
+        /** @enum {string} */
+        ProposalState: "DRAFT" | "CHECKING" | "CHECK_FAILED" | "VERIFIED" | "IN_REVIEW" | "CHANGES_REQUESTED" | "APPROVED" | "PUBLISHED";
+        ProposalTarget: {
+            /** Format: int64 */
+            lessonId: number;
+            courseTitle: string;
+            lessonTitle: string;
+        };
+        ProposalTargetList: components["schemas"]["ProposalTarget"][];
+        QuizQuestion: {
+            prompt: string;
+            choices: string[];
+            correctIndex: number;
+            explanation: string;
+        };
+        /** @description Chỉ một trong hai trường có giá trị. Dùng exercise cho Python OUTPUT_MATCH hoặc questions cho quiz. */
+        ProposalDocument: {
+            exercise?: components["schemas"]["ExerciseDraftContent"] | null;
+            questions?: components["schemas"]["QuizQuestion"][] | null;
+        };
+        ProposalCreate: {
+            /** Format: int64 */
+            lessonId: number;
+            document: components["schemas"]["ProposalDocument"];
+        };
+        ProposalAction: {
+            /** Format: int64 */
+            revision: number;
+        };
+        ProposalEdit: components["schemas"]["ProposalAction"] & {
+            document: components["schemas"]["ProposalDocument"];
+        };
+        ProposalReview: components["schemas"]["ProposalAction"] & {
+            /** @enum {string} */
+            decision: "REQUEST_CHANGES" | "APPROVE" | "PUBLISH";
+            comment?: string | null;
+        };
+        ProposalSummary: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int64 */
+            revision: number;
+            /** Format: int64 */
+            authorId: number;
+            target: components["schemas"]["ProposalTarget"];
+            /** @enum {string} */
+            kind: "EXERCISE" | "QUIZ";
+            title: string;
+            state: components["schemas"]["ProposalState"];
+        };
+        ProposalPage: {
+            items: components["schemas"]["ProposalSummary"][];
+            page: number;
+            size: number;
+            /** Format: int64 */
+            totalElements: number;
+        };
+        ProposalDetail: {
+            summary: components["schemas"]["ProposalSummary"];
+            document: components["schemas"]["ProposalDocument"];
+            checked: number;
+            checkError: string | null;
+            /** Format: int64 */
+            exerciseId: number | null;
+            /** Format: int64 */
+            quizId: number | null;
+            events: {
+                /** Format: int64 */
+                revision: number;
+                state: components["schemas"]["ProposalState"];
+                comment: string;
+                /** Format: date-time */
+                createdAt: string;
+            }[];
+        };
+        QuizAttempt: {
+            /** Format: int64 */
+            quizId: number;
+            answers: number[];
+        };
+        LessonQuiz: {
+            /** Format: int64 */
+            quizId: number | null;
+            questions: {
+                prompt: string;
+                choices: string[];
+            }[];
+            result: {
+                correctCount: number;
+                bestCount: number;
+                attempts: number;
+                feedback: {
+                    selectedIndex: number;
+                    correctIndex: number;
+                    explanation: string;
+                }[];
+            } | null;
         };
         ExerciseDraftTestCase: {
             stdin: string;
@@ -2426,6 +2894,8 @@ export interface components {
         RequestId: string;
         /** @description Đường dẫn tài nguyên mới trong phạm vi phiên hiện tại. */
         CreatedLocation: string;
+        /** @description Số giây tới khi cửa sổ hạn mức nộp bài được đặt lại. */
+        RetryAfter: number;
     };
     pathItems: never;
 }
@@ -3149,6 +3619,99 @@ export interface operations {
             404: components["responses"]["CourseResourceNotFound"];
         };
     };
+    listNotebookLessons: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chỉ metadata, trang vượt phạm vi trả về trang cuối hoặc trang 0 khi rỗng. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotebookPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getLessonNotebook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Nếu chưa lưu, bookmarked bằng false, note rỗng và revision null. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotebookEntry"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["ContentNotFound"];
+        };
+    };
+    putLessonNotebook: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotebookUpdate"];
+            };
+        };
+        responses: {
+            /** @description Trạng thái sau khi lưu. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotebookEntry"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ContentNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
     getContinueLearning: {
         parameters: {
             query?: never;
@@ -3167,6 +3730,31 @@ export interface operations {
                     "application/json": components["schemas"]["ContinueLearning"];
                 };
             };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getPracticeReview: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tổng số bài đã đạt, số bài cần ôn và trang bài cần ôn. Trang trống có page bằng 0. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeReview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
         };
     };
@@ -3487,7 +4075,83 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Đã vượt giới hạn tần suất hoặc số bài đang chờ. */
+            /**
+             * @description RATE_LIMITED có Retry-After là số giây tới khi cửa sổ đặt lại.
+             *     TOO_MANY_PENDING_SUBMISSIONS không có Retry-After.
+             */
+            429: {
+                headers: {
+                    "Retry-After": components["headers"]["RetryAfter"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Grader chưa sẵn sàng nhận bài. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    createTrialRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                exerciseId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateSubmission"];
+            };
+        };
+        responses: {
+            /** @description Lượt chạy thử đã được xếp hàng. */
+            202: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    /** @description Đường dẫn để polling trạng thái lượt chạy thử. */
+                    Location?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialRunReceipt"];
+                };
+            };
+            400: components["responses"]["InvalidCredentialsBody"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["VerifiedActionForbidden"];
+            404: components["responses"]["ContentNotFound"];
+            /** @description Bài tập chưa có ví dụ công khai. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Mã nguồn lớn hơn giới hạn cấu hình. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+            /** @description Đã vượt giới hạn tần suất hoặc số lượt chạy thử đang chờ. */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -3496,7 +4160,73 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetail"];
                 };
             };
-            /** @description Grader chưa sẵn sàng nhận bài. */
+            /** @description Grader chưa sẵn sàng nhận lượt chạy thử. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getTrialRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trialRunId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Trạng thái và kết quả của chủ lượt chạy thử. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialRunView"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description Lượt chạy thử không tồn tại hoặc không thuộc người dùng hiện tại. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
+        };
+    };
+    getSubmissionQuota: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hạn mức theo cửa sổ hiện tại và số bài đang chờ chấm. */
+            200: {
+                headers: {
+                    "X-Request-Id": components["headers"]["RequestId"];
+                    /** @description Phản hồi không được lưu cache. */
+                    "Cache-Control"?: "no-store";
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubmissionQuota"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            /** @description Không đọc được bộ đếm hạn mức. Mã lỗi SUBMISSION_QUOTA_UNAVAILABLE. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -3637,6 +4367,388 @@ export interface operations {
         responses: {
             200: components["responses"]["ProbeUp"];
             503: components["responses"]["ProbeUnavailable"];
+        };
+    };
+    getProposalTargets: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalTargetList"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    listOwnProposals: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    createProposal: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalCreate"];
+            };
+        };
+        responses: {
+            /** @description Thành công. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalDetail"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    getProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalDetail"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    editProposal: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalEdit"];
+            };
+        };
+        responses: {
+            /** @description Thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalDetail"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    checkProposal: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalAction"];
+            };
+        };
+        responses: {
+            /** @description Đã xếp lịch chạy, đọc lại trạng thái bằng GET. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalDetail"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+            /** @description Mã vượt giới hạn. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Vượt hạn mức kiểm tra. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    submitProposal: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalAction"];
+            };
+        };
+        responses: {
+            /** @description Thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalDetail"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    listProposalReviews: {
+        parameters: {
+            query?: {
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalPage"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    readProposalReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalDetail"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    decideProposal: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalReview"];
+            };
+        };
+        responses: {
+            /** @description Thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalDetail"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
+        };
+    };
+    readLessonQuiz: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonQuiz"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+        };
+    };
+    gradeLessonQuiz: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuizAttempt"];
+            };
+        };
+        responses: {
+            /** @description Thành công. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LessonQuiz"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ResourceNotFound"];
+            409: components["responses"]["StateConflict"];
         };
     };
     listAuthorCourses: {

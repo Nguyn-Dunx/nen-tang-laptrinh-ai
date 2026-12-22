@@ -14,11 +14,17 @@ export class ApiError extends Error {
   readonly code: string;
   readonly traceId?: string;
   readonly detail?: string;
+  readonly retryAfterSeconds?: number;
+  readonly retryAfterAt?: number;
 
   constructor(
     status: number,
     code: string,
-    options: { detail?: string; traceId?: string } = {},
+    options: {
+      detail?: string;
+      traceId?: string;
+      retryAfterSeconds?: number;
+    } = {},
   ) {
     super(options.detail ?? code);
     this.name = "ApiError";
@@ -26,6 +32,11 @@ export class ApiError extends Error {
     this.code = code;
     this.detail = options.detail;
     this.traceId = options.traceId;
+    this.retryAfterSeconds = options.retryAfterSeconds;
+    this.retryAfterAt =
+      options.retryAfterSeconds !== undefined
+        ? Date.now() + options.retryAfterSeconds * 1000
+        : undefined;
   }
 }
 
@@ -43,10 +54,17 @@ async function responseError(response: Response): Promise<ApiError> {
   const detail = "detail" in problem ? readString(problem.detail) : undefined;
   const traceId =
     "traceId" in problem ? readString(problem.traceId) : undefined;
+  const retryAfterValue = response.headers.get("Retry-After");
+  const parsedRetryAfter = retryAfterValue ? Number(retryAfterValue) : NaN;
+  const retryAfterSeconds = Number.isSafeInteger(parsedRetryAfter)
+    && parsedRetryAfter > 0
+    ? parsedRetryAfter
+    : undefined;
 
   return new ApiError(response.status, code ?? `HTTP_${response.status}`, {
     detail,
     traceId: traceId ?? response.headers.get("X-Request-Id") ?? undefined,
+    retryAfterSeconds,
   });
 }
 
@@ -125,6 +143,16 @@ export const api = {
 };
 
 const errorMessages: Record<string, string> = {
+  QUIZ_VERSION_CONFLICT:
+    "Quiz đã có phiên bản mới. Mở lại bài học hoặc tạo bản nháp mới.",
+  QUIZ_INVALID_ANSWERS: "Hãy chọn một đáp án hợp lệ cho mỗi câu.",
+  QUIZ_INVALID_CHOICES: "Các đáp án phải khác nhau và có một đáp án đúng.",
+  PROPOSAL_TESTS_REQUIRED:
+    "Thêm lời giải, ít nhất một test công khai và một test ẩn trước khi kiểm tra.",
+  PROPOSAL_NOT_FOUND:
+    "Không tìm thấy bản soạn. Kiểm tra quyền phân công và trạng thái bài học.",
+  PROPOSAL_CHECK_BUSY:
+    "Bạn có một lượt kiểm tra khác đang chạy. Hãy đợi kết quả.",
   UNAUTHENTICATED: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.",
   FORBIDDEN: "Bạn chưa có quyền thực hiện thao tác này. Hãy thử tải lại trang.",
   VALIDATION_ERROR: "Vui lòng kiểm tra lại thông tin đã nhập.",
@@ -144,6 +172,11 @@ const errorMessages: Record<string, string> = {
   RATE_LIMITED: "Bạn thao tác quá nhanh. Vui lòng chờ một lúc rồi thử lại.",
   TOO_MANY_PENDING_SUBMISSIONS:
     "Bạn đang có nhiều bài chờ chấm. Hãy chờ kết quả trước khi nộp tiếp.",
+  TRIAL_RATE_LIMITED: "Bạn chạy thử quá nhanh, thử lại sau ít giây.",
+  TOO_MANY_PENDING_TRIALS:
+    "Bạn đang có lượt chạy thử chờ xử lý. Hãy đợi kết quả rồi thử lại.",
+  NO_PUBLIC_TESTS: "Bài này chưa có ví dụ công khai để chạy thử.",
+  TRIAL_RUN_NOT_FOUND: "Không tìm thấy lượt chạy thử này.",
   SUBMISSION_NOT_FOUND: "Không tìm thấy lượt nộp bài này.",
   SUBMISSION_STREAM_UNAVAILABLE:
     "Kênh theo dõi kết quả chấm đang tạm gián đoạn. Vui lòng thử lại.",
@@ -152,6 +185,8 @@ const errorMessages: Record<string, string> = {
   GRADER_UNAVAILABLE: "Dịch vụ chấm bài đang bận. Vui lòng thử lại sau.",
   AUTH_RATE_LIMITED: "Bạn thao tác quá nhanh. Vui lòng chờ rồi thử lại.",
   AUTH_UNAVAILABLE: "Tài khoản đang tạm thời không khả dụng. Vui lòng thử lại.",
+  SUBMISSION_QUOTA_UNAVAILABLE:
+    "Hạn mức nộp bài tạm thời chưa khả dụng. Vui lòng thử lại.",
   EMAIL_DELIVERY_UNAVAILABLE: "Chưa thể gửi email. Vui lòng thử lại sau.",
   EMAIL_VERIFICATION_REQUIRED: "Hãy xác minh email để sử dụng chức năng này.",
   ACCOUNT_TOKEN_INVALID:
@@ -171,6 +206,10 @@ const errorMessages: Record<string, string> = {
   SOLUTION_NOT_FOUND: "Bài tập chưa có lời giải khả dụng.",
   DRAFT_REVISION_CONFLICT:
     "Máy chủ đã có bản mới hơn. Hãy đối chiếu chỉnh sửa trước khi tải lại.",
+  NOTEBOOK_ACCOUNT_CHANGED:
+    "Tài khoản đã thay đổi. Tải lại trang để mở đúng sổ tay.",
+  NOTEBOOK_REVISION_CONFLICT:
+    "Bài này đã được chỉnh sửa ở tab khác. Hãy sao chép phần muốn giữ trước khi tải bản mới.",
   REVIEW_STATE_CONFLICT:
     "Trạng thái duyệt đã thay đổi. Hãy tải lại bản đang làm.",
   REVIEW_COMMENT_REQUIRED:

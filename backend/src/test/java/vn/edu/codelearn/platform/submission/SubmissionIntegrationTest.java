@@ -10,6 +10,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -83,6 +85,7 @@ class SubmissionIntegrationTest {
         }
         resetLimit("code_size_max_bytes", 65536);
         resetLimit("submit_rate_max", 5);
+        resetLimit("submit_rate_window_seconds", 60);
         resetLimit("max_pending_per_user", 3);
     }
 
@@ -141,6 +144,49 @@ class SubmissionIntegrationTest {
         assertOtherLearnerCannotRead(submissionId);
     }
 
+    @Test
+    void readsQuotaWithoutConsumingRateLimitAndReportsPendingSubmissions() throws Exception {
+        mvc.perform(get("/api/v1/submissions/quota"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.code").value("UNAUTHENTICATED"));
+
+        resetLimit("submit_rate_window_seconds", 3600);
+        long windowSeconds =
+                jdbc.sql(
+                                "SELECT value_int FROM sandbox_limit_config "
+                                        + "WHERE key = 'submit_rate_window_seconds'")
+                        .query(Long.class)
+                        .single();
+        long window = Math.floorDiv(Instant.now().getEpochSecond(), windowSeconds);
+        String rateKey = "sandbox:rate:" + userId + ":" + window;
+
+        assertThat(redis.opsForValue().get(rateKey)).isNull();
+        assertQuotaReads(windowSeconds, 5, 0);
+        assertThat(redis.opsForValue().get(rateKey)).isNull();
+
+        redis.opsForValue().set(rateKey, "2", Duration.ofSeconds(windowSeconds));
+        assertQuotaReads(windowSeconds, 3, 0);
+        assertThat(redis.opsForValue().get(rateKey)).isEqualTo("2");
+
+        submit(exerciseId()).andExpect(status().isAccepted());
+        assertQuotaReads(windowSeconds, 2, 1);
+        assertThat(redis.opsForValue().get(rateKey)).isEqualTo("3");
+    }
+
+    private void assertQuotaReads(long windowSeconds, int remaining, int pending) throws Exception {
+        for (int i = 0; i < 20; i++) {
+            mvc.perform(get("/api/v1/submissions/quota").with(user(email).roles("LEARNER")))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string("Cache-Control", "no-store"))
+                    .andExpect(jsonPath("$.rate.limit").value(5))
+                    .andExpect(jsonPath("$.rate.remaining").value(remaining))
+                    .andExpect(jsonPath("$.rate.windowSeconds").value(windowSeconds))
+                    .andExpect(jsonPath("$.rate.resetAt").isString())
+                    .andExpect(jsonPath("$.pending.limit").value(3))
+                    .andExpect(jsonPath("$.pending.current").value(pending));
+        }
+    }
+
     private void assertPrivateTerminalStream(long submissionId) throws Exception {
         String path = "/api/v1/submissions/{submissionId}/events";
         mvc.perform(get(path, submissionId)).andExpect(status().isUnauthorized());
@@ -187,7 +233,12 @@ class SubmissionIntegrationTest {
                         .andExpect(jsonPath("$.tests.length()").value(2))
                         .andExpect(jsonPath("$.tests[0].public").value(true))
                         .andExpect(jsonPath("$.tests[0].stdin").value("public input"))
+                        .andExpect(jsonPath("$.tests[0].verdict").value("WRONG_ANSWER"))
                         .andExpect(jsonPath("$.tests[1].public").value(false))
+                        .andExpect(jsonPath("$.tests[1].passed").value(false))
+                        .andExpect(jsonPath("$.tests[1].verdict").doesNotExist())
+                        .andExpect(jsonPath("$.tests[1].time_ms").doesNotExist())
+                        .andExpect(jsonPath("$.tests[1].memory_kb").doesNotExist())
                         .andReturn();
         assertThat(result.getResponse().getContentAsString())
                 .doesNotContain(
@@ -203,7 +254,10 @@ class SubmissionIntegrationTest {
                         get("/api/v1/submissions/{submissionId}/detail", submissionId)
                                 .with(user(email).roles("LEARNER")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.source_code").value(SOURCE_CODE));
+                .andExpect(jsonPath("$.source_code").value(SOURCE_CODE))
+                .andExpect(jsonPath("$.tests[1].verdict").doesNotExist())
+                .andExpect(jsonPath("$.tests[1].time_ms").doesNotExist())
+                .andExpect(jsonPath("$.tests[1].memory_kb").doesNotExist());
 
         MvcResult history =
                 mvc.perform(
@@ -232,9 +286,14 @@ class SubmissionIntegrationTest {
             redis.delete(rateKeys);
         }
         submit(exerciseId).andExpect(status().isAccepted());
-        submit(exerciseId)
-                .andExpect(status().isTooManyRequests())
-                .andExpect(jsonPath("$.code").value("RATE_LIMITED"));
+        MvcResult rateLimited =
+                submit(exerciseId)
+                        .andExpect(status().isTooManyRequests())
+                        .andExpect(jsonPath("$.code").value("RATE_LIMITED"))
+                        .andExpect(header().exists("Retry-After"))
+                        .andReturn();
+        assertThat(Long.parseLong(rateLimited.getResponse().getHeader("Retry-After")))
+                .isBetween(1L, 60L);
     }
 
     private org.springframework.test.web.servlet.ResultActions submit(long exerciseId)
@@ -299,9 +358,9 @@ class SubmissionIntegrationTest {
         jdbc.sql(
                         """
                 INSERT INTO submission_test_result (
-                    submission_id, test_case_id, passed, verdict, actual_output
+                    submission_id, test_case_id, passed, verdict, actual_output, time_ms, memory_kb
                 )
-                VALUES (:submissionId, :testCaseId, false, 'WRONG_ANSWER', :actualOutput)
+                VALUES (:submissionId, :testCaseId, false, 'WRONG_ANSWER', :actualOutput, 22, 4096)
                 """)
                 .param("submissionId", submissionId)
                 .param("testCaseId", testIds.get(1))
