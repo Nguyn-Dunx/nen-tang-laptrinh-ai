@@ -9,6 +9,7 @@ import {
   Circle,
   CircleCheck,
   CircleDot,
+  Clock,
   Code2,
   List,
   Terminal,
@@ -35,6 +36,7 @@ import {
 } from "@/lib/catalog";
 import navigationStyles from "./lesson-navigation.module.css";
 import outlineStyles from "./lesson-outline.module.css";
+import { LessonReadingPosition } from "./lesson-reading-position";
 
 const lessonStatusIcons = {
   NOT_STARTED: Circle,
@@ -72,6 +74,10 @@ export function LessonReader({
     progress.isSuccess
       ? progress.data.lessons.map((item) => [item.lessonSlug, item.status])
       : [],
+  );
+  const readingMinutes = Math.max(
+    1,
+    Math.ceil(data.bodyMarkdown.trim().split(/\s+/u).length / 180),
   );
 
   return (
@@ -157,6 +163,10 @@ export function LessonReader({
               <BookOpen size={15} /> Bài {data.position}
             </span>
             <h1>{data.title}</h1>
+            <span className="inline-label">
+              <Clock size={15} aria-hidden="true" /> Ước tính {readingMinutes}{" "}
+              phút đọc
+            </span>
           </div>
           {auth.user && (
             <LessonNotebook
@@ -166,7 +176,15 @@ export function LessonReader({
               lessonSlug={lessonSlug}
             />
           )}
-          <Markdown tryWebExamples>{data.bodyMarkdown}</Markdown>
+          <LessonReadingPosition
+            storageKey={
+              auth.isPending
+                ? null
+                : `edusky:lesson-reading:v1:${auth.user?.id ?? "guest"}:${courseSlug}/${lessonSlug}`
+            }
+          >
+            <Markdown tryWebExamples>{data.bodyMarkdown}</Markdown>
+          </LessonReadingPosition>
         </article>
         {auth.user && (
           <LessonQuiz
