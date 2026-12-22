@@ -1,0 +1,41 @@
+.achievements {
+  margin-block: 20px;
+}
+
+.achievements ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 10px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.achievements li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.achievements li > svg {
+  flex-shrink: 0;
+  color: var(--teal);
+}
+
+.achievements h2,
+.achievements h3,
+.achievements p {
+  margin: 0;
+}
+
+.achievements h3 {
+  font-size: 1rem;
+}
+
+.achievements p {
+  color: var(--muted);
+  font-size: 0.875rem;
+}

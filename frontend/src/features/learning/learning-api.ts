@@ -13,6 +13,8 @@ export const learningKeys = {
   continue: (userId: number | undefined) =>
     ["learning", userId, "continue"] as const,
   account: (userId: number) => ["learning", userId] as const,
+  achievements: (userId: number) =>
+    ["learning", userId, "achievements"] as const,
 };
 
 export const learningQueries = {

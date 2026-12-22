@@ -13,6 +13,7 @@ import { catalogQueries, coursePath } from "@/lib/catalog";
 import { CourseProgress } from "./course-progress";
 import { ContinueLearning } from "./continue-learning";
 import { WeeklyGoal } from "./weekly-goal";
+import { LearningAchievements } from "./learning-achievements";
 
 export function Dashboard() {
   const auth = useAuth();
@@ -62,6 +63,7 @@ export function Dashboard() {
         <VerificationNotice />
       </div>
       <WeeklyGoal key={auth.user.id} userId={auth.user.id} />
+      <LearningAchievements userId={auth.user.id} />
       <nav
         className="dashboard-learning-actions"
         aria-label="Hoạt động học tập"

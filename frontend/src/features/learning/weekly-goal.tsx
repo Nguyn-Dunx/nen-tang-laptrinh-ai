@@ -24,7 +24,12 @@ export function WeeklyGoal({ userId }: { userId: number }) {
   const save = useMutation({
     mutationFn: (daysPerWeek: number) =>
       api.put<Goal>(endpoint, { daysPerWeek }),
-    onSuccess: (data) => client.setQueryData(key, data),
+    onSuccess: (data) => {
+      client.setQueryData(key, data);
+      void client.invalidateQueries({
+        queryKey: learningKeys.achievements(userId),
+      });
+    },
   });
   const data = goal.data;
 
