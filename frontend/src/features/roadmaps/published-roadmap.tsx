@@ -148,7 +148,12 @@ function GraphDetails({ path }: { path: PublishedLearningPath }) {
             unavailableNodes={unavailable}
             startingNodes={starts}
           />
-          <aside className={styles.inspector} aria-label="Năng lực được chọn">
+          <aside
+            id="roadmap-selected-step"
+            tabIndex={-1}
+            className={styles.inspector}
+            aria-label="Năng lực được chọn"
+          >
             <div aria-live="polite">
               <div className={styles.inspectorBadges}>
                 <span className={styles.badge}>{levelLabel(node.level)}</span>

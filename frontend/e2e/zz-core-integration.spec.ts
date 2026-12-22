@@ -349,10 +349,25 @@ test("admin publishes a saved learning path and a learner takes its placement te
       .getByRole("button", { name: "Làm bài kiểm tra đầu vào" })
       .click();
     await learner.getByRole("radio", { name: "if", exact: true }).check();
+    await expect(learner.getByText("Đã trả lời 1/1 câu")).toBeVisible();
+    await learner.reload();
+    await learner
+      .getByLabel("Lộ trình công khai")
+      .selectOption({ label: title });
+    await learner
+      .getByRole("button", { name: "Làm bài kiểm tra đầu vào" })
+      .click();
+    await expect(
+      learner.getByRole("radio", { name: "if", exact: true }),
+    ).toBeChecked();
     await learner.getByRole("button", { name: "Nộp bài đầu vào" }).click();
     await expect(
       learner.getByText("Kết quả 100% · Đề xuất Senior"),
     ).toBeVisible();
+    await learner.getByRole("button", { name: "Làm lại bài đầu vào" }).click();
+    await expect(
+      learner.getByRole("radio", { name: "if", exact: true }),
+    ).not.toBeChecked();
     await learner.getByRole("button", { name: "Chọn nút bắt đầu" }).click();
     await expect(
       learner.getByRole("link", { name: "Mở bài học", exact: true }),
