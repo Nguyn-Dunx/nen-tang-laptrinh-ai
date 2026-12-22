@@ -27,6 +27,7 @@ import {
   exercisePath,
   lessonPath,
 } from "@/lib/catalog";
+import navigationStyles from "./lesson-navigation.module.css";
 
 export function LessonReader({
   courseSlug,
@@ -197,13 +198,24 @@ export function LessonReader({
           courseSlug={courseSlug}
           lessonSlug={lessonSlug}
         />
-        <nav className="lesson-navigation" aria-label="Chuyển bài học">
+        <nav
+          className={`lesson-navigation ${navigationStyles.navigation}`}
+          aria-label="Chuyển bài học"
+        >
           {data.previousLessonSlug ? (
             <Link
               href={lessonPath(courseSlug, data.previousLessonSlug)}
               className="button button-secondary"
             >
-              <ArrowLeft size={16} /> Bài trước
+              <ArrowLeft size={16} aria-hidden="true" />
+              <LessonDestination
+                label="Bài trước"
+                title={
+                  course.data?.lessons.find(
+                    ({ slug }) => slug === data.previousLessonSlug,
+                  )?.title
+                }
+              />
             </Link>
           ) : (
             <Link
@@ -218,7 +230,15 @@ export function LessonReader({
               href={lessonPath(courseSlug, data.nextLessonSlug)}
               className="button button-primary"
             >
-              Bài tiếp theo <ArrowRight size={16} />
+              <LessonDestination
+                label="Bài tiếp theo"
+                title={
+                  course.data?.lessons.find(
+                    ({ slug }) => slug === data.nextLessonSlug,
+                  )?.title
+                }
+              />
+              <ArrowRight size={16} aria-hidden="true" />
             </Link>
           ) : (
             <Link
@@ -234,5 +254,20 @@ export function LessonReader({
         <TutorPanel courseSlug={courseSlug} lessonSlug={lessonSlug} />
       </aside>
     </main>
+  );
+}
+
+function LessonDestination({
+  label,
+  title,
+}: {
+  label: string;
+  title?: string;
+}) {
+  return (
+    <span>
+      {label}
+      {title && <strong>{title}</strong>}
+    </span>
   );
 }
