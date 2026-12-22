@@ -59,12 +59,12 @@ export function PlacementForm({
     },
   });
   const result = submit.data ?? latest.data?.items[0];
-  const canStart =
-    result?.startNodeId &&
-    result.version === path.version &&
-    path.nodes.some(
-      ({ id, available }) => id === result.startNodeId && available,
-    );
+  const start =
+    result?.version === path.version
+      ? path.nodes.find(
+          ({ id, available }) => id === result.startNodeId && available,
+        )
+      : undefined;
   return (
     <section className={styles.form} aria-labelledby="path-placement-title">
       <h2 id="path-placement-title">Bài kiểm tra đầu vào</h2>
@@ -74,11 +74,23 @@ export function PlacementForm({
             Kết quả {result.percent}% · Đề xuất{" "}
             {levelLabel(result.recommendedLevel)}
           </p>
-          {canStart && (
+          <p>
+            {result.version !== path.version
+              ? "Kết quả này thuộc phiên bản trước. Hãy làm lại để nhận gợi ý cho lộ trình hiện tại."
+              : start
+                ? `Dựa trên số câu trả lời đúng, bạn có thể bắt đầu ở bước “${start.title}”.`
+                : "Điểm số gợi ý cấp học phù hợp. Hãy chọn một bước khả dụng ở cấp được đề xuất trong lộ trình."}
+          </p>
+          {start && (
             <button
               className="button button-secondary"
               type="button"
-              onClick={() => goTo(result.startNodeId!)}
+              onClick={() => {
+                goTo(start.id);
+                requestAnimationFrame(() =>
+                  document.getElementById("roadmap-selected-step")?.focus(),
+                );
+              }}
             >
               Chọn nút bắt đầu
             </button>
@@ -130,9 +142,17 @@ export function PlacementForm({
             submit.mutate(questions.data);
           }}
         >
-          {questions.data.questions.map((question) => (
+          <p role="status">
+            Đã trả lời{" "}
+            {questions.data.questions.filter(({ id }) => selected[id]).length}/
+            {questions.data.questions.length} câu
+          </p>
+          {questions.data.questions.map((question, index) => (
             <fieldset key={question.id}>
-              <legend>{question.prompt}</legend>
+              <legend>
+                Câu {index + 1}/{questions.data.questions.length} ·{" "}
+                {question.prompt}
+              </legend>
               {question.choices.map((choice) => (
                 <label key={choice.id} style={{ display: "block" }}>
                   <input
