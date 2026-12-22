@@ -424,6 +424,142 @@
   font-variant-numeric: tabular-nums;
 }
 
+.diffPanel {
+  min-width: 0;
+}
+
+.diffSummary {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px 9px 0 0;
+  background: var(--canvas);
+  font-size: 13px;
+}
+
+.diffNavigation {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.diffNavigation button,
+.diffExpand {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 5px 8px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+}
+
+.diffNavigation span {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.diffViewport {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-top: 0;
+  border-radius: 0 0 9px 9px;
+  background: var(--surface);
+}
+
+.diffViewport:focus-visible,
+.diffLine:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: -2px;
+}
+
+.diffList {
+  min-width: max-content;
+  padding: 8px 0;
+  margin: 0;
+  list-style: none;
+  font-family: var(--font-mono, monospace);
+  font-size: 12px;
+}
+
+.diffHunk {
+  padding: 0;
+}
+
+.diffLine {
+  display: grid;
+  grid-template-columns: 44px 44px 24px auto;
+  min-height: 22px;
+  white-space: pre;
+}
+
+.diffLineNumber {
+  padding-right: 8px;
+  color: var(--muted);
+  text-align: right;
+  user-select: none;
+}
+
+.diffMarker {
+  text-align: center;
+}
+
+.diffLine code {
+  padding-right: 16px;
+  font: inherit;
+}
+
+.diffAdded {
+  background: color-mix(in srgb, var(--teal-soft) 70%, transparent);
+}
+
+.diffAdded .diffMarker {
+  color: var(--teal);
+  font-weight: 700;
+}
+
+.diffRemoved {
+  background: color-mix(in srgb, #f3dede 70%, transparent);
+  text-decoration: line-through;
+  text-decoration-color: #9c4444;
+}
+
+.diffRemoved .diffMarker {
+  color: #9c4444;
+  font-weight: 700;
+}
+
+.diffScreenReader {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.diffTrailing {
+  color: var(--muted);
+}
+
+.diffExpand {
+  margin: 4px 68px;
+  color: var(--teal);
+}
+
+.diffEmpty {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+}
+
 .markdownMeasure {
   max-width: 72ch;
   min-width: 0;
