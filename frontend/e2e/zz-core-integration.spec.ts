@@ -343,10 +343,25 @@ test("admin publishes a saved learning path and a learner takes its placement te
       .getByRole("button", { name: "Làm bài kiểm tra đầu vào" })
       .click();
     await learner.getByRole("radio", { name: "if", exact: true }).check();
+    await expect(learner.getByText("Đã trả lời 1/1 câu")).toBeVisible();
+    await learner.reload();
+    await learner
+      .getByLabel("Lộ trình công khai")
+      .selectOption({ label: title });
+    await learner
+      .getByRole("button", { name: "Làm bài kiểm tra đầu vào" })
+      .click();
+    await expect(
+      learner.getByRole("radio", { name: "if", exact: true }),
+    ).toBeChecked();
     await learner.getByRole("button", { name: "Nộp bài đầu vào" }).click();
     await expect(
       learner.getByText("Kết quả 100% · Đề xuất Senior"),
     ).toBeVisible();
+    await learner.getByRole("button", { name: "Làm lại bài đầu vào" }).click();
+    await expect(
+      learner.getByRole("radio", { name: "if", exact: true }),
+    ).not.toBeChecked();
     await learner.getByRole("button", { name: "Chọn nút bắt đầu" }).click();
     await expect(
       learner.getByRole("link", { name: "Mở bài học", exact: true }),
@@ -848,19 +863,13 @@ test("admin configures NVIDIA NIM & Sandbox limits via /admin/settings and views
       "nvidia/nemotron-3-ultra-550b-a55b",
     );
 
-    await admin
-      .getByLabel("Bật Gia sư AI cho học viên")
-      .setChecked(true);
-    await admin
-      .getByLabel(/API Key mới/)
-      .fill("nvapi-e2e-integration-9988");
+    await admin.getByLabel("Bật Gia sư AI cho học viên").setChecked(true);
+    await admin.getByLabel(/API Key mới/).fill("nvapi-e2e-integration-9988");
     await admin
       .getByRole("button", { name: "Lưu cấu hình AI Tutor", exact: true })
       .click();
     await expect(
-      admin
-        .getByRole("status")
-        .filter({ hasText: "Đã lưu cấu hình AI Tutor" }),
+      admin.getByRole("status").filter({ hasText: "Đã lưu cấu hình AI Tutor" }),
     ).toBeVisible();
 
     await admin.reload();
