@@ -16,6 +16,7 @@ import { roadmapLevels, type RoadmapDraft } from "./roadmap-model";
 import styles from "./roadmap.module.css";
 
 type Status = LearningPathProgress["nodes"][number]["status"];
+type ViewMode = "graph" | "list";
 const statuses = {
   NOT_STARTED: { icon: Circle, label: progressLabels.NOT_STARTED },
   IN_PROGRESS: { icon: CircleDot, label: progressLabels.IN_PROGRESS },
@@ -55,6 +56,39 @@ export function RoadmapLegend() {
   );
 }
 
+export function RoadmapViewControls({
+  view,
+  onChange,
+}: {
+  view: ViewMode;
+  onChange: (mode: ViewMode) => void;
+}) {
+  return (
+    <div
+      className={styles.viewControls}
+      role="group"
+      aria-label="Cách xem lộ trình"
+    >
+      <button
+        type="button"
+        className="button button-secondary"
+        aria-pressed={view === "graph"}
+        onClick={() => onChange("graph")}
+      >
+        Sơ đồ
+      </button>
+      <button
+        type="button"
+        className="button button-secondary"
+        aria-pressed={view === "list"}
+        onClick={() => onChange("list")}
+      >
+        Danh sách
+      </button>
+    </div>
+  );
+}
+
 export function roadmapResourceHref(node: LearningPathPublicNode) {
   const { type, courseSlug, lessonSlug, exerciseId } = node.resource;
   if (!node.available) return null;
@@ -67,15 +101,14 @@ export function roadmapResourceHref(node: LearningPathPublicNode) {
 
 export function RoadmapList({
   draft,
-  nodes,
-  statusesById,
+  getNodeDetails,
   starts,
 }: {
   draft: RoadmapDraft;
-  nodes: ReadonlyMap<string, LearningPathPublicNode>;
-  statusesById: ReadonlyMap<string, Status>;
+  getNodeDetails: (id: string) => { href: string | null; status?: Status };
   starts: ReadonlySet<string>;
 }) {
+  const titles = new Map(draft.nodes.map(({ id, title }) => [id, title]));
   return (
     <div
       className={styles.roadmapList}
@@ -90,14 +123,10 @@ export function RoadmapList({
             <h3>{level}</h3>
             <ul role="list">
               {items.map((node) => {
-                const resource = nodes.get(node.id)!;
-                const href = roadmapResourceHref(resource);
-                const status = resource.available
-                  ? statusesById.get(node.id)
-                  : "UNAVAILABLE";
+                const { href, status } = getNodeDetails(node.id);
                 const prerequisites = draft.edges
                   .filter(({ to }) => to === node.id)
-                  .map(({ from }) => nodes.get(from)?.title)
+                  .map(({ from }) => titles.get(from))
                   .filter(Boolean);
                 return (
                   <li className={styles.listNode} key={node.id}>
@@ -118,6 +147,7 @@ export function RoadmapList({
                         </span>
                       )}
                     </div>
+                    {!href && node.description && <p>{node.description}</p>}
                     <p>
                       Tiên quyết
                       {prerequisites.length
