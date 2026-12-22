@@ -305,6 +305,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/courses/{courseSlug}/lessons/{lessonSlug}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Gửi phản hồi hữu ích cho một bài đã xuất bản
+         * @description Khách có thể gửi. Hạn mức theo phiên trình duyệt và toàn dịch vụ. Một responseId chỉ được tính một lần trên mỗi bài.
+         */
+        post: operations["submitLessonFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/learning/courses/{courseSlug}": {
         parameters: {
             query?: never;
@@ -1785,6 +1805,14 @@ export interface components {
              * @example 1
              */
             position: number;
+        };
+        LessonFeedbackVote: {
+            /**
+             * Format: uuid
+             * @description Mã ngẫu nhiên cho một phản hồi, dùng lại khi gửi lại.
+             */
+            responseId: string;
+            helpful: boolean;
         };
         LessonDetail: components["schemas"]["LessonSummary"] & {
             /** @example python-co-ban */
@@ -3551,6 +3579,55 @@ export interface operations {
             403: components["responses"]["AuthForbidden"];
             429: components["responses"]["AuthRateLimited"];
             503: components["responses"]["AuthUnavailable"];
+        };
+    };
+    submitLessonFeedback: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+                lessonSlug: components["parameters"]["LessonSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LessonFeedbackVote"];
+            };
+        };
+        responses: {
+            /** @description Đã ghi nhận phản hồi. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["InvalidLearningBody"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["CourseResourceNotFound"];
+            /** @description Hết hạn mức phản hồi trong phút hiện tại. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bộ đếm hạn mức tạm thời không khả dụng. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     getCourseProgress: {
