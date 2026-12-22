@@ -16,7 +16,7 @@ class WeeklyGoalRepository {
         return jdbc.sql(
                         """
                 WITH week AS (
-                    SELECT date_trunc('week', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Ho_Chi_Minh') AS start_at
+                    SELECT date_trunc('week', statement_timestamp() AT TIME ZONE 'Asia/Ho_Chi_Minh') AS start_at
                 )
                 SELECT COALESCE(goal.days_per_week, 0) AS target,
                        COUNT(DISTINCT (progress.completed_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date) AS days,
@@ -47,5 +47,20 @@ class WeeklyGoalRepository {
                 .param("userId", userId)
                 .param("days", daysPerWeek)
                 .update();
+    }
+
+    int lock(long userId) {
+        jdbc.sql(
+                        """
+                INSERT INTO weekly_learning_goal (user_id, days_per_week) VALUES (:userId, 0)
+                ON CONFLICT (user_id) DO NOTHING
+                """)
+                .param("userId", userId)
+                .update();
+        return jdbc.sql(
+                        "SELECT days_per_week FROM weekly_learning_goal WHERE user_id = :userId FOR UPDATE")
+                .param("userId", userId)
+                .query(Integer.class)
+                .single();
     }
 }

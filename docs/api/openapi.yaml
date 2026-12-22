@@ -783,6 +783,24 @@ paths:
                 $ref: '#/components/schemas/ContinueLearning'
         '401':
           $ref: '#/components/responses/Unauthenticated'
+  /api/v1/me/learning/achievements:
+    get:
+      tags: [Learning]
+      operationId: listLearningAchievements
+      summary: Liệt kê huy hiệu đã nhận của tài khoản hiện tại
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Mỗi mốc xuất hiện tối đa một lần.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LearningAchievement'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /api/v1/me/learning/weekly-goal:
     get:
       tags: [Learning]
@@ -3739,6 +3757,16 @@ components:
               lastVerdict:
                 type: string
                 enum: [WRONG_ANSWER, TIME_LIMIT, MEMORY_LIMIT, RUNTIME_ERROR, COMPILE_ERROR]
+    LearningAchievement:
+      type: object
+      required: [code, earnedAt]
+      properties:
+        code:
+          type: string
+          enum: [FIRST_LESSON, FIRST_COURSE, FIRST_WEEKLY_GOAL]
+        earnedAt:
+          type: string
+          format: date-time
     WeeklyGoalUpdate:
       type: object
       required: [daysPerWeek]

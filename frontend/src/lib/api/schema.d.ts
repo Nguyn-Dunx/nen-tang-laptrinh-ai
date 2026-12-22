@@ -404,6 +404,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/learning/achievements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Liệt kê huy hiệu đã nhận của tài khoản hiện tại */
+        get: operations["listLearningAchievements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/learning/weekly-goal": {
         parameters: {
             query?: never;
@@ -1683,6 +1700,12 @@ export interface components {
                 /** @enum {string} */
                 lastVerdict: "WRONG_ANSWER" | "TIME_LIMIT" | "MEMORY_LIMIT" | "RUNTIME_ERROR" | "COMPILE_ERROR";
             }[];
+        };
+        LearningAchievement: {
+            /** @enum {string} */
+            code: "FIRST_LESSON" | "FIRST_COURSE" | "FIRST_WEEKLY_GOAL";
+            /** Format: date-time */
+            earnedAt: string;
         };
         WeeklyGoalUpdate: {
             /** @description Giá trị 0 tắt mục tiêu. */
@@ -3759,6 +3782,27 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContinueLearning"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    listLearningAchievements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mỗi mốc xuất hiện tối đa một lần. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningAchievement"][];
                 };
             };
             401: components["responses"]["Unauthenticated"];

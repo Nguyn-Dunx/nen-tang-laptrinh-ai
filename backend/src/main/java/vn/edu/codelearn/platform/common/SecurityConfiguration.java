@@ -95,6 +95,7 @@ class SecurityConfiguration {
                     pathPattern(OWN_PATHS_API),
                     pathPattern(HttpMethod.GET, WEEKLY_GOAL),
                     pathPattern(HttpMethod.PUT, WEEKLY_GOAL),
+                    pathPattern(HttpMethod.GET, LEARNING_API + "/achievements"),
                     pathPattern(HttpMethod.GET, LEARNING_API + "/notebook"),
                     pathPattern(HttpMethod.GET, LESSON_NOTEBOOK),
                     pathPattern(HttpMethod.PUT, LESSON_NOTEBOOK),

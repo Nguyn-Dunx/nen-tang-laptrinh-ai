@@ -8,10 +8,13 @@ import vn.edu.codelearn.platform.identity.CurrentUser;
 class WeeklyGoalService {
     private final CurrentUser current;
     private final WeeklyGoalRepository goals;
+    private final AchievementService achievements;
 
-    WeeklyGoalService(CurrentUser current, WeeklyGoalRepository goals) {
+    WeeklyGoalService(
+            CurrentUser current, WeeklyGoalRepository goals, AchievementService achievements) {
         this.current = current;
         this.goals = goals;
+        this.achievements = achievements;
     }
 
     WeeklyGoal read() {
@@ -22,6 +25,8 @@ class WeeklyGoalService {
     WeeklyGoal save(WeeklyGoal.Update update) {
         long userId = current.id();
         goals.save(userId, update.daysPerWeek());
-        return goals.read(userId);
+        var result = goals.read(userId);
+        achievements.recordWeeklyGoal(userId, result);
+        return result;
     }
 }
