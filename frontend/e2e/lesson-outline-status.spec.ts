@@ -30,7 +30,7 @@ test("mobile outline distinguishes progress from the current lesson", async ({
   const toggle = page.getByRole("button", { name: "Mục lục khóa học" });
   await toggle.press("Enter");
   const outline = page.locator("#course-outline .course-outline");
-  const current = outline.getByRole("link", { current: "page" });
+  const current = outline.locator('a[aria-current="page"]');
   await expect(current).toContainText("Đang học");
   const firstLesson = outline.locator(`a[href="/${first}"]`);
   await expect(firstLesson).toContainText("Đã hoàn thành");
@@ -51,7 +51,7 @@ test("mobile outline distinguishes progress from the current lesson", async ({
 test("the guest outline does not guess personal progress", async ({ page }) => {
   await page.goto(pilotLesson);
   const outline = page.locator("#course-outline .course-outline");
-  await expect(outline.getByRole("link", { current: "page" })).toBeVisible();
+  await expect(outline.locator('a[aria-current="page"]')).toBeVisible();
   await expect(
     outline.getByRole("link", { name: /Chưa bắt đầu|Đang học|Đã hoàn thành/ }),
   ).toHaveCount(0);
