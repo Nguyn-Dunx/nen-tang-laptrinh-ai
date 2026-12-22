@@ -2,7 +2,9 @@ package vn.edu.codelearn.platform.learning;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import jakarta.servlet.http.Cookie;
@@ -24,7 +26,8 @@ import org.springframework.transaction.annotation.Transactional;
         properties = {
             "spring.datasource.url=${TEST_DB_URL}",
             "spring.datasource.username=${TEST_DB_USER}",
-            "spring.datasource.password=${TEST_DB_PASSWORD}"
+            "spring.datasource.password=${TEST_DB_PASSWORD}",
+            "app.cors.allowed-origins=http://127.0.0.1:13000"
         })
 @AutoConfigureMockMvc
 @ActiveProfiles("dev")
@@ -33,6 +36,7 @@ import org.springframework.transaction.annotation.Transactional;
 class LessonFeedbackIntegrationTest {
     private static final String BASE = "/api/v1/courses/python-co-ban/lessons/";
     private static final String PUBLISHED = BASE + "xin-chao-python/feedback";
+    private static final String FRONTEND = "http://127.0.0.1:13000";
     @Autowired private MockMvc mvc;
     @Autowired private JdbcClient jdbc;
 
@@ -51,6 +55,20 @@ class LessonFeedbackIntegrationTest {
                                 .query(Integer.class)
                                 .single())
                 .isEqualTo(1);
+    }
+
+    @Test
+    void acceptsBrowserPreflightForTheConfiguredFrontend() throws Exception {
+        mvc.perform(
+                        options(PUBLISHED)
+                                .header("Origin", FRONTEND)
+                                .header("Access-Control-Request-Method", "POST")
+                                .header(
+                                        "Access-Control-Request-Headers",
+                                        "Content-Type, X-CSRF-TOKEN"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", FRONTEND))
+                .andExpect(header().string("Access-Control-Allow-Credentials", "true"));
     }
 
     @Test
