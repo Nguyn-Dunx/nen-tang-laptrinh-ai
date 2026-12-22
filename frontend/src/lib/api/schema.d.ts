@@ -404,6 +404,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/learning/weekly-goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Đọc mục tiêu tuần của tài khoản hiện tại */
+        get: operations["getWeeklyGoal"];
+        /** Đổi hoặc tắt mục tiêu tuần của tài khoản hiện tại */
+        put: operations["setWeeklyGoal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/learning/practice-review": {
         parameters: {
             query?: never;
@@ -1665,6 +1683,19 @@ export interface components {
                 /** @enum {string} */
                 lastVerdict: "WRONG_ANSWER" | "TIME_LIMIT" | "MEMORY_LIMIT" | "RUNTIME_ERROR" | "COMPILE_ERROR";
             }[];
+        };
+        WeeklyGoalUpdate: {
+            /** @description Giá trị 0 tắt mục tiêu. */
+            daysPerWeek: number;
+        };
+        WeeklyGoal: components["schemas"]["WeeklyGoalUpdate"] & {
+            /** @description Số ngày có ít nhất một bài học mới hoàn thành. */
+            completedDays: number;
+            /**
+             * Format: date
+             * @description Thứ Hai theo giờ Việt Nam.
+             */
+            weekStart: string;
         };
         ContinueLearning: {
             item: {
@@ -3731,6 +3762,57 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthenticated"];
+        };
+    };
+    getWeeklyGoal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Mục tiêu và số ngày đã học trong tuần. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyGoal"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    setWeeklyGoal: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeeklyGoalUpdate"];
+            };
+        };
+        responses: {
+            /** @description Mục tiêu vừa lưu và số ngày đã học trong tuần. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyGoal"];
+                };
+            };
+            400: components["responses"]["InvalidLearningBody"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
         };
     };
     getPracticeReview: {
