@@ -478,6 +478,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tìm theo tiêu đề trong khóa học, bài học và bài tập đã xuất bản
+         * @description So khớp chuỗi con không phân biệt hoa thường. Mỗi trang có tối đa 20 kết quả.
+         */
+        get: operations["searchPublishedContent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/courses": {
         parameters: {
             query?: never;
@@ -1751,6 +1771,21 @@ export interface components {
              * @example 7fc54937-9385-4df5-9976-494338298a97
              */
             traceId: string;
+        };
+        /** @enum {string} */
+        CatalogSearchType: "COURSE" | "LESSON" | "EXERCISE";
+        CatalogSearchItem: {
+            type: components["schemas"]["CatalogSearchType"];
+            title: string;
+            courseSlug: string;
+            lessonSlug: string | null;
+            /** Format: int64 */
+            exerciseId: number | null;
+        };
+        CatalogSearchPage: {
+            items: components["schemas"]["CatalogSearchItem"][];
+            page: number;
+            hasMore: boolean;
         };
         CourseSummary: {
             /** @example python-co-ban */
@@ -3876,6 +3911,39 @@ export interface operations {
                 };
             };
             500: components["responses"]["InternalError"];
+        };
+    };
+    searchPublishedContent: {
+        parameters: {
+            query: {
+                q: string;
+                type?: components["schemas"]["CatalogSearchType"];
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Kết quả tìm kiếm công khai. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CatalogSearchPage"];
+                };
+            };
+            /** @description Từ khóa, loại nội dung hoặc số trang không hợp lệ. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetail"];
+                };
+            };
         };
     };
     listCourses: {

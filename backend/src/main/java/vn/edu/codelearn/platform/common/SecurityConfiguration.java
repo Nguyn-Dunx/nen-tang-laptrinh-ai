@@ -208,6 +208,7 @@ class SecurityConfiguration {
                 .requestMatchers(
                         HttpMethod.GET,
                         "/api/v1/health",
+                        "/api/v1/search",
                         "/api/v1/courses",
                         "/api/v1/courses/{courseSlug}",
                         "/api/v1/courses/{courseSlug}/lessons/{lessonSlug}",
