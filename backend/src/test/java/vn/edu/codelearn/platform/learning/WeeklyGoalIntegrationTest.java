@@ -1,5 +1,7 @@
 package vn.edu.codelearn.platform.learning;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -32,6 +34,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class WeeklyGoalIntegrationTest {
     private static final String PATH = "/api/v1/me/learning/weekly-goal";
+    private static final String ACHIEVEMENTS = "/api/v1/me/learning/achievements";
     private static final String LEARNER = "weekly-goal@example.test";
     private static final String OTHER = "weekly-other@example.test";
 
@@ -87,6 +90,55 @@ class WeeklyGoalIntegrationTest {
         mvc.perform(get(PATH).with(user(LEARNER)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.daysPerWeek").value(2));
+    }
+
+    @Test
+    void awardsEachMilestoneOnceAndKeepsItPrivate() throws Exception {
+        mvc.perform(get(ACHIEVEMENTS)).andExpect(status().isUnauthorized());
+        save(1).andExpect(status().isOk());
+        var lessons =
+                jdbc.sql(
+                                "SELECT slug FROM published_lesson WHERE course_slug = 'python-co-ban' ORDER BY position")
+                        .query(String.class)
+                        .list();
+        assertThat(lessons).hasSizeGreaterThan(1);
+        complete(lessons.getFirst());
+        mvc.perform(get(ACHIEVEMENTS).with(user(LEARNER)))
+                .andExpect(
+                        jsonPath("$[*].code")
+                                .value(containsInAnyOrder("FIRST_LESSON", "FIRST_WEEKLY_GOAL")));
+        for (String lesson : lessons.subList(1, lessons.size())) complete(lesson);
+        var before =
+                mvc.perform(get(ACHIEVEMENTS).with(user(LEARNER)))
+                        .andExpect(
+                                jsonPath("$[*].code")
+                                        .value(
+                                                containsInAnyOrder(
+                                                        "FIRST_LESSON",
+                                                        "FIRST_COURSE",
+                                                        "FIRST_WEEKLY_GOAL")))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        complete(lessons.getFirst());
+        save(0).andExpect(status().isOk());
+        var after =
+                mvc.perform(get(ACHIEVEMENTS).with(user(LEARNER)))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        assertThat(after).isEqualTo(before);
+        mvc.perform(get(ACHIEVEMENTS).with(user(OTHER))).andExpect(jsonPath("$").isEmpty());
+    }
+
+    private void complete(String slug) throws Exception {
+        mvc.perform(
+                        put("/api/v1/me/learning/courses/python-co-ban/lessons/" + slug)
+                                .with(user(LEARNER))
+                                .with(csrf())
+                                .contentType("application/json")
+                                .content("{\"status\":\"COMPLETED\"}"))
+                .andExpect(status().isOk());
     }
 
     private long account(String email) {
