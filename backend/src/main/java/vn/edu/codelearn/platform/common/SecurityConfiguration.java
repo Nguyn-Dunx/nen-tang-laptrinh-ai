@@ -319,13 +319,8 @@ class SecurityConfiguration {
         source.registerCorsConfiguration(
                 ADMIN_ANALYTICS_API, credentialedCors(config, List.of("GET")));
         source.registerCorsConfiguration(ADMIN_PATHS_API, courseAdmin);
-        source.registerCorsConfiguration(OWN_PATHS_API, authenticated);
         source.registerCorsConfiguration(EXERCISE_SOLUTION, authenticated);
-        source.registerCorsConfiguration(LEARNING_API + "/courses/*/lessons/*/quiz", authenticated);
-        source.registerCorsConfiguration(
-                LESSON_FEEDBACK, credentialedCors(config, List.of("POST")));
-        source.registerCorsConfiguration(
-                LEARNING_API + "/**", credentialedCors(config, List.of("GET", "PUT")));
+        registerLearningCors(source, config, authenticated);
         source.registerCorsConfiguration("/api/v1/tutor/hints", authenticated);
         source.registerCorsConfiguration(
                 "/api/v1/tutor/interactions/*/feedback", credentialedCors(config, List.of("PUT")));
@@ -335,6 +330,18 @@ class SecurityConfiguration {
         source.registerCorsConfiguration("/api/v1/trial-runs/**", authenticated);
         source.registerCorsConfiguration("/api/v1/**", config);
         return source;
+    }
+
+    private void registerLearningCors(
+            UrlBasedCorsConfigurationSource source,
+            CorsConfiguration defaults,
+            CorsConfiguration authenticated) {
+        source.registerCorsConfiguration(OWN_PATHS_API, authenticated);
+        source.registerCorsConfiguration(LEARNING_API + "/courses/*/lessons/*/quiz", authenticated);
+        source.registerCorsConfiguration(
+                LESSON_FEEDBACK, credentialedCors(defaults, List.of("POST")));
+        source.registerCorsConfiguration(
+                LEARNING_API + "/**", credentialedCors(defaults, List.of("GET", "PUT")));
     }
 
     private CorsConfiguration credentialedCors(CorsConfiguration defaults, List<String> methods) {
