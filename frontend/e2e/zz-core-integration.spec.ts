@@ -116,9 +116,9 @@ test("assigned author resubmits a server draft and an admin releases only approv
     await author.getByLabel("Đường dẫn bài mới").fill(slug);
     await author.getByLabel("Tiêu đề bản nháp trên máy chủ").fill(title);
     await expect(author.getByLabel("Đường dẫn bài mới")).toHaveValue(slug);
-    await author
-      .getByLabel("Markdown trên máy chủ")
-      .fill("## Mục tiêu\n\nNội dung ban đầu.");
+    const initialMarkdown =
+      "## Mục tiêu\n\nNội dung ban đầu.\n\n```python\nprint('Ví dụ')\n```";
+    await author.getByLabel("Markdown trên máy chủ").fill(initialMarkdown);
     await author
       .getByRole("button", { name: "Xem trước Markdown", exact: true })
       .click();
@@ -132,11 +132,14 @@ test("assigned author resubmits a server draft and an admin releases only approv
       serverPreview.getByRole("heading", { name: "Mục tiêu", exact: true }),
     ).toBeVisible();
     await expect(serverPreview.getByText("Nội dung ban đầu.")).toBeVisible();
+    await expect(
+      serverPreview.getByRole("button", { name: "Sao chép mã" }),
+    ).toBeVisible();
     await author
       .getByRole("button", { name: "Soạn Markdown", exact: true })
       .click();
     await expect(author.getByLabel("Markdown trên máy chủ")).toHaveValue(
-      "## Mục tiêu\n\nNội dung ban đầu.",
+      initialMarkdown,
     );
     await author
       .getByRole("button", { name: "Lưu lên máy chủ", exact: true })
@@ -205,6 +208,9 @@ test("assigned author resubmits a server draft and an admin releases only approv
     const reviewDetail = admin.getByRole("region", {
       name: "Chi tiết bản gửi duyệt",
     });
+    await expect(
+      reviewDetail.getByRole("button", { name: "Sao chép mã" }),
+    ).toBeVisible();
     await expect(
       reviewDetail.locator("dl > div").filter({
         has: admin.getByText("Tác giả gửi duyệt", { exact: true }),
@@ -395,7 +401,9 @@ test("admin releases a Python exercise with separate tests and a learner unlocks
     await admin.getByLabel("Tiêu đề bài tập").fill(title);
     await admin
       .getByLabel("Đề bài Markdown")
-      .fill("In PASS nếu giá trị từ 5 trở lên, các giá trị khác in RETRY.");
+      .fill(
+        "In PASS nếu giá trị từ 5 trở lên, các giá trị khác in RETRY.\n\n```text\nPASS\n```",
+      );
     await admin.getByLabel("Lời giải riêng của tác giả").fill(answer);
     await admin.getByRole("button", { name: "Thêm test case" }).click();
     await admin.getByLabel("Đầu vào test 1", { exact: true }).fill("5");
@@ -433,6 +441,9 @@ test("admin releases a Python exercise with separate tests and a learner unlocks
 
     await registerLearner(learner, true);
     await learner.goto(href!);
+    await expect(
+      learner.getByRole("button", { name: "Sao chép mã" }),
+    ).toBeVisible();
     await learner.getByRole("button", { name: "Xem lời giải tác giả" }).click();
     await expect(
       learner.getByText(/Lời giải mở khi bạn đã Accepted/),
@@ -848,19 +859,13 @@ test("admin configures NVIDIA NIM & Sandbox limits via /admin/settings and views
       "nvidia/nemotron-3-ultra-550b-a55b",
     );
 
-    await admin
-      .getByLabel("Bật Gia sư AI cho học viên")
-      .setChecked(true);
-    await admin
-      .getByLabel(/API Key mới/)
-      .fill("nvapi-e2e-integration-9988");
+    await admin.getByLabel("Bật Gia sư AI cho học viên").setChecked(true);
+    await admin.getByLabel(/API Key mới/).fill("nvapi-e2e-integration-9988");
     await admin
       .getByRole("button", { name: "Lưu cấu hình AI Tutor", exact: true })
       .click();
     await expect(
-      admin
-        .getByRole("status")
-        .filter({ hasText: "Đã lưu cấu hình AI Tutor" }),
+      admin.getByRole("status").filter({ hasText: "Đã lưu cấu hình AI Tutor" }),
     ).toBeVisible();
 
     await admin.reload();
