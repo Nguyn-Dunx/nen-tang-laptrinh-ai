@@ -1,9 +1,15 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ErrorState, LoadingState } from "@/components/feedback";
+import { placementDraftKey } from "@/features/auth/session-drafts";
 import { ApiError, api } from "@/lib/api/client";
+import {
+  clearPlacementDraft,
+  readPlacementDraft,
+  savePlacementDraft,
+} from "./placement-draft";
 import {
   levelLabel,
   ownRoadmapPath,
@@ -27,6 +33,11 @@ export function PlacementForm({
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [selected, select] = useState<Record<string, string>>({});
+  const [storageUnavailable, setStorageUnavailable] = useState(false);
+  const draftKey = placementDraftKey(userId, path.id);
+  useEffect(() => {
+    readPlacementDraft(draftKey, path.version);
+  }, [draftKey, path.version]);
   const endpoint = ownRoadmapPath(path.id) + "/placement-attempts";
   const historyKey = ["placement-history", userId, path.id];
   const latest = useQuery({
@@ -53,11 +64,26 @@ export function PlacementForm({
         })),
       }),
     onSuccess: () => {
+      clearPlacementDraft(draftKey);
       setOpen(false);
       select({});
       void client.invalidateQueries({ queryKey: historyKey });
     },
   });
+  const currentQuestions =
+    questions.data?.version === path.version ? questions.data : undefined;
+  const answered =
+    currentQuestions?.questions.filter((question) =>
+      question.choices.some(({ id }) => id === selected[question.id]),
+    ).length ?? 0;
+  function refreshPlacement() {
+    clearPlacementDraft(draftKey);
+    submit.reset();
+    select({});
+    void client.invalidateQueries({
+      queryKey: ["learning-path-public", path.slug],
+    });
+  }
   const result = submit.data ?? latest.data?.items[0];
   const start =
     result?.version === path.version
@@ -103,6 +129,7 @@ export function PlacementForm({
           className="button button-primary"
           onClick={() => {
             submit.reset();
+            select(readPlacementDraft(draftKey, path.version));
             setOpen(true);
           }}
         >
@@ -123,34 +150,44 @@ export function PlacementForm({
           error={submit.error}
           retry={
             submit.error instanceof ApiError && submit.error.status === 409
-              ? () => {
-                  submit.reset();
-                  select({});
-                  void client.invalidateQueries({
-                    queryKey: ["learning-path-public", path.slug],
-                  });
-                }
+              ? refreshPlacement
               : undefined
           }
         />
       )}
-      {open && questions.data && (
+      {open && questions.data && !currentQuestions && (
+        <div role="status">
+          <p>Lộ trình đã đổi phiên bản. Hãy tải bộ câu hỏi mới.</p>
+          <button
+            type="button"
+            className="button button-secondary"
+            onClick={refreshPlacement}
+          >
+            Tải lại câu hỏi
+          </button>
+        </div>
+      )}
+      {open && currentQuestions && (
         <form
           className={styles.form}
           onSubmit={(event) => {
             event.preventDefault();
-            submit.mutate(questions.data);
+            if (answered === currentQuestions.questions.length)
+              submit.mutate(currentQuestions);
           }}
         >
-          <p role="status">
-            Đã trả lời{" "}
-            {questions.data.questions.filter(({ id }) => selected[id]).length}/
-            {questions.data.questions.length} câu
+          <p>
+            {storageUnavailable
+              ? "Tab này không lưu được bản nháp. Hãy nộp trước khi tải lại trang."
+              : "Đáp án nháp được lưu trong tab này và được xóa khi bạn nộp bài, đăng xuất hoặc lộ trình đổi phiên bản."}
           </p>
-          {questions.data.questions.map((question, index) => (
+          <p role="status">
+            Đã trả lời {answered}/{currentQuestions.questions.length} câu
+          </p>
+          {currentQuestions.questions.map((question, index) => (
             <fieldset key={question.id}>
               <legend>
-                Câu {index + 1}/{questions.data.questions.length} ·{" "}
+                Câu {index + 1}/{currentQuestions.questions.length} ·{" "}
                 {question.prompt}
               </legend>
               {question.choices.map((choice) => (
@@ -161,12 +198,18 @@ export function PlacementForm({
                     value={choice.id}
                     required
                     checked={selected[question.id] === choice.id}
-                    onChange={() =>
-                      select((previous) => ({
-                        ...previous,
-                        [question.id]: choice.id,
-                      }))
-                    }
+                    disabled={submit.isPending}
+                    onChange={() => {
+                      const next = { ...selected, [question.id]: choice.id };
+                      select(next);
+                      setStorageUnavailable(
+                        !savePlacementDraft(
+                          draftKey,
+                          currentQuestions.version,
+                          next,
+                        ),
+                      );
+                    }}
                   />{" "}
                   {choice.label}
                 </label>
@@ -176,8 +219,7 @@ export function PlacementForm({
           <button
             className="button button-primary"
             disabled={
-              submit.isPending ||
-              !questions.data.questions.every(({ id }) => selected[id])
+              submit.isPending || answered !== currentQuestions.questions.length
             }
           >
             Nộp bài đầu vào
