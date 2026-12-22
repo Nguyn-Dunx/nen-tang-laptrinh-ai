@@ -5,7 +5,7 @@ test("a guest can switch roadmap views and open a starting step using the keyboa
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 800 });
-  await page.goto(`/roadmaps/${pilotCourse}`);
+  await page.goto("/roadmaps");
   const graph = page.getByRole("region", { name: "Sơ đồ lộ trình" });
   const list = page.getByRole("region", { name: "Danh sách lộ trình" });
   const listToggle = page.getByRole("button", {
@@ -27,13 +27,11 @@ test("a guest can switch roadmap views and open a starting step using the keyboa
   await page.getByRole("button", { name: "Sơ đồ", exact: true }).press("Space");
   await expect(graph).toBeVisible();
   await listToggle.press("Enter");
-  const startingStep = list
-    .locator("li")
-    .filter({ hasText: "Điểm bắt đầu" })
-    .getByRole("link")
-    .first();
-  const destination = await startingStep.getAttribute("href");
-  expect(destination).toBeTruthy();
-  await startingStep.press("Enter");
-  await expect(page).toHaveURL(new URL(destination!, page.url()).href);
+  await expect(
+    list.getByText("Tiên quyết: Tư duy lập trình").first(),
+  ).toBeVisible();
+  const course = list.getByRole("link", { name: "Python cơ bản" });
+  await expect(course).toHaveAttribute("href", `/courses/${pilotCourse}`);
+  await course.press("Enter");
+  await expect(page).toHaveURL(new RegExp(`/courses/${pilotCourse}$`));
 });

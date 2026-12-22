@@ -21,6 +21,7 @@ import {
   RoadmapList,
   roadmapResourceHref,
   RoadmapStart,
+  RoadmapViewControls,
 } from "./roadmap-list";
 import { PlacementForm } from "./placement-form";
 import styles from "./roadmap.module.css";
@@ -108,34 +109,15 @@ function GraphDetails({ path }: { path: PublishedLearningPath }) {
           retry={() => void progress.refetch()}
         />
       )}
-      <div
-        className={styles.viewControls}
-        role="group"
-        aria-label="Cách xem lộ trình"
-      >
-        <button
-          type="button"
-          className="button button-secondary"
-          aria-pressed={view === "graph"}
-          onClick={() => setView("graph")}
-        >
-          Sơ đồ
-        </button>
-        <button
-          type="button"
-          className="button button-secondary"
-          aria-pressed={view === "list"}
-          onClick={() => setView("list")}
-        >
-          Danh sách
-        </button>
-      </div>
+      <RoadmapViewControls view={view} onChange={setView} />
       <RoadmapLegend />
       {view === "list" ? (
         <RoadmapList
           draft={draft}
-          nodes={nodes}
-          statusesById={statuses}
+          getNodeDetails={(id) => ({
+            href: roadmapResourceHref(nodes.get(id)!),
+            status: unavailable.has(id) ? "UNAVAILABLE" : statuses.get(id),
+          })}
           starts={starts}
         />
       ) : (
