@@ -138,6 +138,26 @@ class LearningIntegrationTest {
     }
 
     @Test
+    void continuesTheMostRecentlyOpenedCourseWithAnIncompleteLesson() throws Exception {
+        var continuePath = "/api/v1/me/learning/continue";
+        var python = "/api/v1/me/learning/courses/python-co-ban/lessons/xin-chao-python";
+        mvc.perform(
+                        put(python)
+                                .with(user(learner))
+                                .with(csrf())
+                                .contentType("application/json")
+                                .content("{\"status\":\"IN_PROGRESS\"}"))
+                .andExpect(status().isOk());
+        update(learner, "first", "IN_PROGRESS").andExpect(status().isOk());
+        mvc.perform(get(continuePath).with(user(learner)))
+                .andExpect(jsonPath("$.item.courseSlug").value(course));
+        update(learner, "first", "COMPLETED").andExpect(status().isOk());
+        update(learner, "last", "COMPLETED").andExpect(status().isOk());
+        mvc.perform(get(continuePath).with(user(learner)))
+                .andExpect(jsonPath("$.item.courseSlug").value("python-co-ban"));
+    }
+
+    @Test
     void hidesWithdrawnLessonsAndKeepsProgressOnRepublish() throws Exception {
         update(learner, "first", "COMPLETED").andExpect(status().isOk());
         var roadmap = get("/api/v1/roadmaps/" + course);
