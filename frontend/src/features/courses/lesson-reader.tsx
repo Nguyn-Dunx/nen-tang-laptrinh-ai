@@ -196,6 +196,12 @@ export function LessonReader({
           key={`${courseSlug}/${lessonSlug}/${auth.user?.id ?? "guest"}`}
           courseSlug={courseSlug}
           lessonSlug={lessonSlug}
+          nextLessonSlug={data.nextLessonSlug}
+          nextLessonTitle={
+            course.data?.lessons.find(
+              ({ slug }) => slug === data.nextLessonSlug,
+            )?.title
+          }
         />
         <nav className="lesson-navigation" aria-label="Chuyển bài học">
           {data.previousLessonSlug ? (

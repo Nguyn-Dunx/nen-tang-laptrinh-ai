@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  ArrowRight,
   Check,
   CheckCircle2,
   LoaderCircle,
@@ -13,7 +14,7 @@ import { useEffect, useRef } from "react";
 import { ErrorReference } from "@/components/error-reference";
 import { useAuth } from "@/features/auth/use-auth";
 import { getErrorMessage } from "@/lib/api/client";
-import { lessonPath } from "@/lib/catalog";
+import { coursePath, lessonPath } from "@/lib/catalog";
 import {
   learningKeys,
   learningQueries,
@@ -24,9 +25,13 @@ import type { UpdateProgress } from "@/lib/api/types";
 export function LessonProgress({
   courseSlug,
   lessonSlug,
+  nextLessonSlug,
+  nextLessonTitle,
 }: {
   courseSlug: string;
   lessonSlug: string;
+  nextLessonSlug?: string | null;
+  nextLessonTitle?: string;
 }) {
   const { user, isPending } = useAuth();
   const queryClient = useQueryClient();
@@ -68,6 +73,20 @@ export function LessonProgress({
   const completed =
     progress.data?.lessons.find((lesson) => lesson.lessonSlug === lessonSlug)
       ?.status === "COMPLETED";
+  const remainingLesson = progress.data?.lessons.find(
+    ({ status }) => status !== "COMPLETED",
+  );
+  const suggestedSlug = nextLessonSlug || remainingLesson?.lessonSlug;
+  const suggestion = suggestedSlug
+    ? {
+        href: lessonPath(courseSlug, suggestedSlug),
+        label: nextLessonSlug
+          ? (nextLessonTitle ?? "Học bài tiếp theo")
+          : "Mở bài chưa hoàn thành đầu tiên",
+      }
+    : progress.data?.percent === 100
+      ? { href: "/roadmaps", label: "Khám phá lộ trình học" }
+      : { href: coursePath(courseSlug), label: "Về khóa học" };
   return (
     <section
       className={`lesson-completion ${completed ? "is-complete" : ""}`}
@@ -81,27 +100,31 @@ export function LessonProgress({
           </h2>
           <p>
             {completed
-              ? "Bạn có thể đọc lại bất cứ lúc nào hoặc tiếp tục bài kế tiếp."
+              ? nextLessonSlug
+                ? "Bài tiếp theo trong khóa học"
+                : "Gợi ý học tiếp"
               : "Đánh dấu hoàn thành khi bạn đã nắm được nội dung."}
           </p>
         </div>
       </div>
-      <button
-        className="button button-primary"
-        disabled={completed || update.isPending || progress.isPending}
-        onClick={() => mutate("COMPLETED")}
-      >
-        {update.isPending ? (
-          <LoaderCircle size={16} className="spin" />
-        ) : (
-          <Check size={16} />
-        )}
-        {completed
-          ? "Đã hoàn thành"
-          : update.isPending
-            ? "Đang lưu…"
-            : "Hoàn thành bài học"}
-      </button>
+      {completed ? (
+        <Link className="button button-primary" href={suggestion.href}>
+          {suggestion.label} <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      ) : (
+        <button
+          className="button button-primary"
+          disabled={update.isPending || progress.isPending}
+          onClick={() => mutate("COMPLETED")}
+        >
+          {update.isPending ? (
+            <LoaderCircle size={16} className="spin" aria-hidden="true" />
+          ) : (
+            <Check size={16} aria-hidden="true" />
+          )}
+          {update.isPending ? "Đang lưu…" : "Hoàn thành bài học"}
+        </button>
+      )}
       {update.isError && (
         <div className="learning-save-error" role="alert">
           <p>
