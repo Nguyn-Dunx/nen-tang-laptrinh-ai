@@ -81,5 +81,6 @@ jobs:
           DOMAIN=ci.example.test TAG=ci docker compose --env-file .env.example -f infra/docker-compose.vps.yml --profile db --profile grading config --quiet
           bash -n infra/verify-postgres-restore.sh
           bash -n infra/vps/deploy.sh
+          docker run --rm -e DOMAIN=ci.example.test -v "$PWD/infra/vps/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile
       - name: Build backend image
         run: docker build --tag codelearn/backend:ci .

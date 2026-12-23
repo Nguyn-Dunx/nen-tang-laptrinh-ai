@@ -16,7 +16,7 @@
 
 Vai trò biên tập/quản trị không mặc định có quyền đọc dữ liệu học tập riêng. Mỗi route riêng tư lấy chủ thể từ session, kiểm tra role và ownership trên server, để ID do client gửi không mở quyền.
 
-- Đăng ký tạo role `LEARNER` và mật khẩu dùng Argon2id. Redis giới hạn các thao tác tài khoản theo IP và email chuẩn hóa khi có email. Nếu bộ đếm lỗi, endpoint tài khoản trả `503`. Dùng thêm hạn mức ở HTTPS ingress vì Next proxy có thể làm backend thấy cùng địa chỉ nguồn.
+- Đăng ký tạo role `LEARNER` và mật khẩu dùng Argon2id. Redis giới hạn các thao tác tài khoản theo IP và email chuẩn hóa khi có email. Nếu bộ đếm lỗi, endpoint tài khoản trả `503`. Khi request đi qua Next proxy, backend thấy cùng địa chỉ nguồn nên cần thêm hạn mức ở HTTPS ingress. [Stack VPS](VPS_DEPLOYMENT.md#reverse-proxy) đưa API thẳng qua Caddy nên backend thấy IP thật.
 - Token mail dùng 32 byte ngẫu nhiên, lưu digest SHA-256, tự hết hạn và tiêu thụ trong transaction. Reset mật khẩu tăng phiên bản xác thực và thu hồi mọi session của tài khoản, kể cả khi có session vừa được tạo với phiên bản cũ. Cấp thông tin SMTP bằng môi trường chạy. [Luồng FE](FRONTEND_HANDOFF.md#4-tài-khoản-và-các-màn-cần-fe-bổ-sung)
 - Frontend tắt HTML nhúng trong Markdown, kiểm soát URL và cô lập vùng Try it. Backend lọc context gửi LLM theo danh sách trường, loại định danh, test ẩn và lời giải đầy đủ. Kiểm tra retention trước khi dùng dữ liệu thật.
 - Chỉ worker kết nối Judge0 qua mạng riêng. Máy chạy mã tách máy chính, không có secret hệ thống chính. Tiến trình chạy bài bị giới hạn tài nguyên và không có mạng. Điều kiện bật được ghi ở [Deploy](DEPLOYMENT.md).

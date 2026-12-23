@@ -9,6 +9,7 @@
 
 ### Added
 
+- Caddy đưa `/api/v1` thẳng tới API, giới hạn body, chặn `/actuator`, thêm header bảo mật và giữ request khi container khởi động lại. Hạn mức tài khoản trên VPS tính theo IP thật của người dùng.
 - CI/CD deploy lên VPS qua SSH và GHCR, sao lưu trước khi cập nhật và tự quay lại bản cũ khi lỗi. Thay workflow Azure Container Apps.
 - [Compose cho VPS 2 vCPU, 4 GB RAM](docs/VPS_DEPLOYMENT.md) với HTTPS, giới hạn bộ nhớ, healthcheck và xoay log. Image backend tách lớp để bản cập nhật nhỏ hơn.
 - Giới hạn bốn phép băm mật khẩu chạy cùng lúc để nhiều lượt đăng nhập dồn dập không làm API hết bộ nhớ.

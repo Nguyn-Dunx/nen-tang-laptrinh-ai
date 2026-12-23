@@ -24,9 +24,24 @@ Số đo lấy trên máy dev, ép mọi container vào 2 core, dữ liệu mẫ
 
 | Kịch bản | Kết quả |
 | --- | --- |
-| 50 kết nối liên tục, trang và API lẫn lộn | 240 request/giây, p95 622 ms, không lỗi |
-| 50 kết nối liên tục, chỉ API công khai | 503 request/giây, p95 164 ms, không lỗi |
-| 30 lượt đăng nhập cùng lúc | Xong trong 4,2 giây, không lỗi |
+| 50 kết nối liên tục, trang và API lẫn lộn | 439 request/giây, p95 473 ms, không lỗi |
+| 50 kết nối liên tục, chỉ API công khai | 980 request/giây, p95 121 ms, không lỗi |
+| 30 lượt đăng nhập cùng lúc | Xong trong 1,6 giây, không lỗi |
+| Tạo lại container API khi có 5 kết nối đang gọi | Không request nào lỗi, chậm nhất 8 giây |
+
+## Reverse proxy
+
+[Caddyfile](../infra/vps/Caddyfile) là cổng vào duy nhất:
+
+| Đường dẫn | Đích | Ghi chú |
+| --- | --- | --- |
+| `/api/v1/*` | API | Không đi vòng qua Next.js. Body tối đa 2 MB, SSE được gửi ngay |
+| `/actuator*` | Trả `404` | Metrics và health chỉ dùng trong mạng nội bộ |
+| Còn lại | Web | Body tối đa 1 MB |
+
+- Caddy ghi đè `X-Forwarded-For` do client gửi, và API đọc IP từ đó qua `SERVER_FORWARD_HEADERS_STRATEGY=native`. Nhờ vậy hạn mức đăng nhập tính theo IP thật. Nếu đặt thêm CDN hoặc proxy phía trước, cần khai báo `trusted_proxies` trong Caddyfile, nếu không mọi người dùng sẽ chung IP của proxy đó.
+- Khi container đang khởi động lại, Caddy giữ request tối đa 30 giây rồi mới báo lỗi.
+- HSTS có hiệu lực 1 năm: sau lần truy cập đầu, trình duyệt chỉ mở domain này bằng HTTPS.
 
 **Không chạy Judge0 trên VPS này.** Judge0 chạy mã của học viên với container `privileged`, cần máy riêng theo [yêu cầu bảo mật](sandbox/SECURITY.md). Khi chưa có, để `SANDBOX_SUBMISSIONS_ENABLED=false`, các phần còn lại vẫn hoạt động.
 
@@ -121,7 +136,7 @@ Trên VPS, sửa `TAG` và đặt `IMAGE_PREFIX=edusky` trong `.env`, rồi ch�
 
 ## 4. Vận hành
 
-**Cập nhật:** merge vào `master`. API gián đoạn trong lúc khởi động lại, ước tính 15–20 giây (khởi động đo được 11 giây trên máy dev).
+**Cập nhật:** merge vào `master`. Trong lúc API khởi động lại, request chờ vài giây thay vì báo lỗi. Các luồng SSE đang mở sẽ ngắt và client chuyển sang polling.
 
 **Rollback:** nếu bản mới không healthy, script tự quay lại bản cũ. Nếu lỗi chỉ lộ ra sau đó, chạy workflow bằng tay và nhập SHA đầy đủ của commit cũ vào `existing_tag`. Code quay lại nhưng schema thì không, nên kiểm tra migration trước. Bản dump trước mỗi lần deploy nằm ở `~/edusky/backup/pre-deploy-*.dump`, giữ 5 bản gần nhất.
 
