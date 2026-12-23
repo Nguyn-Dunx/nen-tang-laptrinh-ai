@@ -1,6 +1,6 @@
 - **Mục đích** Quản lý schema PostgreSQL và truy vấn theo module.
 - **Đối tượng đọc** Dev backend và reviewer.
-- **Cập nhật lần cuối** 2026-12-20
+- **Cập nhật lần cuối** 2026-12-23
 - **Owner** Backend
 
 # Dữ liệu và migration
@@ -58,6 +58,8 @@ erDiagram
 Sandbox nối `exercise.lesson_id` với `lesson`. PostgreSQL giữ bài nộp và verdict. Worker dùng `attempt_count` và `lease_expires_at` để kiểm soát recovery. V7 cấp mặc định mà giữ các giá trị đã cấu hình, V8 bổ sung lease. [Mô hình dữ liệu Sandbox](sandbox/DATA-MODEL.md) · [ADR worker](adr/0002-sandbox-worker-and-queue.md)
 
 V9 thêm view `published_lesson` và kiểm tra vị trí bài duy nhất ở cuối câu lệnh cập nhật. Nhờ vậy một câu lệnh có thể đổi chỗ hai bài mà giữ nguyên ID và liên kết bài tập. Ghi bài học và đổi thứ tự đều khóa row khóa học trong transaction. [Migration V9](../backend/src/main/resources/db/migration/V9__support_course_authoring.sql)
+
+[V21](../backend/src/main/resources/db/migration/V21__weekly_learning_goal.sql) lưu mục tiêu `weekly_learning_goal.lessons` từ 1 đến 21 bài mỗi tuần cho từng tài khoản. Khi chưa có dòng dữ liệu, mặc định là 3 bài. [StudyService](../backend/src/main/java/vn/edu/codelearn/platform/learning/StudyService.java) tính từ 00:00 thứ Hai theo `Asia/Ho_Chi_Minh`, dựa trên lần hoàn thành đầu tiên của từng bài còn xuất bản. Chỉ mục `lesson_progress_week_idx` hỗ trợ lọc theo tài khoản và thời gian. [Hướng dẫn nạp dữ liệu demo local](../README.md#nạp-bộ-demo-mở-rộng)
 
 [V19](../backend/src/main/resources/db/migration/V19__author_proposals_and_lesson_quizzes.sql) thêm `author_proposal` và `proposal_event` lưu nháp, trạng thái, snapshot khi gửi duyệt và lease kiểm tra. Unique index giới hạn một bản `CHECKING` mỗi tác giả. `lesson_quiz` lưu các phiên bản bất biến theo bài, chọn ID mới nhất. `lesson_quiz_result` có khóa chính `(user_id, quiz_id)` để cập nhật nguyên tử điểm gần nhất, điểm cao nhất và số lượt. [Luồng UC13](AUTHOR_ASSESSMENTS.md)
 

@@ -1,0 +1,295 @@
+// Course slug, title, summary, language and four runnable lessons per topic.
+export const courses = [
+  [
+    "html-nhap-mon",
+    "HTML nhập môn",
+    "Dựng một trang giới thiệu câu lạc bộ, từ tiêu đề đầu tiên đến biểu mẫu đăng ký.",
+    "html",
+    [
+      [
+        "cau-truc",
+        "Đặt tiêu đề và viết đoạn văn",
+        "Một trang câu lạc bộ cần một tên chính và các mục dễ quét mắt. Dùng `h1` cho tên trang, `h2` cho từng mục và `p` cho đoạn mô tả. Trình đọc màn hình cũng dựa vào thứ bậc này để điều hướng.",
+        "<main>\n  <h1>Câu lạc bộ Sách</h1>\n  <h2>Buổi đọc tháng Tư</h2>\n  <p>Chủ nhật, 9 giờ ở thư viện.</p>\n</main>",
+        "Thêm mục “Mang theo gì?” cùng một đoạn văn bên dưới. Kiểm tra hai tiêu đề phụ có cùng cấp.",
+        "Dùng chữ in đậm thay tiêu đề làm mất cấu trúc khi điều hướng bằng bàn phím.",
+        [
+          [
+            "Tiêu đề nào đứng ngay dưới h1?",
+            ["p", "h2", "strong"],
+            1,
+            "h2 mở một mục con của h1.",
+          ],
+          [
+            "Đoạn giới thiệu nên dùng thẻ nào?",
+            ["p", "h1", "br"],
+            0,
+            "p biểu diễn một đoạn văn, br chỉ ngắt dòng.",
+          ],
+        ],
+      ],
+      [
+        "danh-sach",
+        "Sắp xếp lịch hoạt động",
+        "Khi đổi thứ tự làm thay đổi ý nghĩa, dùng `ol`. Danh sách vật dụng không có thứ tự bắt buộc nên dùng `ul`. Mỗi phần tử trong danh sách dùng `li`.",
+        "<h2>Lịch buổi đọc</h2>\n<ol>\n  <li>Giới thiệu sách</li>\n  <li>Đọc theo nhóm</li>\n</ol>\n<h2>Chuẩn bị</h2>\n<ul><li>Sổ tay</li><li>Bút</li></ul>",
+        "Chèn bước “Chọn nhóm” trước bước đọc. Quan sát số thứ tự thay đổi tự động.",
+        "Gõ số trực tiếp vào nội dung của li làm xuất hiện hai số khi trình duyệt đánh số.",
+        [
+          [
+            "Dùng gì cho một quy trình có thứ tự?",
+            ["ul", "ol", "p"],
+            1,
+            "ol giữ thứ tự các bước.",
+          ],
+          [
+            "Mỗi mục dùng thẻ nào?",
+            ["li", "ol", "ul"],
+            0,
+            "li là mục con của danh sách.",
+          ],
+        ],
+      ],
+      [
+        "lien-ket",
+        "Tạo mục lục nội trang",
+        "Liên kết bắt đầu bằng `#` trỏ tới một phần tử có `id` tương ứng trong trang. Tên liên kết nên cho biết người đọc sẽ đến đâu.",
+        '<nav><a href="#sach">Xem sách tháng này</a></nav>\n<section id="sach">\n  <h2>Sách tháng này</h2>\n  <p>Dế Mèn phiêu lưu ký</p>\n</section>',
+        "Thêm mục có id là lich và một liên kết tới mục đó. Đối chiếu từng cặp href và id.",
+        "Không đặt dấu # trong giá trị id. Mỗi id chỉ nên xuất hiện một lần trong tài liệu.",
+        [
+          [
+            "href nào trỏ đến id lich?",
+            ["lich", "#lich", ".lich"],
+            1,
+            "# mở đầu phần fragment của URL.",
+          ],
+          [
+            "Tên liên kết nào mô tả rõ đích đến?",
+            ["Bấm", "Ở đây", "Xem lịch đọc"],
+            2,
+            "Tên mô tả đích đến giúp người đọc biết điều gì sẽ xảy ra.",
+          ],
+        ],
+      ],
+      [
+        "bieu-mau",
+        "Gắn nhãn cho biểu mẫu",
+        "Người dùng có thể bấm nhãn để đưa con trỏ vào ô nhập. Đặt `for` của label trùng `id` của input. Thuộc tính `required` thể hiện ô bắt buộc.",
+        '<label for="ten">Tên thành viên</label>\n<input id="ten" name="member" required>\n<label for="thu"><input id="thu" type="checkbox"> Nhận lịch</label>',
+        "Thêm ô nhập email có nhãn và type=email. Bấm vào nhãn để kiểm tra con trỏ.",
+        "Placeholder biến mất khi bắt đầu gõ. Luôn giữ nhãn hiển thị cho trường nhập.",
+        [
+          [
+            "for của label trùng thuộc tính nào?",
+            ["name", "type", "id"],
+            2,
+            "id xác định trường được label mô tả.",
+          ],
+          [
+            "Thuộc tính nào đánh dấu ô bắt buộc?",
+            ["required", "hidden", "checked"],
+            0,
+            "required yêu cầu có dữ liệu trước khi gửi form thông thường.",
+          ],
+        ],
+      ],
+    ],
+  ],
+  [
+    "css-thuc-hanh",
+    "CSS thực hành",
+    "Làm chủ màu sắc, khoảng cách, Flexbox và bố cục thích ứng bằng các ví dụ trực quan.",
+    "css",
+    [
+      [
+        "bo-chon",
+        "Chọn phần tử và đặt màu",
+        "Quy tắc CSS gồm bộ chọn và tập khai báo. Ví dụ dưới đây tác động lên tiêu đề và nút có sẵn trong khung thử. Màu chữ và nền cần đủ tương phản để đọc được.",
+        "h1 { color: #16376f; }\n#greet {\n  color: white;\n  background: #155548;\n  border: none;\n}",
+        "Đổi nền nút sang xanh đậm. So sánh tác dụng của bộ chọn button với #greet.",
+        "Dấu chấm chọn class. Dấu thăng chọn id. Chọn nhầm khiến quy tắc không áp dụng.",
+        [
+          [
+            "Bộ chọn nào khớp id greet?",
+            [".greet", "#greet", "greet"],
+            1,
+            "Dấu # dùng cho id.",
+          ],
+          [
+            "Thuộc tính nào đặt màu chữ?",
+            ["color", "margin", "border"],
+            0,
+            "color là màu chữ được kế thừa.",
+          ],
+        ],
+      ],
+      [
+        "hop",
+        "Đo kích thước hộp",
+        "Từ trong ra ngoài, mỗi hộp gồm nội dung, padding, border và margin. Với `border-box`, chiều rộng khai báo bao gồm cả padding và border.",
+        "p {\n  box-sizing: border-box;\n  width: 220px;\n  padding: 18px;\n  border: 2px solid #184c80;\n  margin: 24px 0;\n}",
+        "Đổi padding thành 32px. Sau đó chuyển sang content-box và so sánh chiều rộng ngoài của khung.",
+        "Margin nằm ngoài đường viền và không được tính vào width của border-box.",
+        [
+          [
+            "Khoảng trống bên trong viền là gì?",
+            ["margin", "padding", "gap"],
+            1,
+            "padding nằm giữa nội dung và đường viền.",
+          ],
+          [
+            "Khung mẫu rộng bao nhiêu, tính cả viền?",
+            ["220px", "260px", "224px"],
+            0,
+            "border-box đã bao gồm hai viền và padding trong 220px.",
+          ],
+        ],
+      ],
+      [
+        "flexbox",
+        "Căn hàng với Flexbox",
+        "Phần tử có `display: flex` sắp xếp các con trực tiếp theo trục chính. Với hướng mặc định là hàng ngang, align-items điều chỉnh vị trí theo chiều dọc.",
+        "#preview {\n  display: flex;\n  align-items: center;\n  gap: 16px;\n  flex-wrap: wrap;\n}\nbutton { padding: 10px 16px; }",
+        "Đổi hướng thành column. Quan sát trục nào thay đổi khi đặt align-items thành flex-start.",
+        "Đặt display:flex trên một nút chỉ tác động tới con của nút. Hãy chọn phần tử cha của các mục cần sắp xếp.",
+        [
+          [
+            "Thuộc tính nào đặt khoảng cách giữa các mục?",
+            ["gap", "color", "width"],
+            0,
+            "gap tạo khoảng trống giữa hàng hoặc cột.",
+          ],
+          [
+            "Đổi hướng sang dọc bằng gì?",
+            [
+              "align-items: center",
+              "flex-direction: column",
+              "text-align: left",
+            ],
+            1,
+            "flex-direction đổi trục chính.",
+          ],
+        ],
+      ],
+      [
+        "grid",
+        "Chia cột bằng CSS Grid",
+        "Grid chia vùng hiển thị thành các track. Đơn vị `fr` chia phần còn lại sau khi tính khoảng cách. Hàng tiêu đề có thể kéo dài qua tất cả cột.",
+        "#preview {\n  display: grid;\n  grid-template-columns: 2fr 1fr;\n  gap: 12px;\n}\nh1 { grid-column: 1 / -1; }\n@media (max-width: 420px) {\n  #preview { grid-template-columns: 1fr; }\n}",
+        "Chuyển hai cột về cùng độ rộng. Nâng ngưỡng 420px lên 1200px để thử bố cục một cột.",
+        "Hai cột 50% cộng thêm gap có thể làm tràn khung. Đơn vị fr chia không gian còn lại.",
+        [
+          [
+            "Hai cột đều nhau dùng gì?",
+            ["2fr 1fr", "1fr 1fr", "1fr"],
+            1,
+            "Hai phần bằng nhau tạo hai cột cùng độ rộng khi đủ chỗ.",
+          ],
+          [
+            "Ở 400px, ví dụ chia mấy cột?",
+            ["Một", "Hai", "Ba"],
+            0,
+            "Điều kiện max-width:420px được thỏa mãn.",
+          ],
+        ],
+      ],
+    ],
+  ],
+  [
+    "javascript-can-ban",
+    "JavaScript căn bản",
+    "Viết chương trình tương tác với biến, hàm, danh sách và sự kiện trên trang web.",
+    "javascript",
+    [
+      [
+        "bien",
+        "Hiển thị dữ liệu từ biến",
+        "Dùng `const` khi tên biến không cần gán lại, `let` khi giá trị sẽ thay đổi. Thuộc tính `textContent` hiển thị kết quả dưới dạng văn bản.",
+        'const name = "An";\nlet lesson = 2;\nlesson += 1;\ndocument.querySelector("h1").textContent =\n  name + " • Bài " + lesson;',
+        "Thay tên, đổi số bài ban đầu và dự đoán dòng tiêu đề trước khi chạy.",
+        "Gán lại một biến đã khai báo bằng const sẽ phát sinh lỗi.",
+        [
+          [
+            "Giá trị cuối của lesson là gì?",
+            ["1", "2", "3"],
+            2,
+            "Biến bắt đầu tại 2 rồi tăng thêm 1.",
+          ],
+          [
+            "Khai báo biến cần gán lại bằng gì?",
+            ["let", "const", "return"],
+            0,
+            "let cho phép gán lại.",
+          ],
+        ],
+      ],
+      [
+        "ham",
+        "Viết hàm tính tiến độ",
+        "Hàm nhận đầu vào qua tham số và trả kết quả qua `return`. Xử lý tổng bài bằng 0 trước phép chia giúp giao diện luôn hiển thị một số hợp lệ.",
+        'function percent(done, total) {\n  if (total === 0) return 0;\n  return Math.round(done / total * 100);\n}\ndocument.querySelector("p").textContent =\n  percent(2, 3) + "%";',
+        "Thử các cặp (0, 0), (1, 4) và (4, 4). So sánh Math.round với Math.floor.",
+        "Quên return khiến hàm trả undefined ngay cả khi đã tính ra số.",
+        [
+          [
+            "Kết quả percent(2, 3) là gì?",
+            ["66", "67", "0"],
+            1,
+            "Math.round làm tròn 66,66… lên 67.",
+          ],
+          [
+            "Vì sao kiểm tra total trước?",
+            ["Để tránh chia cho 0", "Để tạo chuỗi", "Để đổi màu"],
+            0,
+            "Nhánh đầu trả luôn 0 khi chưa có bài.",
+          ],
+        ],
+      ],
+      [
+        "mang",
+        "Lọc danh sách bài học",
+        "Mảng lưu các phần tử có thứ tự. `filter` tạo mảng mới từ các phần tử đạt điều kiện. `join` ghép các phần tử thành một chuỗi để hiển thị.",
+        'const scores = [4, 8, 5, 9];\nconst passed = scores.filter(score => score >= 5);\ndocument.querySelector("p").textContent =\n  passed.join(" • ");',
+        "Đổi ngưỡng đạt thành 8, sau đó hiển thị số lượng bằng passed.length.",
+        "Điều kiện > 5 bỏ sót điểm 5. Luôn thử một giá trị đúng tại ngưỡng.",
+        [
+          [
+            "Mảng passed có bao nhiêu phần tử?",
+            ["2", "3", "4"],
+            1,
+            "8, 5 và 9 đều đạt ngưỡng.",
+          ],
+          [
+            "Hàm nào tạo chuỗi từ mảng?",
+            ["filter", "push", "join"],
+            2,
+            "join ghép các phần tử bằng dấu phân cách.",
+          ],
+        ],
+      ],
+      [
+        "su-kien",
+        "Xử lý thao tác bấm nút",
+        "Một trình lắng nghe sự kiện chạy mỗi khi người dùng tương tác. Đặt biến đếm bên ngoài hàm xử lý để giữ giá trị giữa các lần bấm.",
+        'const button = document.querySelector("#greet");\nlet count = 0;\nbutton.textContent = "Thêm lượt";\nbutton.addEventListener("click", () => {\n  count += 1;\n  button.textContent = "Đã bấm " + count + " lần";\n});',
+        "Bấm ba lần. Sửa mã để nút bị vô hiệu hóa khi count đạt 5 bằng button.disabled = true.",
+        "Khai báo count bên trong hàm xử lý sẽ đặt lại số đếm ở mỗi lần bấm.",
+        [
+          [
+            "Sự kiện nào được lắng nghe?",
+            ["click", "load", "input"],
+            0,
+            "click được kích hoạt khi nút được bấm.",
+          ],
+          [
+            "Sau ba lần bấm, count là bao nhiêu?",
+            ["1", "2", "3"],
+            2,
+            "Biến ở ngoài callback được tăng ba lần.",
+          ],
+        ],
+      ],
+    ],
+  ],
+];

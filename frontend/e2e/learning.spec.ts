@@ -114,10 +114,9 @@ test("switching accounts within the app clears the previous learner's progress a
     .click();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(
-    page.getByRole("heading", {
-      name: "Chưa có bài học để tiếp tục",
-      exact: true,
-    }),
+    page
+      .getByRole("region", { name: "Khóa học đề xuất" })
+      .getByRole("link", { name: "Bắt đầu học", exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("link", { name: "Tiếp tục bài học", exact: true }),

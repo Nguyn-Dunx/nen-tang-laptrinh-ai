@@ -1,0 +1,320 @@
+.study-detail .course-intro {
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding: 26px 0 34px;
+}
+.study-detail .course-intro-grid {
+  grid-template-columns: minmax(0, 1fr) 39%;
+  padding-top: 20px;
+  gap: 60px;
+}
+.study-detail .course-intro h1 {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 44px);
+  letter-spacing: -0.035em;
+}
+.study-detail .course-intro .learning-progress {
+  max-width: 470px;
+  margin-bottom: 0;
+}
+.study-detail .course-curriculum {
+  padding-top: 36px;
+}
+.study-detail .section-heading {
+  margin: 0 0 18px;
+}
+.study-detail .lesson-list li a {
+  background: white;
+  border-radius: 0;
+  padding-block: 18px;
+}
+.study-detail .lesson-list li a:hover,
+.study-links a:hover {
+  color: var(--teal);
+  background: #f7faf9;
+}
+.study-detail .button-primary,
+.reading-desk .button-primary {
+  background: var(--ink);
+  color: white;
+  border-color: var(--ink);
+}
+.study-detail .button-primary:hover,
+.reading-desk .button-primary:hover {
+  background: #284765;
+}
+.study-links a,
+.lesson-filters,
+.lesson-filters label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.study-links a {
+  font-size: 14px;
+  color: var(--muted);
+  padding-block: 15px;
+  border-bottom: 1px solid var(--line);
+}
+.study-links a svg:last-child {
+  margin-left: auto;
+}
+.study-links h3 {
+  margin: 5px 0 16px;
+}
+.lesson-filters {
+  margin: 10px 0 18px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 14px;
+  color: var(--muted);
+}
+.lesson-filters .input {
+  width: min(340px, 100%);
+  font-size: 14px;
+}
+.lesson-filters input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--teal);
+}
+.lesson-filters label {
+  cursor: pointer;
+}
+.practice-page .practice-heading h1 {
+  font-size: 34px;
+}
+.practice-page .practice-list .practice-row {
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.practice-page .practice-list {
+  gap: 0;
+}
+.practice-page .practice-row:hover {
+  background: #eef7f6;
+}
+.reading-desk {
+  padding-top: 18px;
+}
+.reading-desk .lesson-sidebar {
+  top: 94px;
+  padding: 10px 14px 12px 0;
+  font-size: 13px;
+  max-height: calc(100vh - 106px);
+}
+.reading-desk .course-outline a.current {
+  background: #e5f4f1;
+  color: #08594e;
+}
+.reading-desk .course-outline a {
+  padding: 12px 10px;
+  overflow-wrap: anywhere;
+}
+.reading-desk .current-indicator {
+  background: var(--teal);
+}
+.reading-desk .outline-note {
+  display: grid;
+  gap: 12px;
+  font-size: 13px;
+}
+.reading-desk .outline-note a:hover {
+  color: var(--teal);
+  text-decoration: underline;
+}
+.reading-desk:not(:has(#quiz)) .jump-quiz {
+  display: none;
+}
+.reading-desk .lesson-main {
+  max-width: 810px;
+  width: 100%;
+  justify-self: center;
+}
+.reading-desk[data-focus="true"] .lesson-sidebar,
+.reading-desk[data-focus="true"] .lesson-tutor,
+.reading-desk[data-focus="true"] .outline-toggle {
+  display: none;
+}
+.reading-desk[data-focus="true"] {
+  display: block;
+  max-width: 870px;
+  margin: auto;
+}
+.reading-desk[data-focus="true"] .lesson-main {
+  margin: auto;
+}
+.reading-bar,
+.reader-tools,
+.reader-tools button,
+.lesson-code figcaption,
+.lesson-code button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reading-bar {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 4px 0 12px;
+  flex-wrap: wrap;
+  position: sticky;
+  top: 68px;
+  background: white;
+  z-index: 5;
+  margin-bottom: 26px;
+}
+.reading-bar .breadcrumbs {
+  margin: 0;
+  font-size: 12px;
+}
+.reader-tools {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
+.reader-tools button {
+  font-size: 13px;
+  gap: 6px;
+  padding: 6px;
+  border-radius: 5px;
+}
+.reader-tools button:hover:not(:disabled),
+.reader-tools button[aria-pressed="true"] {
+  background: var(--teal-soft);
+  color: var(--teal);
+}
+.reader-meter {
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--teal);
+  transform-origin: left;
+}
+.reading-desk .lesson-title h1 {
+  margin: 0;
+  font-size: clamp(26px, 2.35vw, 35px);
+  letter-spacing: -0.03em;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.reading-desk .markdown {
+  font-size: var(--reader-size);
+  line-height: 1.83;
+  color: #263c51;
+}
+.reading-desk .markdown h2,
+.reading-desk .markdown h3 {
+  line-height: 1.4;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+  font-size: 1.26em;
+}
+.reading-desk .markdown h2 {
+  font-size: 1.42em;
+}
+.reading-desk .markdown p {
+  margin: 0 0 20px;
+}
+.reading-desk
+  :is(
+    .lesson-article,
+    #quiz,
+    .lesson-exercises,
+    .lesson-navigation,
+    .markdown details
+  ) {
+  scroll-margin-top: 52px;
+}
+.reading-desk .lesson-code {
+  margin: 14px 0 22px;
+  background: #17293b;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.reading-desk .lesson-code figcaption {
+  justify-content: space-between;
+  padding: 10px 20px;
+  color: #c1d1df;
+  font-size: 12px;
+  border-bottom: 1px solid #34475b;
+}
+.lesson-code button {
+  color: inherit;
+  border: 0;
+  background: transparent;
+  padding: 4px;
+  font-size: 12px;
+}
+.lesson-code button:hover {
+  color: white;
+}
+.reading-desk .lesson-code pre {
+  margin: 0;
+  padding: 17px 20px 21px;
+  background: transparent;
+  border: 0;
+  font-size: 0.88em;
+  line-height: 1.75;
+}
+.lesson-code .tok-keyword,
+.lesson-code .tok-tagName {
+  color: #ffab87;
+}
+.lesson-code .tok-string,
+.lesson-code .tok-string2 {
+  color: #9ceac1;
+}
+.lesson-code .tok-number,
+.lesson-code .tok-attributeName,
+.lesson-code .tok-propertyName {
+  color: #ffdb91;
+}
+.lesson-code .tok-comment {
+  color: #afc2d4;
+}
+.lesson-code .tok-variableName,
+.lesson-code .tok-typeName {
+  color: #a4d7ff;
+}
+@media (min-width: 1101px) {
+  .reading-desk {
+    grid-template-columns: 235px minmax(0, 1fr) 300px;
+    gap: 36px;
+  }
+  .reading-desk .lesson-tutor {
+    padding-top: 9px;
+  }
+}
+@media (max-width: 960px) {
+  .study-detail .course-intro-grid {
+    gap: 20px;
+    grid-template-columns: minmax(0, 1fr) 32%;
+  }
+  .reading-bar {
+    position: relative;
+    top: 0;
+  }
+}
+@media (max-width: 720px) {
+  .study-detail .course-intro-grid,
+  .study-detail .course-curriculum {
+    grid-template-columns: 1fr;
+  }
+  .study-detail .study-art {
+    display: none;
+  }
+  .reader-tools {
+    margin-left: 0;
+  }
+  .reading-desk .lesson-main {
+    max-width: 100%;
+  }
+  .reading-desk .lesson-code pre {
+    font-size: 13px;
+  }
+}

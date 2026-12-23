@@ -11,6 +11,8 @@ import "@fontsource/jetbrains-mono/latin-400.css";
 import { Providers } from "@/components/providers";
 import { SiteHeader } from "@/components/site-header";
 import "./globals.css";
+import "@/features/learning/study.css";
+import "@/features/courses/reading.css";
 
 export const metadata: Metadata = {
   title: {

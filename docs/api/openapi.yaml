@@ -767,6 +767,50 @@ paths:
           $ref: '#/components/responses/ContentNotFound'
         '409':
           $ref: '#/components/responses/StateConflict'
+  /api/v1/me/learning/study:
+    get:
+      tags: [Learning]
+      operationId: getMyStudyWeek
+      summary: Mục tiêu, số bài hoàn thành từng ngày và tối đa 5 quiz chưa đạt điểm tối đa ở lần gần nhất
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Tuần hiện tại theo giờ Việt Nam, từ thứ Hai đến Chủ nhật.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudyOverview' }
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+    put:
+      tags: [Learning]
+      operationId: setMyStudyGoal
+      summary: Lưu mục tiêu số bài mỗi tuần cho tài khoản hiện tại
+      security:
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [lessons]
+              properties:
+                lessons: { type: integer, minimum: 1, maximum: 21 }
+      responses:
+        '200':
+          description: Tuần hiện tại với mục tiêu mới.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudyOverview' }
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/AuthForbidden'
   /api/v1/me/learning/continue:
     get:
       tags: [Learning]
@@ -3696,6 +3740,30 @@ components:
               lastVerdict:
                 type: string
                 enum: [WRONG_ANSWER, TIME_LIMIT, MEMORY_LIMIT, RUNTIME_ERROR, COMPILE_ERROR]
+    StudyOverview:
+      type: object
+      required: [goal, monday, today, completed, review]
+      properties:
+        goal: { type: integer, minimum: 1, maximum: 21, default: 3 }
+        monday: { type: string, format: date }
+        today: { type: integer, minimum: 1, maximum: 7 }
+        completed:
+          type: array
+          minItems: 7
+          maxItems: 7
+          items: { type: integer, minimum: 0 }
+        review:
+          type: array
+          maxItems: 5
+          items:
+            type: object
+            required: [courseSlug, lessonSlug, title, correct, total]
+            properties:
+              courseSlug: { type: string }
+              lessonSlug: { type: string }
+              title: { type: string }
+              correct: { type: integer }
+              total: { type: integer }
     ContinueLearning:
       type: object
       required: [item]

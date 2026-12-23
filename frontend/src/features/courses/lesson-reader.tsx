@@ -11,7 +11,8 @@ import {
   Terminal,
 } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
+import { ReaderTools } from "./reader-tools";
 import { ErrorState, LoadingState } from "@/components/feedback";
 import { Markdown } from "@/components/markdown";
 import { useAuth } from "@/features/auth/use-auth";
@@ -41,6 +42,8 @@ export function LessonReader({
   const auth = useAuth();
   const progress = useQuery(learningQueries.course(auth.user?.id, courseSlug));
   const [outlineOpen, setOutlineOpen] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [size, setSize] = useState(16);
   if (lesson.isPending)
     return (
       <main id="main-content" className="page-container content-page">
@@ -56,7 +59,12 @@ export function LessonReader({
   const data = lesson.data;
 
   return (
-    <main id="main-content" className="lesson-layout">
+    <main
+      id="main-content"
+      className="lesson-layout reading-desk"
+      data-focus={focus}
+      style={{ "--reader-size": size + "px" } as CSSProperties}
+    >
       <button
         className="button button-secondary outline-toggle"
         aria-expanded={outlineOpen}
@@ -113,25 +121,37 @@ export function LessonReader({
             ))}
           </ol>
         )}
-        <p className="outline-note">
-          Kiến thức vững bắt đầu từ từng bài học nhỏ.
-        </p>
+        <nav className="outline-note" aria-label="Di chuyển trong bài">
+          <a href="#bai-hoc">Nội dung bài</a>
+          {auth.user && (
+            <a className="jump-quiz" href="#quiz">
+              Quiz cuối bài
+            </a>
+          )}
+          {exercises.data?.length ? <a href="#bai-tap">Bài tập</a> : null}
+          <a href="#chuyen-bai">Chuyển bài</a>
+        </nav>
       </aside>
       <div className="lesson-main">
-        <nav className="breadcrumbs" aria-label="Đường dẫn">
-          <Link href="/courses">Khóa học</Link>
-          <span>/</span>
-          <Link href={coursePath(courseSlug)}>
-            {course.data?.title || courseSlug}
-          </Link>
-          <span>/</span>
-          <span>Bài {data.position}</span>
-        </nav>
-        <article className="lesson-article">
+        <div className="reading-bar">
+          <nav className="breadcrumbs" aria-label="Đường dẫn">
+            <Link href="/courses">Khóa học</Link>
+            <span>/</span>
+            <Link href={coursePath(courseSlug)}>
+              {course.data?.title || courseSlug}
+            </Link>
+            <span>/</span>
+            <span>Bài {data.position}</span>
+          </nav>
+          <ReaderTools
+            focus={focus}
+            size={size}
+            onFocus={setFocus}
+            onSize={setSize}
+          />
+        </div>
+        <article className="lesson-article" id="bai-hoc">
           <div className="lesson-title">
-            <span className="inline-label">
-              <BookOpen size={15} /> Bài {data.position}
-            </span>
             <h1>{data.title}</h1>
           </div>
           {auth.user && (
@@ -142,7 +162,11 @@ export function LessonReader({
               lessonSlug={lessonSlug}
             />
           )}
-          <Markdown tryWebExamples>{data.bodyMarkdown}</Markdown>
+          <Markdown tryWebExamples>
+            {data.bodyMarkdown.startsWith("## " + data.title + "\n")
+              ? data.bodyMarkdown.slice(data.title.length + 4)
+              : data.bodyMarkdown}
+          </Markdown>
         </article>
         {auth.user && (
           <LessonQuiz
@@ -152,52 +176,59 @@ export function LessonReader({
             lessonSlug={lessonSlug}
           />
         )}
-        <section className="lesson-exercises">
-          <div className="section-heading">
-            <div>
-              <h2>Đến lượt bạn thực hành</h2>
-              <p>Đưa kiến thức vừa học vào lời giải của riêng mình.</p>
+        {(exercises.isPending ||
+          exercises.isError ||
+          !!exercises.data?.length) && (
+          <section className="lesson-exercises" id="bai-tap">
+            <div className="section-heading">
+              <div>
+                <h2>Bài tập thực hành</h2>
+              </div>
+              <Terminal size={22} />
             </div>
-            <Terminal size={22} />
-          </div>
-          {exercises.isPending ? (
-            <LoadingState />
-          ) : exercises.isError ? (
-            <ErrorState
-              error={exercises.error}
-              retry={() => void exercises.refetch()}
-            />
-          ) : exercises.data.length ? (
-            <div className="exercise-links">
-              {exercises.data.map((exercise) => (
-                <Link
-                  key={exercise.id}
-                  href={exercisePath(exercise.id, courseSlug, lessonSlug)}
-                >
-                  <span className="exercise-link-icon">
-                    <Code2 size={20} />
-                  </span>
-                  <div>
-                    <strong>{exercise.title}</strong>
-                    <span>{exercise.language}</span>
-                  </div>
-                  <ArrowRight size={20} />
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <p className="lesson-no-exercise">
-              <Check size={18} /> Bài này tập trung vào kiến thức nền. Bạn có
-              thể chuyển sang bài tiếp theo.
-            </p>
-          )}
-        </section>
+            {exercises.isPending ? (
+              <LoadingState />
+            ) : exercises.isError ? (
+              <ErrorState
+                error={exercises.error}
+                retry={() => void exercises.refetch()}
+              />
+            ) : exercises.data.length ? (
+              <div className="exercise-links">
+                {exercises.data.map((exercise) => (
+                  <Link
+                    key={exercise.id}
+                    href={exercisePath(exercise.id, courseSlug, lessonSlug)}
+                  >
+                    <span className="exercise-link-icon">
+                      <Code2 size={20} />
+                    </span>
+                    <div>
+                      <strong>{exercise.title}</strong>
+                      <span>{exercise.language}</span>
+                    </div>
+                    <ArrowRight size={20} />
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <p className="lesson-no-exercise">
+                <Check size={18} /> Bài này tập trung vào kiến thức nền. Bạn có
+                thể chuyển sang bài tiếp theo.
+              </p>
+            )}
+          </section>
+        )}
         <LessonProgress
           key={`${courseSlug}/${lessonSlug}/${auth.user?.id ?? "guest"}`}
           courseSlug={courseSlug}
           lessonSlug={lessonSlug}
         />
-        <nav className="lesson-navigation" aria-label="Chuyển bài học">
+        <nav
+          id="chuyen-bai"
+          className="lesson-navigation"
+          aria-label="Chuyển bài học"
+        >
           {data.previousLessonSlug ? (
             <Link
               href={lessonPath(courseSlug, data.previousLessonSlug)}

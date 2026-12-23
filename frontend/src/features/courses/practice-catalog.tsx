@@ -1,13 +1,15 @@
 "use client";
 
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { ArrowRight, Code2, Terminal } from "lucide-react";
+import { ArrowRight, Code2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/feedback";
-import { catalogQueries, exercisePath } from "@/lib/catalog";
+import { catalogQueries, exercisePath, lessonPath } from "@/lib/catalog";
+import { searchText } from "./search-text";
 
 function CourseExercises({ courseSlug }: { courseSlug: string }) {
+  const [query, setQuery] = useState("");
   const course = useQuery(catalogQueries.course(courseSlug));
   const exercises = useQueries({
     queries: (course.data?.lessons ?? []).map((lesson) =>
@@ -28,6 +30,15 @@ function CourseExercises({ courseSlug }: { courseSlug: string }) {
       lesson: course.data.lessons[i],
     })),
   );
+  const term = searchText(query);
+  const filtered = rows.filter((row) =>
+    searchText(row.lesson.title + " " + row.title).includes(term),
+  );
+  const web =
+    !error && !rows.length && /^(html|css|javascript)-/.test(courseSlug);
+  const examples = web
+    ? course.data.lessons.filter((l) => searchText(l.title).includes(term))
+    : [];
   return (
     <>
       {error && (
@@ -40,9 +51,24 @@ function CourseExercises({ courseSlug }: { courseSlug: string }) {
           }
         />
       )}
-      {rows.length ? (
+      {(rows.length > 0 || web) && (
+        <div className="lesson-filters">
+          <input
+            className="input"
+            type="search"
+            placeholder="Tìm tên bài tập hoặc bài học…"
+            aria-label="Tìm bài tập"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+          <span>
+            {web ? examples.length + " ví dụ" : filtered.length + " bài tập"}
+          </span>
+        </div>
+      )}
+      {filtered.length ? (
         <div className="practice-list">
-          {rows.map((exercise) => (
+          {filtered.map((exercise) => (
             <Link
               className="practice-row"
               key={exercise.id}
@@ -57,6 +83,36 @@ function CourseExercises({ courseSlug }: { courseSlug: string }) {
               </div>
               <span className="language-badge">{exercise.language}</span>
               <ArrowRight size={21} />
+            </Link>
+          ))}
+        </div>
+      ) : rows.length || (web && !examples.length) ? (
+        <button
+          type="button"
+          className="text-link"
+          onClick={() => setQuery("")}
+        >
+          Không có kết quả · Xóa bộ lọc
+        </button>
+      ) : web ? (
+        <div className="practice-list">
+          {examples.map((l) => (
+            <Link
+              key={l.slug}
+              className="practice-row"
+              href={lessonPath(courseSlug, l.slug) + "#vi-du"}
+            >
+              <span className="practice-symbol">
+                <Code2 size={20} />
+              </span>
+              <div>
+                <span className="practice-lesson">
+                  Thử mã trực tiếp trong bài
+                </span>
+                <h2>{l.title}</h2>
+              </div>
+              <span className="language-badge">Web</span>
+              <ArrowRight size={20} />
             </Link>
           ))}
         </div>
@@ -77,6 +133,8 @@ export function PracticeCatalog() {
   const [selection, setSelection] = useState("");
   const selected =
     courses.data?.items.find((course) => course.slug === selection)?.slug ??
+    courses.data?.items.find((course) => course.slug === "python-co-ban")
+      ?.slug ??
     courses.data?.items[0]?.slug;
   function showPage(next: number) {
     setSelection("");
@@ -86,13 +144,10 @@ export function PracticeCatalog() {
     <main id="main-content" className="page-container practice-page">
       <div className="practice-heading practice-heading-actions">
         <div>
-          <div className="practice-heading-icon">
-            <Terminal size={25} />
-          </div>
           <h1>Thực hành lập trình</h1>
           <p>
-            Chọn một bài tập, tự viết lời giải và nhận phản hồi từ bộ chấm tự
-            động.
+            Chọn bài Python để luyện chấm tự động hoặc mở một bài Web để sửa và
+            chạy ví dụ.
           </p>
         </div>
         <Link className="button button-secondary" href="/playground">

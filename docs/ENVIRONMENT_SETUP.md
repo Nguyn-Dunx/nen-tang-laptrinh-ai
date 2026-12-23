@@ -23,7 +23,7 @@ bash ./mvnw -Dspring-boot.run.profiles=dev spring-boot:run
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | Redis cho rate limit và hàng đợi submission. Compose dev chỉ bind Redis vào loopback. |
 | `SERVER_PORT`, `SERVER_ADDRESS` | Cổng mặc định `8080`. Address của profile `dev` mặc định `127.0.0.1`. |
 | `FRONTEND_ORIGINS` | Danh sách origin phân cách bằng dấu phẩy. Local mặc định localhost và 127.0.0.1 cổng 3000. |
-| `SEED_ACCOUNTS_ENABLED`, `SEED_LEARNER_PASSWORD`, `SEED_AUTHOR_PASSWORD`, `SEED_ADMIN_PASSWORD` | Tạo tài khoản mẫu cho ba vai trò. Profile `dev` bật sẵn với mật khẩu bên dưới. Ngoài `dev` mặc định tắt, khi bật cần đủ ba mật khẩu riêng từ 15 ký tự. |
+| `SEED_ACCOUNTS_ENABLED`, `SEED_LEARNER_PASSWORD`, `SEED_AUTHOR_PASSWORD`, `SEED_ADMIN_PASSWORD` | Tạo tài khoản mẫu cho ba vai trò. Mặc định tắt, kể cả ở `dev`. Khi bật cần ba mật khẩu riêng từ 15 ký tự. |
 | `TEST_DB_URL`, `TEST_DB_USER`, `TEST_DB_PASSWORD` | Datasource riêng cho integration test. |
 
 Tạo `codelearn_test` một lần từ repo root khi dùng cấu hình mẫu. Đổi user, password và cổng theo `.env` local nếu khác.
@@ -33,10 +33,10 @@ docker compose --env-file .env -f infra/docker-compose.dev.yml exec -T postgres 
 Set-Location backend
 $env:TEST_DB_URL = 'jdbc:postgresql://127.0.0.1:5432/codelearn_test'
 $env:TEST_DB_USER = 'learn'
-$env:TEST_DB_PASSWORD = 'learn_dev_password'
+$env:TEST_DB_PASSWORD = [System.Net.NetworkCredential]::new("", (Read-Host "DB_PASSWORD trong .env" -AsSecureString)).Password
 $env:REDIS_HOST = '127.0.0.1'
 $env:REDIS_PORT = '6379'
-$env:REDIS_PASSWORD = 'redis_dev_password'
+$env:REDIS_PASSWORD = [System.Net.NetworkCredential]::new("", (Read-Host "REDIS_PASSWORD trong .env" -AsSecureString)).Password
 .\mvnw.cmd verify
 ```
 
@@ -44,13 +44,9 @@ Trên macOS/Linux, export các biến `TEST_DB_*` và `REDIS_*` tương ứng r�
 
 ## Tài khoản mẫu
 
-Profile `dev` tạo các tài khoản sau khi API khởi động, nếu email chưa tồn tại. ID do database cấp nên có thể khác nhau giữa các máy. Mật khẩu này công khai trong repo, chỉ dùng ở local.
+Dùng [bộ demo local](../README.md#nạp-bộ-demo-mở-rộng) để tạo ba tài khoản có mật khẩu ngẫu nhiên kèm khóa học Web. Tài khoản có đuôi `@edusky.example.test`. Chỉ lưu thông tin đăng nhập trong `.local/`.
 
-| Vai trò | Email | Mật khẩu |
-| --- | --- | --- |
-| `LEARNER` | `learner@edusky.test` | `LearnerPassword123!` |
-| `AUTHOR` | `author@edusky.test` | `AuthorPassword123!` |
-| `ADMIN` | `admin@edusky.test` | `AdminPassword123!` |
+Nếu cần khởi tạo tài khoản khi API khởi động, đặt `SEED_ACCOUNTS_ENABLED=true` và cung cấp đủ ba mật khẩu riêng qua biến môi trường. API tạo `learner@edusky.test`, `author@edusky.test` và `admin@edusky.test` khi email chưa tồn tại. Tắt biến sau khi tạo. Đổi mật khẩu hoặc khóa các tài khoản cũ đã dùng mật khẩu mẫu công khai. Tắt seed không thu hồi tài khoản đã tồn tại.
 
 ## Sandbox: nộp bài và worker
 

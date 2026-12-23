@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CircleCheck, CircleX, ListChecks, RotateCcw } from "lucide-react";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { api, ApiError, getErrorMessage } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { lessonPath } from "@/lib/catalog";
@@ -35,11 +35,18 @@ export function LessonQuiz({
       api.post<Quiz>(endpoint, body),
     onSuccess: (next) => {
       client.setQueryData(key, next);
+      void client.invalidateQueries({
+        queryKey: ["learning", userId, "study"],
+      });
       setRetry(false);
       setChoices({});
     },
   });
   const quiz = query.data;
+  useEffect(() => {
+    if (quiz?.quizId && location.hash === "#quiz")
+      document.getElementById("quiz")?.scrollIntoView();
+  }, [quiz?.quizId]);
   if (query.isError)
     return (
       <p role="alert">
@@ -53,7 +60,7 @@ export function LessonQuiz({
   const result = retry ? null : quiz.result;
   const answered = Object.keys(choices).length;
   return (
-    <section className={styles.quiz} aria-label="Quiz cuối bài">
+    <section className={styles.quiz} id="quiz" aria-label="Quiz cuối bài">
       <div className={styles.row}>
         <h2>
           <ListChecks size={22} aria-hidden /> Quiz cuối bài

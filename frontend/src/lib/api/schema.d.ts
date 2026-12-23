@@ -387,6 +387,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/learning/study": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mục tiêu, số bài hoàn thành từng ngày và tối đa 5 quiz chưa đạt điểm tối đa ở lần gần nhất */
+        get: operations["getMyStudyWeek"];
+        /** Lưu mục tiêu số bài mỗi tuần cho tài khoản hiện tại */
+        put: operations["setMyStudyGoal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/learning/continue": {
         parameters: {
             query?: never;
@@ -1664,6 +1682,21 @@ export interface components {
                 attempts: number;
                 /** @enum {string} */
                 lastVerdict: "WRONG_ANSWER" | "TIME_LIMIT" | "MEMORY_LIMIT" | "RUNTIME_ERROR" | "COMPILE_ERROR";
+            }[];
+        };
+        StudyOverview: {
+            /** @default 3 */
+            goal: number;
+            /** Format: date */
+            monday: string;
+            today: number;
+            completed: number[];
+            review: {
+                courseSlug: string;
+                lessonSlug: string;
+                title: string;
+                correct: number;
+                total: number;
             }[];
         };
         ContinueLearning: {
@@ -3710,6 +3743,59 @@ export interface operations {
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["ContentNotFound"];
             409: components["responses"]["StateConflict"];
+        };
+    };
+    getMyStudyWeek: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Tuần hiện tại theo giờ Việt Nam, từ thứ Hai đến Chủ nhật. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyOverview"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
+    setMyStudyGoal: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    lessons: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Tuần hiện tại với mục tiêu mới. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyOverview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
         };
     };
     getContinueLearning: {

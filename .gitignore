@@ -8,6 +8,7 @@ vps.env
 application-local.yml
 application-local.properties
 /.local/
+edusky-demo-accounts.json
 
 # Build outputs and logs
 target/

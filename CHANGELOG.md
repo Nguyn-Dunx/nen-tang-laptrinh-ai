@@ -12,7 +12,10 @@
 - CI/CD deploy lên VPS qua SSH và GHCR, sao lưu trước khi cập nhật và tự quay lại bản cũ khi lỗi. Thay workflow Azure Container Apps.
 - [Compose cho VPS 2 vCPU, 4 GB RAM](docs/VPS_DEPLOYMENT.md) với HTTPS, giới hạn bộ nhớ, healthcheck và xoay log. Image backend tách lớp để bản cập nhật nhỏ hơn.
 - Giới hạn bốn phép băm mật khẩu chạy cùng lúc để nhiều lượt đăng nhập dồn dập không làm API hết bộ nhớ.
-- Tạo sẵn tài khoản `LEARNER`, `AUTHOR` và `ADMIN` khi khởi động. Profile `dev` bật mặc định, môi trường khác bật bằng `SEED_ACCOUNTS_ENABLED` và mật khẩu riêng.
+- Góc học tập có mục tiêu tuần theo giờ Việt Nam và danh sách quiz cần ôn. Flyway V21 lưu mục tiêu cho từng tài khoản.
+- Thư viện có tìm kiếm không dấu và bộ lọc. Trang đọc có chế độ tập trung, chỉnh cỡ chữ, tô màu cú pháp và sao chép mã.
+- [Bộ demo local](README.md#nạp-bộ-demo-mở-rộng) bổ sung ba vai trò với mật khẩu ngẫu nhiên, 12 bài Web tương tác và 24 câu quiz.
+- Khởi tạo tài khoản `LEARNER`, `AUTHOR` và `ADMIN` khi bật `SEED_ACCOUNTS_ENABLED` và cung cấp ba mật khẩu riêng. Mặc định tắt trên mọi profile. Tài khoản đã có giữ nguyên mật khẩu.
 - [UC13 và quiz cuối bài](docs/AUTHOR_ASSESSMENTS.md) với phân công, kiểm tra lời giải Python qua worker, duyệt riêng và lưu điểm theo phiên bản quiz. Flyway V19 bổ sung dữ liệu biên tập và kết quả quiz.
 - Sổ tay cá nhân cho từng bài học với dấu trang, ghi chú văn bản, phím tắt lưu và cảnh báo khi bản ở tab khác đã thay đổi. Flyway V18 thêm bảng `lesson_notebook`.
 - Bộ tài liệu kiến trúc, phát triển và vận hành cho backend.

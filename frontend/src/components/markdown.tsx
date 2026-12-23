@@ -1,4 +1,6 @@
 import ReactMarkdown from "react-markdown";
+import { memo } from "react";
+import { LessonCode } from "@/features/courses/lesson-code";
 import remarkGfm from "remark-gfm";
 import { WebCodeExample } from "@/features/playground/web-playground";
 import type { WebLanguage } from "@/features/playground/preview-document";
@@ -10,7 +12,7 @@ const webCodeClasses = new Map<string, WebLanguage>([
   ["language-javascript", "javascript"],
 ]);
 
-export function Markdown({
+export const Markdown = memo(function Markdown({
   children,
   allowImages = true,
   tryWebExamples = false,
@@ -44,7 +46,15 @@ export function Markdown({
               .join("");
             return (
               <>
-                <pre>{children}</pre>
+                <LessonCode
+                  text={text.replace(/\n$/, "")}
+                  language={
+                    language ??
+                    (Array.isArray(classes)
+                      ? String(classes[0] ?? "").replace(/^language-/, "")
+                      : "")
+                  }
+                />
                 {language && text && (
                   <WebCodeExample code={text} language={language} />
                 )}
@@ -75,4 +85,4 @@ export function Markdown({
       </ReactMarkdown>
     </div>
   );
-}
+});
