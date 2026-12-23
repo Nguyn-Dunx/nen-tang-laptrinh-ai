@@ -42,7 +42,7 @@ export function SiteHeader() {
       href: "/courses",
       label: "Khóa học",
       icon: BookOpen,
-      active: pathname === "/" || isInArea(pathname, "/courses"),
+      active: isInArea(pathname, "/courses"),
     },
     {
       href: "/roadmaps",

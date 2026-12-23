@@ -125,6 +125,14 @@ Trên DB demo mới, bộ dữ liệu mở rộng có **4 khóa, 18 bài, 42 câ
 
 Thử đặt mục tiêu tuần trong [Góc học tập](http://127.0.0.1:3000/dashboard), sau đó mở [bài JavaScript](http://127.0.0.1:3000/courses/javascript-can-ban/lessons/su-kien#vi-du), bấm **Chạy thử** rồi tương tác với nút trong khung kết quả. Bấm **Hoàn thành bài học** để ghi nhận tiến độ. Mục **Quiz cần ôn** hiển thị tối đa 5 quiz hiện hành còn câu sai ở lần làm gần nhất, dù trước đó đã đạt điểm tối đa.
 
+### Thử trải nghiệm học cá nhân
+
+1. Mở [trang chủ](http://127.0.0.1:3000/), đổi màu, độ bo góc hoặc góc xoay trong `robot.css`. Ví dụ chạy ngay trên trình duyệt, không cần tài khoản.
+2. Sau khi đăng ký, chọn khóa, kinh nghiệm và mục tiêu tại [Góc học tập](http://127.0.0.1:3000/dashboard). Có thể chọn **Để sau** và mở lại bằng **Tạo kế hoạch**. Người mới học theo thứ tự. Người đã học cơ bản được ưu tiên bài dở gần nhất. Mục tiêu luyện tập ưu tiên bài code chưa đạt. Nếu có quiz cần ôn trong khóa đã chọn, hệ thống gợi ý ôn trước khi sang bài lý thuyết.
+3. Chấm quiz, mở **Ôn câu sai** rồi trả lời lại. Hệ thống giữ các đáp án đúng và chấm lại toàn bộ quiz. Khi hoàn thành bài học, xem phần tổng kết để biết mục tiêu, điểm quiz và số bài code đã đạt.
+4. Thử đóng tab sau khi sửa Python hoặc mã Web rồi mở lại trên cùng trình duyệt. Khi đã đăng nhập, bản nháp nằm trong `localStorage` và bị xóa khi đăng xuất. Khách chỉ giữ nháp trong tab. Nếu trình duyệt chặn lưu trữ, bản nháp chỉ còn trong bộ nhớ. Không nhập khóa API hay mật khẩu vào trình soạn thảo. Không có đồng bộ nháp giữa thiết bị.
+5. Xem lịch 13 tuần trên dashboard. Mỗi bài được tính một lần trong ngày khi hoàn thành lần đầu, chấm quiz hoặc có bài nộp được chấm. Hoạt động tính theo giờ Việt Nam. Nếu hôm nay chưa học, chuỗi vẫn được giữ đến hết ngày khi hôm qua có học. Mục tiêu tuần chỉ tính bài hoàn thành lần đầu.
+
 ### Khách và Học viên
 
 1. Mở [Python cơ bản](http://127.0.0.1:3000/courses/python-co-ban). Dữ liệu mẫu cài mới có **6 bài học, 18 câu quiz và 6 bài tập Python**. Khách có thể đọc bài và dùng [Playground web](http://127.0.0.1:3000/playground).

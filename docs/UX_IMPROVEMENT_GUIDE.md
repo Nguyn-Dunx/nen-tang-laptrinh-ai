@@ -60,7 +60,7 @@ Vì vậy, nên ưu tiên hoàn thiện **độ rõ ràng, khả năng khôi ph�
 | Đề xuất | Hiện trạng | Hướng xử lý |
 | --- | --- | --- |
 | Bố cục đề, editor, kết quả | Đã có đề và editor chia khu vực; kết quả/lịch sử nằm ở các tab bên dưới. | Giữ cấu trúc; kiểm tra chiều cao, cuộn và khả năng điều chỉnh pane trên laptop và điện thoại. |
-| Tự lưu nháp code | Đã có nháp theo bài/tài khoản trong `sessionStorage` và bộ nhớ phiên; có dòng “Bản nháp trong tab này”. | Làm rõ phạm vi lưu là trong tab/phiên; cân nhắc cảnh báo khi rời trang và khôi phục an toàn. Không tuyên bố lưu bền vững qua thiết bị hoặc phiên trình duyệt nếu chưa có backend. |
+| Tự lưu nháp code | Python và Web dùng `localStorage` theo tài khoản, khách dùng `sessionStorage`. Đăng xuất xóa nháp. Khi trình duyệt chặn lưu, editor báo chỉ giữ trong bộ nhớ. | [Kiểm tra đóng tab, đăng xuất và mở lại](../frontend/e2e/learner-p1.spec.ts). Chưa đồng bộ nháp giữa thiết bị. |
 | Cảnh báo khi rời trang | Chưa thấy cảnh báo rời trang cho nháp bài tập. | Thêm cảnh báo chỉ khi có thay đổi chưa được lưu vào nơi lưu bền vững; tránh cảnh báo gây hiểu nhầm khi nháp đã được tự lưu trong session. |
 | Chạy thử nhanh Python | Hiện có luồng nộp bài để chấm; chưa thấy chế độ chạy thử riêng chỉ dùng một nhóm nhỏ test công khai. | Thêm nút “Chạy thử” chạy tối đa khoảng 3 test công khai để nhận phản hồi nhanh. Nếu bài có ít hơn 3 test công khai thì chạy số test sẵn có; không dùng test ẩn. Tách rõ với “Nộp bài” chính thức. |
 | Trạng thái chấm và fallback | Đã có trạng thái “Đang chờ chấm”, “Đang chấm bài”, SSE và polling dự phòng; có thông báo khi tạm dừng theo dõi. | Giữ nguyên. Kiểm thử SSE ngắt/kết nối lại và bảo đảm polling không tạo cảm giác bài bị gửi lại. |

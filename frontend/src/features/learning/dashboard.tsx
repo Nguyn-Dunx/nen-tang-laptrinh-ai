@@ -30,6 +30,7 @@ import { api } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import { CourseProgress } from "./course-progress";
 import { ContinueLearning } from "./continue-learning";
+import { Activity, PersonalPlan } from "./personal-plan";
 import { learningQueries } from "./learning-api";
 
 type Week = components["schemas"]["StudyOverview"];
@@ -262,7 +263,11 @@ function Workspace({ id }: { id: number }) {
       <VerificationNotice />
       <div className="study-columns">
         <div>
-          <ContinueLearning showEmpty />
+          <ContinueLearning
+            showEmpty
+            preferred={study.data?.plan?.preferences.courseSlug}
+          />
+          {study.data && <PersonalPlan week={study.data} id={id} />}
           <MyCourses id={id} />
           <PracticeReview userId={id} />
         </div>
@@ -275,22 +280,40 @@ function Workspace({ id }: { id: number }) {
               retry={() => void study.refetch()}
             />
           ) : (
-            <WeekPlan week={study.data} id={id} />
+            <>
+              <WeekPlan week={study.data} id={id} />
+              <Activity week={study.data} />
+            </>
           )}
           <section className="study-review" aria-label="Quiz cần ôn">
             <h2>Quiz cần ôn</h2>
             {study.data?.review.length
               ? study.data.review.map((r) => (
-                  <Link
-                    key={r.courseSlug + "/" + r.lessonSlug}
-                    href={lessonPath(r.courseSlug, r.lessonSlug) + "#quiz"}
-                  >
-                    <span>{r.title}</span>
-                    <strong>
-                      {r.correct}/{r.total}
-                    </strong>
-                    <ArrowUpRight size={16} />
-                  </Link>
+                  <div key={r.courseSlug + "/" + r.lessonSlug}>
+                    <Link
+                      href={lessonPath(r.courseSlug, r.lessonSlug) + "#quiz"}
+                    >
+                      <span>{r.title}</span>
+                      <strong>
+                        {r.correct}/{r.total}
+                      </strong>
+                      <ArrowUpRight size={16} />
+                    </Link>
+                    <details>
+                      <summary>Ôn {r.missed.length} câu sai</summary>
+                      <ul>
+                        {r.missed.map((question, i) => (
+                          <li key={i}>{question}</li>
+                        ))}
+                      </ul>
+                      <Link
+                        href={lessonPath(r.courseSlug, r.lessonSlug) + "#quiz"}
+                        className="text-link"
+                      >
+                        Xem giải thích và làm lại
+                      </Link>
+                    </details>
+                  </div>
                 ))
               : study.data && (
                   <p>

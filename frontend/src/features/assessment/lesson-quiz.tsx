@@ -30,6 +30,7 @@ export function LessonQuiz({
   });
   const [choices, setChoices] = useState<Record<number, number>>({});
   const [retry, setRetry] = useState(false);
+  const [onlyMissed, setOnlyMissed] = useState(false);
   const submit = useMutation({
     mutationFn: (body: components["schemas"]["QuizAttempt"]) =>
       api.post<Quiz>(endpoint, body),
@@ -39,6 +40,7 @@ export function LessonQuiz({
         queryKey: ["learning", userId, "study"],
       });
       setRetry(false);
+      setOnlyMissed(false);
       setChoices({});
     },
   });
@@ -76,6 +78,10 @@ export function LessonQuiz({
           Cao nhất {result.bestCount}/{quiz.questions.length} · Đã làm{" "}
           {result.attempts} lượt
         </p>
+      ) : onlyMissed ? (
+        <p role="status">
+          Chỉ làm lại câu sai. Các đáp án đúng được giữ nguyên khi chấm cả bài.
+        </p>
       ) : (
         <p>
           Chọn một đáp án cho mỗi câu. Bạn có thể làm lại sau khi xem giải
@@ -99,6 +105,13 @@ export function LessonQuiz({
         }}
       >
         {quiz.questions.map((q, i) => {
+          const previous = quiz.result?.feedback[i];
+          if (
+            onlyMissed &&
+            previous &&
+            previous.selectedIndex === previous.correctIndex
+          )
+            return null;
           const mark = result?.feedback[i];
           const selected = mark?.selectedIndex ?? choices[i];
           return (
@@ -163,6 +176,7 @@ export function LessonQuiz({
                     submit.reset();
                     setChoices({});
                     setRetry(false);
+                    setOnlyMissed(false);
                     void query.refetch();
                   }}
                 >
@@ -170,6 +184,26 @@ export function LessonQuiz({
                 </button>
               )}
           </div>
+        )}
+        {result && result.correctCount < quiz.questions.length && (
+          <button
+            type="button"
+            className="button button-primary"
+            style={{ marginRight: 10, marginBlock: 6 }}
+            onClick={() => {
+              const preserved: Record<number, number> = {};
+              result.feedback.forEach((mark, i) => {
+                if (mark.selectedIndex === mark.correctIndex)
+                  preserved[i] = mark.selectedIndex;
+              });
+              setChoices(preserved);
+              setRetry(true);
+              setOnlyMissed(true);
+              document.getElementById("quiz")?.scrollIntoView();
+            }}
+          >
+            Ôn câu sai
+          </button>
         )}
         {result ? (
           <button

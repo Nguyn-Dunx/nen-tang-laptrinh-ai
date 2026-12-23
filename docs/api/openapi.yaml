@@ -811,6 +811,46 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/AuthForbidden'
+  /api/v1/me/learning/study/plan:
+    put:
+      tags: [Learning]
+      operationId: personalizeStudy
+      summary: Chọn khóa đang xuất bản, kinh nghiệm và mục tiêu học
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudyPreferences' }
+      responses:
+        '200':
+          description: Kế hoạch mới và gợi ý tiếp theo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/StudyOverview' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AuthForbidden' }
+        '404': { $ref: '#/components/responses/ContentNotFound' }
+  /api/v1/me/learning/study/practice:
+    get:
+      tags: [Learning]
+      operationId: lessonPracticeTotals
+      summary: Tổng số bài tập, số bài đã chấm và số bài đạt ít nhất một lần
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: courseSlug, in: query, required: true, schema: { type: string } }
+        - { name: lessonSlug, in: query, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: Chỉ tính kết quả DONE của người hiện tại
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PracticeTotals' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/ContentNotFound' }
   /api/v1/me/learning/continue:
     get:
       tags: [Learning]
@@ -3740,10 +3780,55 @@ components:
               lastVerdict:
                 type: string
                 enum: [WRONG_ANSWER, TIME_LIMIT, MEMORY_LIMIT, RUNTIME_ERROR, COMPILE_ERROR]
+    PracticeTotals:
+      type: object
+      required: [exercises, attempted, solved]
+      properties:
+        exercises: { type: integer }
+        attempted: { type: integer }
+        solved: { type: integer }
+    StudyPreferences:
+      type: object
+      required: [courseSlug, experience, focus]
+      properties:
+        courseSlug: { type: string, minLength: 1, maxLength: 160 }
+        experience: { type: string, enum: [NEW, FAMILIAR] }
+        focus: { type: string, enum: [LEARN, PRACTICE] }
     StudyOverview:
       type: object
-      required: [goal, monday, today, completed, review]
+      required: [goal, monday, today, completed, review, activity, plan]
       properties:
+        plan:
+          type: object
+          nullable: true
+          required: [preferences, courseTitle, next]
+          properties:
+            preferences: { $ref: '#/components/schemas/StudyPreferences' }
+            courseTitle: { type: string }
+            next:
+              type: object
+              nullable: true
+              required: [lessonSlug, title, exerciseId, started]
+              properties:
+                lessonSlug: { type: string }
+                title: { type: string }
+                exerciseId: { type: integer, format: int64, nullable: true }
+                started: { type: boolean }
+        activity:
+          type: object
+          required: [streak, longest, days]
+          properties:
+            streak: { type: integer, minimum: 0 }
+            longest: { type: integer, minimum: 0 }
+            days:
+              type: array
+              maxItems: 91
+              items:
+                type: object
+                required: [date, lessons]
+                properties:
+                  date: { type: string, format: date }
+                  lessons: { type: integer, minimum: 1 }
         goal: { type: integer, minimum: 1, maximum: 21, default: 3 }
         monday: { type: string, format: date }
         today: { type: integer, minimum: 1, maximum: 7 }
@@ -3757,8 +3842,9 @@ components:
           maxItems: 5
           items:
             type: object
-            required: [courseSlug, lessonSlug, title, correct, total]
+            required: [courseSlug, lessonSlug, title, correct, total, missed]
             properties:
+              missed: { type: array, items: { type: string } }
               courseSlug: { type: string }
               lessonSlug: { type: string }
               title: { type: string }

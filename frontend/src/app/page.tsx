@@ -1,5 +1,5 @@
-import { CourseCatalog } from "@/features/courses/course-catalog";
+import { Landing } from "@/features/landing/landing";
 
 export default function HomePage() {
-  return <CourseCatalog />;
+  return <Landing />;
 }

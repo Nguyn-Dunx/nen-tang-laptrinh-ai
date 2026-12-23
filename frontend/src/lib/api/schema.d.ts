@@ -405,6 +405,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/learning/study/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Chọn khóa đang xuất bản, kinh nghiệm và mục tiêu học */
+        put: operations["personalizeStudy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning/study/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tổng số bài tập, số bài đã chấm và số bài đạt ít nhất một lần */
+        get: operations["lessonPracticeTotals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/learning/continue": {
         parameters: {
             query?: never;
@@ -1684,7 +1718,39 @@ export interface components {
                 lastVerdict: "WRONG_ANSWER" | "TIME_LIMIT" | "MEMORY_LIMIT" | "RUNTIME_ERROR" | "COMPILE_ERROR";
             }[];
         };
+        PracticeTotals: {
+            exercises: number;
+            attempted: number;
+            solved: number;
+        };
+        StudyPreferences: {
+            courseSlug: string;
+            /** @enum {string} */
+            experience: "NEW" | "FAMILIAR";
+            /** @enum {string} */
+            focus: "LEARN" | "PRACTICE";
+        };
         StudyOverview: {
+            plan: {
+                preferences: components["schemas"]["StudyPreferences"];
+                courseTitle: string;
+                next: {
+                    lessonSlug: string;
+                    title: string;
+                    /** Format: int64 */
+                    exerciseId: number | null;
+                    started: boolean;
+                } | null;
+            } | null;
+            activity: {
+                streak: number;
+                longest: number;
+                days: {
+                    /** Format: date */
+                    date: string;
+                    lessons: number;
+                }[];
+            };
             /** @default 3 */
             goal: number;
             /** Format: date */
@@ -1692,6 +1758,7 @@ export interface components {
             today: number;
             completed: number[];
             review: {
+                missed: string[];
                 courseSlug: string;
                 lessonSlug: string;
                 title: string;
@@ -3796,6 +3863,62 @@ export interface operations {
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["AuthForbidden"];
+        };
+    };
+    personalizeStudy: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StudyPreferences"];
+            };
+        };
+        responses: {
+            /** @description Kế hoạch mới và gợi ý tiếp theo */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudyOverview"];
+                };
+            };
+            400: components["responses"]["ValidationError"];
+            401: components["responses"]["Unauthenticated"];
+            403: components["responses"]["AuthForbidden"];
+            404: components["responses"]["ContentNotFound"];
+        };
+    };
+    lessonPracticeTotals: {
+        parameters: {
+            query: {
+                courseSlug: string;
+                lessonSlug: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Chỉ tính kết quả DONE của người hiện tại */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeTotals"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+            404: components["responses"]["ContentNotFound"];
         };
     };
     getContinueLearning: {

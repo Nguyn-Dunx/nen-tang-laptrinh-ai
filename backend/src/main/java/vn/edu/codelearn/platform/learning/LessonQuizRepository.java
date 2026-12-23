@@ -63,8 +63,9 @@ class LessonQuizRepository {
     }
 
     Score record(long user, long quiz, List<Integer> answers, int count) {
-        return jdbc.sql(
-                        """
+        Score saved =
+                jdbc.sql(
+                                """
             INSERT INTO lesson_quiz_result AS previous(user_id,quiz_id,answers,correct_count,best_count)
             VALUES (:user,:quiz,CAST(:answers AS jsonb),:count,:count)
             ON CONFLICT (user_id,quiz_id) DO UPDATE SET answers=excluded.answers,
@@ -72,12 +73,23 @@ class LessonQuizRepository {
               attempts=previous.attempts+1,submitted_at=DEFAULT
             RETURNING answers,correct_count,best_count,attempts
             """)
+                        .param("user", user)
+                        .param("quiz", quiz)
+                        .param("answers", json.writeValueAsString(answers))
+                        .param("count", count)
+                        .query((r, i) -> score(r))
+                        .single();
+        jdbc.sql(
+                        """
+            INSERT INTO quiz_study_day(user_id,day,lesson_id)
+            SELECT r.user_id,(r.submitted_at AT TIME ZONE 'Asia/Ho_Chi_Minh')::date,q.lesson_id
+            FROM lesson_quiz_result r JOIN lesson_quiz q ON q.id=r.quiz_id
+            WHERE r.user_id=:user AND r.quiz_id=:quiz ON CONFLICT DO NOTHING
+            """)
                 .param("user", user)
                 .param("quiz", quiz)
-                .param("answers", json.writeValueAsString(answers))
-                .param("count", count)
-                .query((r, i) -> score(r))
-                .single();
+                .update();
+        return saved;
     }
 
     private Score score(ResultSet r) throws SQLException {
