@@ -49,50 +49,83 @@ mkdir -p ~/edusky
 
 Đăng xuất rồi đăng nhập lại để dùng Docker không cần `sudo`.
 
-## 2. Build và gửi lên VPS
+## 2. Cấu hình lần đầu
 
-Build trên máy của bạn. Build Maven và Next.js ngay trên VPS 4 GB sẽ tranh RAM với hệ thống đang chạy. Chạy từ repo root:
+Từ repo root trên máy của bạn, gửi [file mẫu](../infra/vps.env.example) lên VPS:
 
 ```bash
 export VPS=user@ip-cua-vps
-export TAG=$(git rev-parse --short HEAD)
+ssh $VPS 'mkdir -p ~/edusky'
+scp infra/vps.env.example $VPS:edusky/.env
+```
+
+Trên VPS, điền `DOMAIN` và các mật khẩu trong `~/edusky/.env`, mỗi mật khẩu tạo bằng `openssl rand -hex 24`, rồi chạy `chmod 600 ~/edusky/.env`. `TAG` do CI/CD tự ghi.
+
+Ba tài khoản `learner@`, `author@` và `admin@edusky.test` dùng mật khẩu `SEED_*` trong file này.
+
+## 3. CI/CD
+
+[Workflow deploy](../.github/workflows/deploy-vps.yml) chạy khi có thay đổi trên `master`, trừ khi chỉ sửa file Markdown:
+
+```mermaid
+flowchart LR
+    M["Merge vào master"] --> T["Backend CI và Frontend CI, gồm E2E"]
+    T --> I["Build image, đẩy lên GHCR"]
+    I --> S["SSH vào VPS"]
+    S --> B["Sao lưu DB"]
+    B --> U["Chạy bản mới, chờ healthy"]
+    U -->|"Lỗi"| R["Quay lại bản cũ"]
+```
+
+VPS không giữ thông tin đăng nhập registry: token tạm của lần chạy được truyền qua SSH rồi xóa. [Script deploy](../infra/vps/deploy.sh)
+
+### Khai báo trên GitHub
+
+Tạo khóa SSH chỉ dùng cho deploy:
+
+```bash
+ssh-keygen -t ed25519 -N '' -C edusky-deploy -f ~/.ssh/edusky_deploy
+ssh-copy-id -i ~/.ssh/edusky_deploy.pub $VPS
+ssh-keyscan -t ed25519 ip-cua-vps
+```
+
+So fingerprint của kết quả `ssh-keyscan` với `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` chạy trên VPS. Sau đó vào **Settings → Secrets and variables → Actions**:
+
+| Loại | Tên | Giá trị |
+| --- | --- | --- |
+| Secret | `VPS_SSH_KEY` | Toàn bộ nội dung file `~/.ssh/edusky_deploy` |
+| Secret | `VPS_KNOWN_HOSTS` | Dòng do `ssh-keyscan` in ra, không gồm dòng bắt đầu bằng `#` |
+| Variable | `VPS_USER` | User SSH, thuộc nhóm `docker` |
+| Variable | `VPS_PORT` | Bỏ trống nếu là 22. Nếu khác, thêm `-p <cổng>` khi chạy `ssh-keyscan` |
+| Variable | `VPS_HOST` | IP hoặc hostname của VPS. **Khai báo cuối cùng**, vì có biến này thì deploy mới bật |
+
+User thuộc nhóm `docker` có quyền tương đương root, nên giữ kỹ khóa này. Muốn duyệt tay trước mỗi lần deploy, thêm required reviewers cho environment `production` nếu gói GitHub của repo hỗ trợ.
+
+Chạy lần đầu bằng **Actions → Deploy to VPS → Run workflow** trên nhánh `master`.
+
+### Judge0
+
+Khi có Judge0 riêng, điền các biến `JUDGE0_*` trong `.env` trên VPS, đặt `COMPOSE_PROFILES=db,grading` và `SANDBOX_SUBMISSIONS_ENABLED=true`, rồi chạy `docker compose up -d --wait`. ID Python bằng 0 làm worker khởi động lại liên tục.
+
+### Deploy tay khi không có GitHub Actions
+
+```bash
+export TAG=$(git rev-parse HEAD)
 docker build --platform linux/amd64 -t edusky/backend:$TAG backend
 docker build --platform linux/amd64 -t edusky/web:$TAG --build-arg BACKEND_URL=http://backend:8080 frontend
 docker save edusky/backend:$TAG edusky/web:$TAG | gzip | ssh $VPS 'gunzip | docker load'
 scp -r infra/docker-compose.vps.yml infra/vps $VPS:edusky/
 ```
 
-Lần đầu, tạo file cấu hình từ [mẫu](../infra/vps.env.example):
-
-```bash
-scp infra/vps.env.example $VPS:edusky/.env
-```
-
-## 3. Chạy
-
-Trên VPS, trong `~/edusky`, điền `DOMAIN`, `TAG` và các mật khẩu vào `.env`. Tạo mật khẩu bằng `openssl rand -hex 24`.
-
-```bash
-cd ~/edusky && chmod 600 .env && nano .env
-docker compose up -d --wait
-docker compose ps
-docker stats --no-stream
-```
-
-Mở `https://<DOMAIN>`. Ba tài khoản `learner@`, `author@` và `admin@edusky.test` dùng mật khẩu `SEED_*` trong `.env`.
-
-Khi có Judge0 riêng, điền các biến `JUDGE0_*`, đặt `COMPOSE_PROFILES=db,grading` và `SANDBOX_SUBMISSIONS_ENABLED=true`, rồi chạy lại `docker compose up -d --wait`. ID Python bằng 0 làm worker khởi động lại liên tục.
+Trên VPS, sửa `TAG` và đặt `IMAGE_PREFIX=edusky` trong `.env`, rồi chạy `docker compose up -d --wait`.
 
 ## 4. Vận hành
 
-**Cập nhật:** lặp lại bước 2, sửa `TAG` trong `.env`, chạy `docker compose up -d --wait`. API gián đoạn trong lúc khởi động lại, ước tính 15–20 giây (khởi động đo được 11 giây trên máy dev). Quay lại `TAG` cũ nếu có lỗi và schema tương thích.
+**Cập nhật:** merge vào `master`. API gián đoạn trong lúc khởi động lại, ước tính 15–20 giây (khởi động đo được 11 giây trên máy dev).
 
-**Dọn ổ đĩa:** sau khi bản mới chạy ổn, xóa image không còn dùng quá 7 ngày. Lệnh này không động tới volume dữ liệu.
+**Rollback:** nếu bản mới không healthy, script tự quay lại bản cũ. Nếu lỗi chỉ lộ ra sau đó, chạy workflow bằng tay và nhập SHA đầy đủ của commit cũ vào `existing_tag`. Code quay lại nhưng schema thì không, nên kiểm tra migration trước. Bản dump trước mỗi lần deploy nằm ở `~/edusky/backup/pre-deploy-*.dump`, giữ 5 bản gần nhất.
 
-```bash
-docker image prune -a --filter "until=168h"
-df -h / && docker system df
-```
+**Ổ đĩa:** mỗi lần deploy tự xóa image EduSky cũ, chỉ giữ bản hiện tại và bản liền trước. Kiểm tra bằng `df -h /` và `docker system df`.
 
 **Sao lưu hằng ngày:** thêm vào `crontab -e` trên VPS. Lệnh giữ 7 bản và cần sao chép thêm ra máy khác.
 
@@ -106,6 +139,7 @@ Diễn tập khôi phục theo [hướng dẫn restore](DEPLOYMENT.md#diễn-t�
 
 ## Checklist
 
+- [ ] Workflow `Deploy to VPS` chạy xanh và rollback đã diễn tập một lần.
 - [ ] `docker compose ps` báo `healthy` và HTTPS hoạt động.
 - [ ] `.env` có quyền 600, mật khẩu khác nhau và không nằm trong Git.
 - [ ] Bản sao lưu đã khôi phục thử và có một bản nằm ngoài VPS.

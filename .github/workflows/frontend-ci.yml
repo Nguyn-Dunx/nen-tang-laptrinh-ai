@@ -1,9 +1,8 @@
 name: Frontend CI
 
 on:
-  push:
-    branches: [master, main]
-    paths: ['frontend/**', 'backend/**', 'infra/**', 'docs/api/openapi.yaml', '.github/workflows/frontend-ci.yml']
+  # Called by deploy-vps.yml for master.
+  workflow_call:
   pull_request:
     paths: ['frontend/**', 'backend/**', 'infra/**', 'docs/api/openapi.yaml', '.github/workflows/frontend-ci.yml']
   workflow_dispatch:

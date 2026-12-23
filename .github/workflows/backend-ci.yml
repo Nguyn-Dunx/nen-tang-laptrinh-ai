@@ -1,8 +1,8 @@
 name: Backend CI
 
 on:
-  push:
-    branches: [master]
+  # Called by deploy-vps.yml for master.
+  workflow_call:
   pull_request:
     types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
@@ -80,5 +80,6 @@ jobs:
           docker compose --env-file .env.example -f infra/docker-compose.staging.yml --profile grading config --quiet
           DOMAIN=ci.example.test TAG=ci docker compose --env-file .env.example -f infra/docker-compose.vps.yml --profile db --profile grading config --quiet
           bash -n infra/verify-postgres-restore.sh
+          bash -n infra/vps/deploy.sh
       - name: Build backend image
         run: docker build --tag codelearn/backend:ci .

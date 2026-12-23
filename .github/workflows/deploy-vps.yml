@@ -1,0 +1,116 @@
+name: Deploy to VPS
+
+on:
+  push:
+    branches: [master]
+    paths-ignore: ['**/*.md']
+  workflow_dispatch:
+    inputs:
+      existing_tag:
+        description: Commit SHA of an image that was already built. Skips tests and build, for rollback.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  backend-ci:
+    if: ${{ !inputs.existing_tag }}
+    uses: ./.github/workflows/backend-ci.yml
+
+  frontend-ci:
+    if: ${{ !inputs.existing_tag }}
+    uses: ./.github/workflows/frontend-ci.yml
+
+  images:
+    needs: [backend-ci, frontend-ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - name: backend
+            context: backend
+            args: ''
+          - name: web
+            context: frontend
+            args: BACKEND_URL=http://backend:8080
+    steps:
+      - uses: actions/checkout@v6
+      - name: Resolve image prefix
+        run: echo "IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          platforms: linux/amd64
+          push: true
+          provenance: false
+          build-args: ${{ matrix.args }}
+          tags: ${{ env.IMAGE_PREFIX }}/${{ matrix.name }}:${{ github.sha }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,scope=${{ matrix.name }},mode=max
+
+  deploy:
+    needs: images
+    # Stays skipped until the repository variable VPS_HOST exists.
+    if: >-
+      ${{ !failure() && !cancelled() && github.ref == 'refs/heads/master' && vars.VPS_HOST != ''
+      && (needs.images.result == 'success' || inputs.existing_tag) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    env:
+      VPS_HOST: ${{ vars.VPS_HOST }}
+      VPS_USER: ${{ vars.VPS_USER }}
+      VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+      RELEASE_TAG: ${{ inputs.existing_tag || github.sha }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          [[ $RELEASE_TAG =~ ^[0-9a-f]{40}$ ]] || { echo '::error::The tag must be a full commit SHA'; exit 1; }
+          install -d -m 700 ~/.ssh
+          (umask 077; printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy; printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts)
+          cat > ~/.ssh/config <<EOF
+          Host vps
+            HostName $VPS_HOST
+            User $VPS_USER
+            Port $VPS_PORT
+            IdentityFile ~/.ssh/deploy
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ServerAliveInterval 30
+          EOF
+      - name: Upload release files
+        run: |
+          ssh vps 'mkdir -p edusky/incoming edusky/vps/bin'
+          scp infra/docker-compose.vps.yml infra/vps/Caddyfile vps:edusky/incoming/
+          scp infra/vps/deploy.sh vps:edusky/vps/bin/deploy.sh
+      - name: Release
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY_USER: ${{ github.actor }}
+        run: |
+          printf '%s' "$REGISTRY_TOKEN" | ssh vps \
+            "bash edusky/vps/bin/deploy.sh 'ghcr.io/${GITHUB_REPOSITORY,,}' '$RELEASE_TAG' '$REGISTRY_USER'"

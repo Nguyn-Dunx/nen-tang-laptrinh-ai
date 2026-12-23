@@ -38,7 +38,7 @@ services:
 
   web:
     <<: *service
-    image: edusky/web:${TAG:?Set TAG}
+    image: ${IMAGE_PREFIX:-edusky}/web:${TAG:?Set TAG}
     build:
       context: ../frontend
       args:
@@ -56,7 +56,7 @@ services:
 
   backend:
     <<: *service
-    image: edusky/backend:${TAG:?Set TAG}
+    image: ${IMAGE_PREFIX:-edusky}/backend:${TAG:?Set TAG}
     build:
       context: ../backend
     mem_limit: 1024m
@@ -110,7 +110,7 @@ services:
 
   worker:
     <<: *service
-    image: edusky/backend:${TAG:?Set TAG}
+    image: ${IMAGE_PREFIX:-edusky}/backend:${TAG:?Set TAG}
     profiles: [grading]
     mem_limit: 512m
     cpu_shares: 512

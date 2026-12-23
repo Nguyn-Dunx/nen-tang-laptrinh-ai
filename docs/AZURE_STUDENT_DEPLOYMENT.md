@@ -335,7 +335,7 @@ Lệnh `shutdown` bên trong VM vẫn bị tính phí compute. Ổ đĩa và IP 
 
 ### Dừng hệ thống cũ
 
-1. Vô hiệu hóa workflow `build-acr.yml` trong GitHub → Actions. Mỗi lần push lên `master`, nó vẫn deploy vào Container Apps cũ.
+1. Workflow deploy vào Container Apps đã được thay bằng [CI/CD qua SSH](VPS_DEPLOYMENT.md#3-cicd). Xóa secret `AZURE_CREDENTIALS`, `ACR_USERNAME` và `ACR_PASSWORD` trên GitHub. Rule SSH ở bước 2 chỉ nhận IP của bạn, nên VM này cần deploy tay hoặc self-hosted runner.
 2. Chạy ổn định vài ngày, đối chiếu số tài khoản, khóa học và bài nộp.
 3. Giữ `edusky.dump` ở nơi riêng tư, rồi xóa resource group `rg-edusky-prod`, project Neon và Upstash.
 
