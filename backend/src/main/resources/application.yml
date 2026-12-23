@@ -69,6 +69,11 @@ app:
       enabled: ${AUTH_MAIL_ENABLED:false}
       from: ${AUTH_MAIL_FROM:}
       link-origin: ${AUTH_LINK_ORIGIN:}
+  seed-accounts:
+    enabled: ${SEED_ACCOUNTS_ENABLED:false}
+    learner-password: ${SEED_LEARNER_PASSWORD:}
+    author-password: ${SEED_AUTHOR_PASSWORD:}
+    admin-password: ${SEED_ADMIN_PASSWORD:}
   sandbox:
     submissions-enabled: ${SANDBOX_SUBMISSIONS_ENABLED:true}
   ops:

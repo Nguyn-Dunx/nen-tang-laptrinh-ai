@@ -1,6 +1,6 @@
 - **Mục đích** Chạy Spring Boot và test PostgreSQL trên máy dev.
 - **Đối tượng đọc** Dev mới và reviewer cần tái lập.
-- **Cập nhật lần cuối** 2026-11-25
+- **Cập nhật lần cuối** 2026-12-23
 - **Owner** Backend
 
 # Thiết lập môi trường local
@@ -23,6 +23,7 @@ bash ./mvnw -Dspring-boot.run.profiles=dev spring-boot:run
 | `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD` | Redis cho rate limit và hàng đợi submission. Compose dev chỉ bind Redis vào loopback. |
 | `SERVER_PORT`, `SERVER_ADDRESS` | Cổng mặc định `8080`. Address của profile `dev` mặc định `127.0.0.1`. |
 | `FRONTEND_ORIGINS` | Danh sách origin phân cách bằng dấu phẩy. Local mặc định localhost và 127.0.0.1 cổng 3000. |
+| `SEED_ACCOUNTS_ENABLED`, `SEED_LEARNER_PASSWORD`, `SEED_AUTHOR_PASSWORD`, `SEED_ADMIN_PASSWORD` | Tạo tài khoản mẫu cho ba vai trò. Profile `dev` bật sẵn với mật khẩu bên dưới. Ngoài `dev` mặc định tắt, khi bật cần đủ ba mật khẩu riêng từ 15 ký tự. |
 | `TEST_DB_URL`, `TEST_DB_USER`, `TEST_DB_PASSWORD` | Datasource riêng cho integration test. |
 
 Tạo `codelearn_test` một lần từ repo root khi dùng cấu hình mẫu. Đổi user, password và cổng theo `.env` local nếu khác.
@@ -40,6 +41,16 @@ $env:REDIS_PASSWORD = 'redis_dev_password'
 ```
 
 Trên macOS/Linux, export các biến `TEST_DB_*` và `REDIS_*` tương ứng rồi chạy `bash ./mvnw verify`. Dùng PostgreSQL và Redis local dành cho phát triển. Nếu cổng DB bị chiếm, đổi `DB_PORT` và URL test. Nếu readiness lỗi, xem `docker compose --env-file .env -f infra/docker-compose.dev.yml ps` và log Flyway. Dừng API bằng `Ctrl+C`. Từ repo root, chạy `docker compose --env-file .env -f infra/docker-compose.dev.yml down` để giữ volume.
+
+## Tài khoản mẫu
+
+Profile `dev` tạo các tài khoản sau khi API khởi động, nếu email chưa tồn tại. ID do database cấp nên có thể khác nhau giữa các máy. Mật khẩu này công khai trong repo, chỉ dùng ở local.
+
+| Vai trò | Email | Mật khẩu |
+| --- | --- | --- |
+| `LEARNER` | `learner@edusky.test` | `LearnerPassword123!` |
+| `AUTHOR` | `author@edusky.test` | `AuthorPassword123!` |
+| `ADMIN` | `admin@edusky.test` | `AdminPassword123!` |
 
 ## Sandbox: nộp bài và worker
 

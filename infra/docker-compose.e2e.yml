@@ -20,6 +20,7 @@ services:
       AUTH_RATE_IP_REQUESTS: "500"
       AUTH_RATE_ACCOUNT_REQUESTS: "30"
       AUTH_REQUIRE_VERIFIED_EMAIL: "true"
+      SEED_ACCOUNTS_ENABLED: "false"
       TUTOR_ENABLED: "false"
       AUTH_MAIL_ENABLED: "true"
       AUTH_MAIL_FROM: edusky-e2e@example.test
@@ -47,6 +48,7 @@ services:
       AUTH_RATE_IP_REQUESTS: "500"
       AUTH_RATE_ACCOUNT_REQUESTS: "30"
       AUTH_REQUIRE_VERIFIED_EMAIL: "true"
+      SEED_ACCOUNTS_ENABLED: "false"
       READINESS_COMPONENTS: readinessState,db,redis
       TUTOR_ENABLED: "false"
       SANDBOX_SUBMISSIONS_ENABLED: "false"

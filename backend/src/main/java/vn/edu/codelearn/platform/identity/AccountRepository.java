@@ -67,6 +67,20 @@ class AccountRepository implements AuthorDirectory {
                 .optional();
     }
 
+    boolean insertVerified(String email, String passwordHash, Account.Role role) {
+        return jdbc.sql(
+                                """
+                INSERT INTO account (email, password_hash, role, email_verified_at)
+                VALUES (:email, :passwordHash, :role, CURRENT_TIMESTAMP)
+                ON CONFLICT (email) DO NOTHING
+                """)
+                        .param("email", email)
+                        .param("passwordHash", passwordHash)
+                        .param("role", role.name())
+                        .update()
+                == 1;
+    }
+
     Optional<Account> findByEmail(String email) {
         return jdbc.sql("SELECT " + ACCOUNT_COLUMNS + " FROM account WHERE email = :email")
                 .param("email", email)
