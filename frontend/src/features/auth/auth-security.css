@@ -1,7 +1,7 @@
 .auth-forgot-link {
   justify-self: end;
   color: var(--teal);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   margin-top: -8px;
 }
@@ -12,7 +12,7 @@
 }
 .security-layout {
   display: grid;
-  grid-template-columns: minmax(0, 570px) minmax(0, 320px);
+  grid-template-columns: minmax(0, 35.625rem) minmax(0, 20rem);
   justify-content: center;
   gap: 64px;
   align-items: start;
@@ -35,11 +35,11 @@
   margin-bottom: 25px;
 }
 .security-card h1 {
-  font-size: 29px;
+  font-size: 1.8125rem;
   margin-bottom: 14px;
 }
 .security-description {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
   margin-bottom: 28px;
 }
@@ -48,12 +48,12 @@
   color: var(--teal);
 }
 .security-guidance h2 {
-  font-size: 20px;
+  font-size: 1.25rem;
   margin: 20px 0 16px;
   color: var(--ink);
 }
 .security-guidance p {
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.9;
   color: var(--muted);
 }
@@ -79,7 +79,7 @@
   text-align: center;
   margin: 24px 0 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .security-alternate a {
   color: var(--teal);
@@ -90,13 +90,13 @@
   gap: 18px;
 }
 .security-confirm h2 {
-  font-size: 19px;
+  font-size: 1.1875rem;
   margin: 0;
 }
 .security-confirm p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .security-confirm > .button {
   justify-self: start;
@@ -118,12 +118,12 @@
   color: var(--success);
 }
 .security-result h2 {
-  font-size: 23px;
+  font-size: 1.4375rem;
   margin: 0;
 }
 .security-result p {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin: 0 0 6px;
 }
 .security-success {
@@ -134,7 +134,7 @@
   border-radius: 10px;
   background: var(--success-soft);
   color: var(--success);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .security-success svg {
   margin-top: 2px;
@@ -142,7 +142,7 @@
 }
 .security-success p {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: inherit;
 }
 .security-success strong {
@@ -167,7 +167,7 @@
   color: var(--warning);
 }
 .verification-notice strong {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .verification-notice .text-link {
   margin-left: auto;
@@ -185,12 +185,12 @@
   margin-bottom: 40px;
 }
 .account-heading h1 {
-  font-size: 32px;
+  font-size: 2rem;
   margin-bottom: 8px;
 }
 .account-heading p {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin: 0;
 }
 .account-avatar {
@@ -202,7 +202,7 @@
   border-radius: 18px;
   color: white;
   background: var(--navy);
-  font-size: 30px;
+  font-size: 1.875rem;
   font-weight: 600;
 }
 .account-layout {
@@ -218,7 +218,7 @@
   padding: 28px;
 }
 .account-details h2 {
-  font-size: 20px;
+  font-size: 1.25rem;
   margin-bottom: 24px;
 }
 .account-details dl {
@@ -235,11 +235,11 @@
   align-items: center;
   gap: 9px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .account-details dd {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -261,11 +261,11 @@
   gap: 36px;
 }
 .account-action h2 {
-  font-size: 20px;
+  font-size: 1.25rem;
   margin: 15px 0 12px;
 }
 .account-action p {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
   line-height: 1.9;
 }
@@ -277,14 +277,14 @@
   display: grid;
   justify-items: start;
   gap: 18px;
-  max-width: 620px;
+  max-width: 38.75rem;
   margin: 60px auto;
 }
 .account-access > svg {
   color: var(--teal);
 }
 .account-access h1 {
-  font-size: 30px;
+  font-size: 1.875rem;
   margin: 0;
 }
 .account-access p {
@@ -317,16 +317,16 @@
     padding: 26px 22px;
   }
   .security-card h1 {
-    font-size: 25px;
+    font-size: 1.5625rem;
   }
   .security-form .input {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .security-guidance {
     padding: 8px 4px;
   }
   .security-guidance h2 {
-    font-size: 19px;
+    font-size: 1.1875rem;
   }
   .account-page {
     padding-top: 32px;
@@ -336,13 +336,13 @@
     margin-bottom: 28px;
   }
   .account-heading h1 {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
   .account-avatar {
     width: 58px;
     height: 58px;
     border-radius: 14px;
-    font-size: 26px;
+    font-size: 1.625rem;
   }
   .account-layout {
     grid-template-columns: 1fr;

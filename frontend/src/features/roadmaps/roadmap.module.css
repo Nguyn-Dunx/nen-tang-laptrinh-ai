@@ -3,7 +3,7 @@
 }
 
 .headline {
-  max-width: 760px;
+  max-width: 47.5rem;
   margin-bottom: 28px;
 }
 .headline h1 {
@@ -40,7 +40,7 @@
 }
 .layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 310px);
+  grid-template-columns: minmax(0, 1fr) minmax(16.25rem, 19.375rem);
   gap: 22px;
   align-items: start;
 }
@@ -129,7 +129,7 @@
 }
 .node:only-child {
   grid-column: 1 / -1;
-  width: min(100%, 290px);
+  width: min(100%, 18.125rem);
   justify-self: center;
 }
 .node {
@@ -310,7 +310,7 @@
   min-width: 0;
 }
 .form > input {
-  max-width: 440px;
+  max-width: 27.5rem;
 }
 .form select,
 .form input,

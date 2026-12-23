@@ -14,7 +14,7 @@
   padding-block: 74px 78px;
 }
 .intro h1 {
-  font-size: clamp(41px, 4.45vw, 66px);
+  font-size: clamp(2.5625rem, 4.45vw, 4.125rem);
   letter-spacing: -0.04em;
   line-height: 1.16;
   margin: 0;
@@ -25,9 +25,9 @@
   color: var(--teal);
 }
 .intro p {
-  max-width: 475px;
+  max-width: 29.6875rem;
   color: #395369;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.78;
   margin: 24px 0 33px;
 }
@@ -57,7 +57,7 @@
   background: var(--navy);
   color: white;
   padding: 14px 21px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   border-radius: 9px;
 }
 .actions a:first-child:hover {
@@ -86,7 +86,7 @@
   border-bottom: 1px solid #355068;
 }
 .head strong {
-  font: 15px var(--font-mono);
+  font: 0.9375rem var(--font-mono);
   display: flex;
   gap: 11px;
   align-items: center;
@@ -102,7 +102,7 @@
   background: none;
   border: 0;
   color: #e5eff9;
-  font-size: 13px;
+  font-size: 0.8125rem;
   padding: 4px;
 }
 .head button:hover {
@@ -116,7 +116,7 @@
   padding: 13px;
 }
 .code {
-  font: clamp(12px, 1.01vw, 15px)/2.6 var(--font-mono);
+  font: clamp(0.75rem, 1.01vw, 0.9375rem)/2.6 var(--font-mono);
   color: #a6ddff;
   align-self: center;
   padding: 14px 0 14px 9px;
@@ -244,7 +244,7 @@
 }
 .slider span {
   color: #e2eaf2;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .slider div {
   gap: 10px;
@@ -278,11 +278,11 @@
   line-height: 1.35;
 }
 .home h2 {
-  font-size: clamp(23px, 2.1vw, 30px);
+  font-size: clamp(1.4375rem, 2.1vw, 1.875rem);
 }
 .courses {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(209px, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(13.0625rem, 100%), 1fr));
   gap: 26px 20px;
 }
 .courses a {
@@ -291,7 +291,7 @@
 }
 .courses a:only-child {
   display: grid;
-  grid-template-columns: minmax(180px, 32%) 1fr;
+  grid-template-columns: minmax(11.25rem, 32%) 1fr;
   gap: 6px 30px;
   align-items: end;
 }
@@ -306,7 +306,7 @@
   flex-shrink: 0;
 }
 .courses h3 {
-  font-size: 19px;
+  font-size: 1.1875rem;
   margin-top: 17px;
 }
 .courses p,
@@ -329,7 +329,7 @@
     font-size: 3.95vw;
   }
   .intro p {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .actions {
     gap: 16px;
@@ -338,7 +338,7 @@
     padding-left: 0;
   }
   .stage {
-    min-width: 150px;
+    min-width: 9.375rem;
   }
   .bot {
     scale: 0.78;
@@ -347,7 +347,7 @@
     gap: 11px;
   }
   .slider span {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 }
 @media (max-width: 940px) {
@@ -356,18 +356,18 @@
   }
   .hero {
     grid-template-columns: 1fr;
-    max-width: 665px;
+    max-width: 41.5625rem;
     gap: 38px;
     padding-block: 50px;
   }
   .intro h1 {
-    font-size: clamp(34px, 7vw, 54px);
+    font-size: clamp(2.125rem, 7vw, 3.375rem);
   }
   .intro p {
     margin: 17px 0 24px;
   }
   .code {
-    font-size: 14px;
+    font-size: 0.875rem;
     padding-left: 10px;
   }
   .bot {
@@ -380,20 +380,20 @@
     gap: 27px;
   }
   .intro h1 {
-    font-size: clamp(30px, 8.9vw, 48px);
+    font-size: clamp(1.875rem, 8.9vw, 3rem);
   }
   .intro p {
-    font-size: 15px;
+    font-size: 0.9375rem;
   }
   .actions {
     gap: 14px;
   }
   .actions a:first-child {
     padding: 12px;
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .actions a:last-child {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .panel {
     display: flex;
@@ -408,7 +408,7 @@
     scale: 0.77;
   }
   .code {
-    font-size: 13px;
+    font-size: 0.8125rem;
     padding: 0 0 4px;
     line-height: 2.15;
     align-self: stretch;

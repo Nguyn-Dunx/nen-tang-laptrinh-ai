@@ -13,7 +13,7 @@
 
 .panelHeader h2 {
   margin: 0;
-  font-size: 20px;
+  font-size: 1.25rem;
 }
 
 .totalBadge {
@@ -22,7 +22,7 @@
 
 .filterBar {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(220px, 1fr);
+  grid-template-columns: minmax(0, 1.5fr) minmax(13.75rem, 1fr);
   gap: 16px;
   align-items: end;
 }
@@ -50,7 +50,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -78,7 +78,7 @@
 
 .userMain {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(240px, 280px);
+  grid-template-columns: minmax(0, 1fr) minmax(15rem, 17.5rem);
   gap: 16px 24px;
   align-items: start;
 }
@@ -99,14 +99,14 @@
 
 .userId {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
 .userEmail {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -119,7 +119,7 @@
   border-radius: 5px;
   background: var(--surface-muted);
   color: var(--navy);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
 }
 
@@ -128,7 +128,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -147,7 +147,7 @@
   gap: 5px;
   padding: 3px 9px;
   border-radius: 5px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
@@ -188,7 +188,7 @@
   display: flex;
   align-items: flex-start;
   gap: 6px;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -212,7 +212,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.55;
 }
 
@@ -245,7 +245,7 @@
 .emptyBox p {
   margin: 0;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 @media (max-width: 780px) {
