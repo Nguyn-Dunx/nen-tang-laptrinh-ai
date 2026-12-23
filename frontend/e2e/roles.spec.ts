@@ -16,6 +16,12 @@ test("learner registration opens the learning space and author drafts stay outsi
     .getByRole("button", { name: "Tạo tài khoản", exact: true })
     .click();
   await expect(page).toHaveURL(/\/dashboard$/);
+  const onboarding = page.getByRole("region", { name: "Kế hoạch cá nhân" });
+  await expect(onboarding.getByLabel("Khóa muốn học")).toBeVisible();
+  await onboarding.getByRole("button", { name: "Để sau" }).click();
+  await expect(
+    onboarding.getByRole("button", { name: "Tạo kế hoạch" }),
+  ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Góc học tập", exact: true }),
   ).toBeVisible();

@@ -2,6 +2,9 @@
 
 import { Code2, Play, RotateCcw } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useAuth } from "@/features/auth/use-auth";
+import { useDraftCode } from "@/features/sandbox/use-draft-code";
 import {
   isWebSourceChanged,
   previewDocument,
@@ -22,7 +25,9 @@ const labels: Record<WebLanguage, string> = {
 export function WebPlayground({
   initial = webExample,
   language = "html",
+  block = 0,
 }: {
+  block?: number;
   initial?: WebSource;
   language?: WebLanguage;
 }) {
@@ -33,7 +38,15 @@ export function WebPlayground({
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [original] = useState(initial);
-  const [source, setSource] = useState(original);
+  const auth = useAuth();
+  const pathname = usePathname();
+  const [raw, save, draftStatus] = useDraftCode(
+    "web:" + pathname + ":" + block + ":" + language,
+    auth.user?.id,
+    JSON.stringify(original),
+  );
+  const source = restoreSource(raw, original);
+  const setSource = (next: WebSource) => save(JSON.stringify(next));
   const [selected, setSelected] = useState(language);
   const [confirmReset, setConfirmReset] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
@@ -178,6 +191,7 @@ export function WebPlayground({
           Mã {labels[selected]}
         </label>
         <textarea
+          disabled={auth.isPending}
           ref={textareaRef}
           id={textId}
           className={styles.source}
@@ -192,7 +206,7 @@ export function WebPlayground({
           {tooLong ? (
             <span role="alert">Mỗi vùng mã có tối đa 20.000 ký tự.</span>
           ) : (
-            <span>Chạy thử trong trình duyệt.</span>
+            <span>{draftStatus}</span>
           )}
           <span>{source[selected].length.toLocaleString("vi-VN")}/20.000</span>
         </div>
@@ -218,10 +232,23 @@ export function WebPlayground({
   );
 }
 
+function restoreSource(raw: string, original: WebSource): WebSource {
+  try {
+    const parsed = JSON.parse(raw);
+    if (webLanguages.every((key) => typeof parsed?.[key] === "string"))
+      return parsed;
+  } catch {
+    /* A damaged draft must not block the editor. */
+  }
+  return original;
+}
+
 export function WebCodeExample({
   code,
   language,
+  block,
 }: {
+  block: number;
   code: string;
   language: WebLanguage;
 }) {
@@ -234,6 +261,7 @@ export function WebCodeExample({
       <summary>Thử đoạn {labels[language]}</summary>
       {open && (
         <WebPlayground
+          block={block}
           language={language}
           initial={{
             html: webExample.html,

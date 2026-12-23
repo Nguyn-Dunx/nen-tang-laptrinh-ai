@@ -10,8 +10,10 @@ import { learningQueries } from "./learning-api";
 
 export function ContinueLearning({
   showEmpty = false,
+  preferred,
 }: {
   showEmpty?: boolean;
+  preferred?: string;
 }) {
   const { user } = useAuth();
   const latest = useQuery(learningQueries.continue(user?.id));
@@ -20,7 +22,7 @@ export function ContinueLearning({
   const fallback =
     first.data?.items.find((c) => c.slug === "python-co-ban") ??
     first.data?.items[0];
-  const slug = item?.courseSlug ?? fallback?.slug;
+  const slug = item?.courseSlug ?? preferred ?? fallback?.slug;
   const detail = useQuery({
     ...catalogQueries.course(slug ?? ""),
     enabled: !!slug,

@@ -56,7 +56,11 @@ export const Markdown = memo(function Markdown({
                   }
                 />
                 {language && text && (
-                  <WebCodeExample code={text} language={language} />
+                  <WebCodeExample
+                    code={text}
+                    language={language}
+                    block={node?.position?.start.offset ?? 0}
+                  />
                 )}
               </>
             );

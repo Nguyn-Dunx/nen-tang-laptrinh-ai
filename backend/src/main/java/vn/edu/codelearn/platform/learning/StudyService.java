@@ -4,9 +4,12 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.Arrays;
+import java.util.List;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.codelearn.platform.common.ApiException;
 import vn.edu.codelearn.platform.identity.CurrentUser;
 
 @Service
@@ -15,9 +18,41 @@ class StudyService {
     private final CurrentUser current;
     private final JdbcClient jdbc;
 
-    StudyService(CurrentUser current, JdbcClient jdbc) {
+    private final StudyActivity activity;
+    private final StudyPlan plan;
+
+    StudyService(CurrentUser current, JdbcClient jdbc, StudyActivity activity, StudyPlan plan) {
         this.current = current;
         this.jdbc = jdbc;
+        this.activity = activity;
+        this.plan = plan;
+    }
+
+    @Transactional
+    StudyController.Overview personalize(StudyPlan.Preferences input) {
+        long id = current.id();
+        plan.save(id, input);
+        return overview(id);
+    }
+
+    @Transactional(readOnly = true)
+    StudyController.Practice practice(String course, String lesson) {
+        return jdbc.sql(
+                        """
+            SELECT count(DISTINCT e.id),count(DISTINCT s.exercise_id),
+              count(DISTINCT s.exercise_id) FILTER (WHERE s.verdict='ACCEPTED')
+            FROM published_lesson l LEFT JOIN exercise e ON e.lesson_id=l.id
+            LEFT JOIN submission s ON s.exercise_id=e.id AND s.user_id=:user AND s.status='DONE'
+            WHERE l.course_slug=:course AND l.slug=:lesson GROUP BY l.id
+            """)
+                .param("course", course)
+                .param("lesson", lesson)
+                .param("user", current.id())
+                .query(
+                        (r, i) ->
+                                new StudyController.Practice(r.getInt(1), r.getInt(2), r.getInt(3)))
+                .optional()
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND"));
     }
 
     @Transactional
@@ -67,13 +102,18 @@ class StudyService {
                 monday,
                 now.getDayOfWeek().getValue(),
                 Arrays.stream(days).boxed().toList(),
-                review(id));
+                review(id),
+                activity.load(id, now),
+                plan.read(id));
     }
 
     private java.util.List<StudyController.Review> review(long id) {
         return jdbc.sql(
                         """
-           SELECT l.course_slug,l.slug,l.title,r.correct_count,jsonb_array_length(q.questions) AS total
+           SELECT l.course_slug,l.slug,l.title,r.correct_count,jsonb_array_length(q.questions) AS total,
+             ARRAY(SELECT question->>'prompt'
+               FROM jsonb_array_elements(q.questions) WITH ORDINALITY AS item(question,n)
+               WHERE (r.answers->>((n-1)::int))::int <> (question->>'correctIndex')::int ORDER BY n) AS missed
            FROM lesson_quiz_result r JOIN lesson_quiz q ON q.id=r.quiz_id
            JOIN published_lesson l ON l.id=q.lesson_id
            WHERE r.user_id=:id AND r.correct_count<jsonb_array_length(q.questions)
@@ -88,7 +128,8 @@ class StudyService {
                                         r.getString("slug"),
                                         r.getString("title"),
                                         r.getInt("correct_count"),
-                                        r.getInt("total")))
+                                        r.getInt("total"),
+                                        List.of((String[]) r.getArray("missed").getArray())))
                 .list();
     }
 }

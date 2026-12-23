@@ -9,6 +9,17 @@ export function authorDraftKey(accountId: number) {
 export function clearSessionDrafts(preserveGuest: boolean) {
   if (typeof window === "undefined") return;
 
+  if (!preserveGuest) {
+    try {
+      const keys = Object.keys(localStorage).filter((key) =>
+        key.startsWith(DRAFT_PREFIX),
+      );
+      for (const key of keys) localStorage.removeItem(key);
+    } catch {
+      // Some browsers block persistent storage.
+    }
+  }
+
   try {
     const keys = Array.from({ length: sessionStorage.length }, (_, index) =>
       sessionStorage.key(index),

@@ -1,0 +1,207 @@
+.summary {
+  margin: 18px 0 28px;
+  padding: 22px 0 0;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.summary h2 {
+  font-size: 21px;
+  margin: 0;
+}
+.summary p {
+  margin: 9px 0 17px;
+  color: var(--muted);
+}
+.summary a {
+  padding: 11px 0;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+}
+.summary strong {
+  color: var(--teal);
+  font-weight: 600;
+}
+.summary a:hover strong {
+  text-decoration: underline;
+}
+.plan {
+  padding: 23px 0 21px;
+  border-bottom: 1px solid var(--line);
+}
+.plan h2 {
+  font-size: 20px;
+}
+.plan p {
+  color: var(--muted);
+  margin: 8px 0 0;
+}
+.plan a {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  color: var(--teal);
+  margin-top: 9px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.plan a:hover {
+  text-decoration: underline;
+}
+.plan fieldset {
+  border: 0;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  min-width: 0;
+}
+.plan label {
+  font-weight: 600;
+  font-size: 13px;
+}
+.plan select {
+  width: 100%;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  background: white;
+  border-radius: 7px;
+  font-weight: 400;
+  padding: 10px 6px;
+  display: block;
+  margin-top: 6px;
+}
+.plan form p {
+  margin: 12px 0 16px;
+  font-size: 13px;
+}
+.plan form p[role="alert"] {
+  color: var(--danger);
+}
+.plan form > button {
+  margin-right: 18px;
+}
+.activity {
+  margin-top: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.activity h2,
+.legend,
+.legend span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.activity h2 svg {
+  color: #bd4808;
+  fill: #ffcb83;
+}
+.activity span,
+.activity output,
+.activity details {
+  color: var(--muted);
+  font-size: 12px;
+}
+.calendar {
+  display: grid;
+  grid-template-columns: 24px repeat(13, minmax(0, 1fr));
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
+  gap: 4px;
+  margin: 17px 2px 12px;
+  align-items: center;
+}
+.calendar span {
+  grid-column: 1;
+  line-height: 1;
+}
+.calendar span:nth-child(2) {
+  grid-row: 3;
+}
+.calendar span:nth-child(3) {
+  grid-row: 5;
+}
+.calendar span:nth-child(4) {
+  grid-row: 7;
+}
+.calendar span:first-child {
+  grid-row: 1;
+}
+.calendar button {
+  aspect-ratio: 1;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  padding: 0;
+}
+.calendar button,
+.legend i {
+  background: #e9eff3;
+  border-radius: 4px;
+}
+.calendar button[data-count="1"],
+.legend i:nth-child(2) {
+  background: #9de0cb;
+}
+.calendar button[data-count="2"],
+.legend i:nth-child(3) {
+  background: #369f8b;
+}
+.calendar button[data-count="3"],
+.legend i:nth-child(4) {
+  background: #095d54;
+}
+.calendar button:is(:hover, [aria-pressed="true"]) {
+  outline: 2px solid var(--navy);
+  outline-offset: 0;
+}
+.calendar button:focus-visible {
+  outline: 3px double var(--navy);
+}
+.legend {
+  justify-content: space-between;
+  margin-bottom: 6px;
+  flex-wrap: wrap;
+}
+.legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+}
+.activity summary,
+.activity + :global(.study-review) summary {
+  color: var(--teal);
+  cursor: pointer;
+  font-size: 13px;
+}
+.activity + :global(.study-review) {
+  margin-top: 24px;
+}
+.activity + :global(.study-review) details {
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+.activity + :global(.study-review) ul {
+  padding-left: 18px;
+  font-size: 13px;
+  margin: 6px 0;
+}
+.activity details p {
+  padding-top: 8px;
+}
+@media (max-width: 700px) {
+  .plan fieldset {
+    grid-template-columns: 1fr;
+  }
+  .plan h2 {
+    font-size: 18px;
+  }
+  .calendar {
+    max-width: 400px;
+  }
+}

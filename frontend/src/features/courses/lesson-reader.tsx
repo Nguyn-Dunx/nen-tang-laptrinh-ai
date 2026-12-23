@@ -18,6 +18,7 @@ import { Markdown } from "@/components/markdown";
 import { useAuth } from "@/features/auth/use-auth";
 import { learningQueries } from "@/features/learning/learning-api";
 import { LessonProgress } from "@/features/learning/lesson-progress";
+import { LessonSummary } from "@/features/learning/lesson-summary";
 import { CourseProgress } from "@/features/learning/course-progress";
 import { LessonNotebook } from "@/features/notebook/lesson-notebook";
 import { LessonQuiz } from "@/features/assessment/lesson-quiz";
@@ -224,6 +225,17 @@ export function LessonReader({
           courseSlug={courseSlug}
           lessonSlug={lessonSlug}
         />
+        {auth.user &&
+          progress.data?.lessons.some(
+            (l) => l.lessonSlug === lessonSlug && l.status === "COMPLETED",
+          ) && (
+            <LessonSummary
+              courseSlug={courseSlug}
+              lessonSlug={lessonSlug}
+              userId={auth.user.id}
+              markdown={data.bodyMarkdown}
+            />
+          )}
         <nav
           id="chuyen-bai"
           className="lesson-navigation"

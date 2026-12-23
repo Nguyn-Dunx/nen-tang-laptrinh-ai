@@ -95,7 +95,7 @@ function WorkspaceBody({
   courseSlug?: string;
   lessonSlug?: string;
 }) {
-  const [code, setCode] = useDraftCode(
+  const [code, setCode, draftStatus] = useDraftCode(
     exercise.id,
     userId,
     exercise.starterCode,
@@ -193,7 +193,7 @@ function WorkspaceBody({
           <div className="editor-footer">
             <span>
               <Check size={13} />
-              Bản nháp trong tab này
+              {draftStatus}
             </span>
             <span>
               {new TextEncoder().encode(code).length.toLocaleString("vi-VN")}{" "}

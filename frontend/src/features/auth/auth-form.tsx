@@ -33,6 +33,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
     },
     onSuccess: (account) => {
       if (!account) return;
+      if (isRegistration)
+        queryClient.setQueryData(["learning", account.id, "welcome"], true);
       router.replace(signedInDestination(account.role, returnTo));
       router.refresh();
     },
