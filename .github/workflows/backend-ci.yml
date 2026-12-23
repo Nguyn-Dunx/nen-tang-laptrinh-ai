@@ -78,6 +78,7 @@ jobs:
         run: |
           docker compose --env-file .env.example -f infra/docker-compose.dev.yml --profile app config --quiet
           docker compose --env-file .env.example -f infra/docker-compose.staging.yml --profile grading config --quiet
+          DOMAIN=ci.example.test TAG=ci docker compose --env-file .env.example -f infra/docker-compose.vps.yml --profile db --profile grading config --quiet
           bash -n infra/verify-postgres-restore.sh
       - name: Build backend image
         run: docker build --tag codelearn/backend:ci .

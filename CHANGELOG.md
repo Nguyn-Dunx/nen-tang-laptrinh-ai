@@ -1,6 +1,6 @@
 - **Mục đích** Ghi thay đổi đáng chú ý cho người dùng, bên tích hợp và vận hành.
 - **Đối tượng đọc** Dev, bên tích hợp và người chuẩn bị release.
-- **Cập nhật lần cuối** 2026-12-20
+- **Cập nhật lần cuối** 2026-12-23
 - **Owner** Backend
 
 # Changelog
@@ -9,6 +9,9 @@
 
 ### Added
 
+- [Compose cho VPS 2 vCPU, 4 GB RAM](docs/VPS_DEPLOYMENT.md) với HTTPS, giới hạn bộ nhớ, healthcheck và xoay log. Image backend tách lớp để bản cập nhật nhỏ hơn.
+- Giới hạn bốn phép băm mật khẩu chạy cùng lúc để nhiều lượt đăng nhập dồn dập không làm API hết bộ nhớ.
+- Tạo sẵn tài khoản `LEARNER`, `AUTHOR` và `ADMIN` khi khởi động. Profile `dev` bật mặc định, môi trường khác bật bằng `SEED_ACCOUNTS_ENABLED` và mật khẩu riêng.
 - [UC13 và quiz cuối bài](docs/AUTHOR_ASSESSMENTS.md) với phân công, kiểm tra lời giải Python qua worker, duyệt riêng và lưu điểm theo phiên bản quiz. Flyway V19 bổ sung dữ liệu biên tập và kết quả quiz.
 - Sổ tay cá nhân cho từng bài học với dấu trang, ghi chú văn bản, phím tắt lưu và cảnh báo khi bản ở tab khác đã thay đổi. Flyway V18 thêm bảng `lesson_notebook`.
 - Bộ tài liệu kiến trúc, phát triển và vận hành cho backend.
