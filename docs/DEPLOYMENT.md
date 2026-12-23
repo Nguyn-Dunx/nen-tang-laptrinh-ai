@@ -1,6 +1,6 @@
 - **Mục đích** Đưa backend lên môi trường dùng chung và kiểm tra khả năng phục hồi.
 - **Đối tượng đọc** Vận hành, dev và reviewer.
-- **Cập nhật lần cuối** 2026-12-03
+- **Cập nhật lần cuối** 2026-12-23
 - **Owner** Sandbox, AI và DevOps
 
 # Triển khai và rollback
@@ -27,6 +27,8 @@ flowchart LR
 - Trước release, ghi digest cũ và mới, sao lưu khi có migration, thử migration trên staging và kiểm tra khả năng chạy mã cũ với schema mới. Sau release, kiểm tra readiness, API bài học và SSE qua proxy khi đã bật.
 - Nếu smoke lỗi, dừng rollout. Quay lại digest cũ khi schema tương thích. Nếu schema không tương thích, chọn bản sửa tiến hoặc khôi phục backup sau khi xác nhận nguy cơ mất dữ liệu với người phụ trách. Diễn tập restore trước bàn giao.
 - Bật nộp mã thật khi môi trường Judge0 riêng đã xác minh quyền kết nối, cô lập mỗi lần chạy và giới hạn tài nguyên. Bật cảnh báo sau khi cấu hình ngưỡng và nơi nhận. [Bảo mật](AUTH_SECURITY.md) · [Observability](OBSERVABILITY.md)
+
+Chạy tất cả trên một máy nhỏ: [VPS 2 vCPU, 4 GB](VPS_DEPLOYMENT.md) · [Azure for Students](AZURE_STUDENT_DEPLOYMENT.md)
 
 ## Chạy staging
 

@@ -23,3 +23,9 @@ server:
 app:
   cors:
     allowed-origins: ${FRONTEND_ORIGINS:http://localhost:3000,http://127.0.0.1:3000}
+  # Public, local-only credentials. Other environments must supply their own.
+  seed-accounts:
+    enabled: ${SEED_ACCOUNTS_ENABLED:true}
+    learner-password: ${SEED_LEARNER_PASSWORD:LearnerPassword123!}
+    author-password: ${SEED_AUTHOR_PASSWORD:AuthorPassword123!}
+    admin-password: ${SEED_ADMIN_PASSWORD:AdminPassword123!}

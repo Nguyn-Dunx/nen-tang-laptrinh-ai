@@ -13,10 +13,14 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 @Configuration(proxyBeanMethods = false)
 class IdentityAuthenticationConfiguration {
 
+    private static final int MAX_CONCURRENT_HASHES = 4;
+
     @Bean
     PasswordEncoder passwordEncoder() {
         // OWASP Argon2id baseline: 19 MiB, two iterations, one lane.
-        return new Argon2PasswordEncoder(16, 32, 1, 19 * 1024, 2);
+        // Each hash holds 19 MiB of heap, so bound how many run at once.
+        return new BoundedPasswordEncoder(
+                new Argon2PasswordEncoder(16, 32, 1, 19 * 1024, 2), MAX_CONCURRENT_HASHES);
     }
 
     @Bean

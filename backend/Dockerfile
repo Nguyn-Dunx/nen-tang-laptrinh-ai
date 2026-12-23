@@ -10,12 +10,18 @@ COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
 COPY src/main/ src/main/
 RUN --mount=type=cache,target=/root/.m2 \
-    sh ./mvnw --batch-mode --no-transfer-progress -Dmaven.test.skip=true package
+    sh ./mvnw --batch-mode --no-transfer-progress -Dmaven.test.skip=true package \
+    && cp target/*.jar app.jar \
+    && java -Djarmode=tools -jar app.jar extract --layers --destination extracted
 
 FROM eclipse-temurin:21-jre-jammy
 WORKDIR /app
 RUN groupadd --system codelearn && useradd --system --gid codelearn codelearn
-COPY --from=build --chown=codelearn:codelearn /workspace/target/*.jar app.jar
+# Dependencies rarely change, so an application release only ships its last small layer.
+COPY --from=build /workspace/extracted/dependencies/ ./
+COPY --from=build /workspace/extracted/spring-boot-loader/ ./
+COPY --from=build /workspace/extracted/snapshot-dependencies/ ./
+COPY --from=build /workspace/extracted/application/ ./
 USER codelearn
 
 EXPOSE 8080

@@ -2,7 +2,7 @@ FROM node:24-bookworm-slim AS build
 WORKDIR /web
 ENV NEXT_TELEMETRY_DISABLED=1 NEXT_STANDALONE=1
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
 COPY . .
 ARG BACKEND_URL=http://127.0.0.1:8080
 ENV BACKEND_URL=${BACKEND_URL}

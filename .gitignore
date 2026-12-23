@@ -4,6 +4,7 @@
 !.env.example
 !staging.env.example
 staging.env
+vps.env
 application-local.yml
 application-local.properties
 /.local/

@@ -13,6 +13,8 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 class AuthService {
 
+    static final int MIN_PASSWORD_LENGTH = 15;
+
     private final AccountRepository accounts;
     private final PasswordEncoder passwords;
     private final AuthenticationManager authenticator;
@@ -28,7 +30,7 @@ class AuthService {
 
     AuthDtos.AccountView register(AuthDtos.Credentials credentials) {
         String password = credentials.password();
-        if (password.codePointCount(0, password.length()) < 15) {
+        if (password.codePointCount(0, password.length()) < MIN_PASSWORD_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
         }
         String email = canonicalEmail(credentials.email());
