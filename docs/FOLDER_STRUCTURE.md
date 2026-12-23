@@ -11,6 +11,7 @@
 | `backend/src/main/java/vn/edu/codelearn/platform/common/` | Health, security config, filter và lỗi HTTP dùng chung. |
 | `backend/src/main/resources/db/migration/` | Flyway migration cho schema dùng chung. |
 | `backend/src/main/resources/db/demo/` | Seed chỉ nạp ở profile `dev` và test chỉ định rõ. |
+| `backend/src/main/resources/db/courses/` | Khóa học mẫu, chỉ nạp ở profile `pilot`. |
 | `backend/src/test/java/` | Test theo package của module. Giữ `CatalogIntegrationTest` hiện có tại package gốc. |
 | `backend/src/test/resources/` | Fixture kiểm thử tái lập được. |
 | `infra/`, `.github/`, `docs/` | Hạ tầng local, workflow/mẫu PR, tài liệu và hợp đồng. |

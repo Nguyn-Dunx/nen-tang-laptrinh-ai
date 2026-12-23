@@ -1,4 +1,4 @@
-# Explicitly opt in on a new staging database when the introductory course is needed.
+# Explicitly opt in on a new staging database when the sample courses are needed.
 spring:
   flyway:
-    locations: classpath:db/migration,classpath:db/demo
+    locations: classpath:db/migration,classpath:db/demo,classpath:db/courses
