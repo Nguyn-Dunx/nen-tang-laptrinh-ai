@@ -9,6 +9,7 @@
 
 ### Added
 
+- Mười khóa học mẫu với 40 bài và 108 câu quiz (HTML, CSS, JavaScript, Git, Linux, SQL, Java, HTTP, xử lý dữ liệu và thuật toán với Python), nạp khi bật profile `pilot`.
 - Trang chủ có ví dụ CSS tương tác và danh sách khóa lấy từ API. Góc học tập có hướng dẫn lần đầu, kế hoạch cá nhân, gợi ý học tiếp, lịch 13 tuần và chuỗi ngày học.
 - Ôn riêng câu sai, tổng kết sau khi hoàn thành bài và tự lưu nháp Python/Web trên trình duyệt. [Cách kiểm tra](README.md#thử-trải-nghiệm-học-cá-nhân)
 - Flyway V22 thêm kế hoạch và ngày chấm quiz. Dữ liệu trước V22 chỉ có ngày làm gần nhất của từng phiên bản quiz.

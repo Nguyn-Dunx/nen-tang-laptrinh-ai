@@ -33,7 +33,7 @@ Endpoint trả danh sách `id`, `title`, `language`. Dùng `id` để gọi Sand
 
 ## Dữ liệu và kiểm tra
 
-Flyway V9 giữ ID, slug và liên kết bài tập đã có. Cài mới với profile `dev` có 6 bài Python cơ bản, 18 câu quiz và 6 bài tập. [Quy trình UC13](AUTHOR_ASSESSMENTS.md) Staging có thể bật thêm profile `pilot` để nạp mẫu. Tài khoản quản trị cấp qua quy trình vận hành của nhóm. [Bàn giao frontend](FRONTEND_HANDOFF.md)
+Flyway V9 giữ ID, slug và liên kết bài tập đã có. Cài mới với profile `dev` có 6 bài Python cơ bản, 18 câu quiz và 6 bài tập. [Quy trình UC13](AUTHOR_ASSESSMENTS.md) Staging có thể bật thêm profile `pilot` để nạp mẫu, gồm cả [mười khóa trong `db/courses`](../backend/src/main/resources/db/courses/) với 40 bài và 108 câu quiz. Mỗi file chỉ thêm bài khi tự tạo khóa. Khóa đã có cùng slug giữ nguyên, nên sửa file sau khi đã nạp không đổi nội dung trên server đó. Hãy sửa bài đã nạp trong trang quản trị. Tài khoản quản trị cấp qua quy trình vận hành của nhóm. [Bàn giao frontend](FRONTEND_HANDOFF.md)
 
 - [ ] Admin đọc, tạo và cập nhật bản nháp. Guest hoặc learner không ghi được.
 - [ ] Xuất bản rồi thu hồi. Kiểm tra lại cả bài học và bài tập qua URL công khai.
