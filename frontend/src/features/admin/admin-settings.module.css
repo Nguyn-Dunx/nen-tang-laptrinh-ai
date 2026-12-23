@@ -21,7 +21,7 @@
   border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   transition:
     background-color 150ms ease,
@@ -42,7 +42,7 @@
 
 .sectionGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.45fr) minmax(290px, 1fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(18.125rem, 1fr);
   gap: 22px;
   align-items: start;
 }
@@ -83,7 +83,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .presetGroup {
@@ -93,7 +93,7 @@
 
 .presetLabel {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--ink);
 }
@@ -111,7 +111,7 @@
   border-radius: 999px;
   background: var(--canvas);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   transition:
     background-color 150ms ease,
@@ -141,7 +141,7 @@
   border-radius: 9px;
   background: var(--teal-soft);
   color: #204c47;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.7;
 }
 
@@ -167,7 +167,7 @@
   flex: 1;
   min-width: 0;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .iconButton {
@@ -191,7 +191,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   margin-top: 6px;
 }
@@ -213,7 +213,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -244,13 +244,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
 .testDetail {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.6;
   color: var(--ink);
   overflow-wrap: anywhere;
@@ -278,13 +278,13 @@
   border-radius: 10px;
   background: var(--success-soft);
   color: var(--success);
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
 .auditBox summary {
   cursor: pointer;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--ink);
 }
@@ -302,14 +302,14 @@
   border: 1px solid var(--line);
   border-radius: 9px;
   background: var(--canvas);
-  font-size: 12px;
+  font-size: 0.75rem;
   display: grid;
   gap: 4px;
 }
 
 .auditMeta {
   color: var(--muted);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -320,7 +320,7 @@
 
 .sandboxSection h3 {
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
   color: var(--navy);
 }
 
@@ -331,7 +331,7 @@
 
 .limitRow {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(190px, 240px);
+  grid-template-columns: minmax(0, 1.6fr) minmax(11.875rem, 15rem);
   gap: 12px 20px;
   align-items: center;
   padding: 14px 16px;
@@ -354,7 +354,7 @@
 }
 
 .limitTitleRow strong {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--ink);
 }
 
@@ -363,13 +363,13 @@
   border-radius: 6px;
   background: var(--surface-muted);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--navy);
 }
 
 .limitDesc {
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 
@@ -393,13 +393,13 @@
 .unitTag {
   flex-shrink: 0;
   min-width: 52px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-family: var(--font-mono);
   color: var(--muted);
 }
 
 .limitRange {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -407,7 +407,7 @@
 
 @media (max-width: 920px) {
   .sectionGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
@@ -415,7 +415,7 @@
   .fieldRow,
   .fieldTriple,
   .limitRow {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .limitRange {

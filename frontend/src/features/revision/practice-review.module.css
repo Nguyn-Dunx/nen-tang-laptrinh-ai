@@ -17,7 +17,7 @@
   flex-wrap: wrap;
 }
 .panel h2 {
-  font-size: 22px;
+  font-size: 1.375rem;
   margin: 0;
 }
 .panel p,
@@ -27,7 +27,7 @@
 }
 .summary,
 .lesson {
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
   color: var(--teal);
 }
@@ -54,7 +54,7 @@
 }
 .list li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(155px, 24%) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(9.6875rem, 24%) auto;
   align-items: center;
   gap: 20px;
   padding-block: 16px;
@@ -63,20 +63,20 @@
   border-top: 1px solid var(--line);
 }
 .details h3 {
-  font-size: 16px;
+  font-size: 1rem;
   margin: 0;
 }
 .verdict {
   display: grid;
   gap: 3px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--warning);
 }
 .pages {
   margin-top: 12px;
   justify-content: flex-end;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 @media (max-width: 680px) {
   .list {

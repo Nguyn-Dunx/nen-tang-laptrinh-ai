@@ -1,5 +1,5 @@
 .workspace-page {
-  width: min(1360px, calc(100% - 64px));
+  width: var(--page-width);
   margin-inline: auto;
   padding-block: 30px 72px;
 }
@@ -25,7 +25,7 @@
 
 .workspace-title h1 {
   margin-bottom: 13px;
-  font-size: clamp(27px, 2.8vw, 36px);
+  font-size: clamp(1.6875rem, 2.8vw, 2.25rem);
   font-weight: 700;
 }
 
@@ -36,13 +36,13 @@
   gap: 18px;
   margin: 0;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .workspace-title .status-neutral {
   background: var(--teal-soft);
   color: var(--teal);
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 
 .workspace-mode {
@@ -50,13 +50,13 @@
   align-items: center;
   gap: 9px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
 .workspace-grid {
   display: grid;
-  grid-template-columns: minmax(310px, 0.86fr) minmax(0, 1.24fr);
+  grid-template-columns: minmax(19.375rem, 0.86fr) minmax(0, 1.24fr);
   align-items: start;
   gap: 28px;
 }
@@ -83,7 +83,7 @@
 
 .workspace-pane-heading h2 {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   letter-spacing: 0;
 }
@@ -93,7 +93,7 @@
 }
 
 .workspace-statement .markdown {
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.9;
 }
 
@@ -103,7 +103,7 @@
 
 .workspace-statement .markdown pre {
   max-width: 100%;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 
 .workspace-editor {
@@ -118,7 +118,7 @@
 
 .sandbox-examples h2 {
   margin-bottom: 17px;
-  font-size: 15px;
+  font-size: 0.9375rem;
   letter-spacing: -0.02em;
 }
 
@@ -129,7 +129,7 @@
 .sandbox-example h3 {
   margin-bottom: 9px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-weight: 500;
 }
 
@@ -148,7 +148,7 @@
 
 .example-columns span {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 500;
 }
 
@@ -156,7 +156,7 @@
   margin: 7px 0 0;
   overflow-x: auto;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.8;
   tab-size: 4;
 }
@@ -182,7 +182,7 @@
   align-items: center;
   gap: 9px;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .editor-toolbar .editor-language {
@@ -190,7 +190,7 @@
   border-radius: 5px;
   background: #1c3a55;
   color: #d0e0ee;
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 
 .workspace-page .button-editor {
@@ -213,7 +213,7 @@
 .workspace-page .cm-editor .cm-scroller {
   min-height: 320px;
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: 0.8125rem;
   line-height: 1.9;
   scrollbar-color: #536b85 transparent;
 }
@@ -253,7 +253,7 @@
   padding: 12px 18px;
   border-top: 1px solid #29425d;
   color: #a9bfd4;
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 
 .editor-footer > span {
@@ -269,7 +269,7 @@
   gap: 12px;
   min-height: 420px;
   color: #c5d6e7;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .sandbox-submit-row {
@@ -282,7 +282,7 @@
 
 .sandbox-submit-row p {
   margin: 0;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 
 .sandbox-submit-copy {
@@ -319,7 +319,7 @@
   padding-left: 8px;
   border-left: 1px solid #9e4b18;
   font-family: var(--font-sans);
-  font-size: 9px;
+  font-size: 0.5625rem;
   font-weight: 500;
 }
 
@@ -335,12 +335,12 @@
 }
 
 .sandbox-signin strong {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .sandbox-signin p {
   margin: 4px 0 0;
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.75;
 }
 
@@ -366,7 +366,7 @@
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -405,14 +405,14 @@
 .sandbox-empty h2 {
   margin: 0;
   color: var(--ink);
-  font-size: 16px;
+  font-size: 1rem;
   letter-spacing: -0.02em;
 }
 
 .sandbox-empty p {
-  max-width: 400px;
+  max-width: 25rem;
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.9;
 }
 
@@ -428,12 +428,12 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  font-size: 16px;
+  font-size: 1rem;
   letter-spacing: -0.02em;
 }
 
 .workspace-page .section-heading.compact > .muted {
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 
 .submission-summary {
@@ -451,13 +451,13 @@
 }
 
 .submission-summary strong {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 .submission-summary p {
   margin: 5px 0 0;
   color: inherit;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.8;
 }
 
@@ -488,7 +488,7 @@
   border-radius: 10px;
   background: var(--surface);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.75;
 }
 
@@ -512,7 +512,7 @@
   align-items: center;
   gap: 8px;
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 600;
 }
 
@@ -567,7 +567,7 @@
 .verdict-guidance p.verdict-guidance-heading {
   margin-top: 12px;
   margin-bottom: 4px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--navy);
 }
@@ -587,7 +587,7 @@
   gap: 14px;
   margin: 14px 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -600,7 +600,7 @@
   border-radius: 8px;
   background: var(--surface-muted);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.85;
 }
 
@@ -636,7 +636,7 @@
   min-height: 53px;
   padding: 14px 16px;
   color: var(--ink);
-  font-size: 12px;
+  font-size: 0.75rem;
   cursor: pointer;
   list-style: none;
 }
@@ -666,14 +666,14 @@
   margin: 0;
   padding: 0 16px 12px;
   color: var(--danger);
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   line-height: 1.65;
 }
 
 .test-result .test-result-verdict {
   margin-left: auto;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 0.625rem;
   text-align: right;
 }
 
@@ -693,21 +693,21 @@
 
 .test-io span {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 
 .test-io pre {
   overflow-x: auto;
   margin: 6px 0 0;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.8;
 }
 
 .test-hidden-note {
   padding: 0 16px 16px;
   margin: 0;
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1.9;
 }
 
@@ -718,7 +718,7 @@
   border-radius: 8px;
   background: var(--navy-deep);
   color: #ffd6d9;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.9;
 }
 
@@ -726,7 +726,7 @@
   min-height: 36px;
   padding: 8px 11px;
   gap: 7px;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 
 .workspace-page .button-ghost {
@@ -760,14 +760,14 @@
 .history-table {
   border-collapse: collapse;
   width: 100%;
-  font-size: 11px;
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
 }
 
 .history-table th {
   padding: 13px 9px;
   color: var(--muted);
-  font-size: 10px;
+  font-size: 0.625rem;
   font-weight: 500;
   text-align: left;
   white-space: nowrap;
@@ -820,7 +820,7 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .submitted-source-code {
@@ -831,7 +831,7 @@
   border-radius: 10px;
   background: var(--navy-deep);
   color: #e5edf5;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.9;
   tab-size: 4;
 }
@@ -845,7 +845,7 @@
 
 .sandbox-confirm p {
   margin-bottom: 12px;
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.8;
 }
 
@@ -866,7 +866,7 @@
   min-height: 420px;
   justify-content: center;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .workspace-loading > svg {
@@ -889,7 +889,7 @@
   }
 
   .workspace-grid {
-    grid-template-columns: minmax(285px, 0.85fr) minmax(0, 1.15fr);
+    grid-template-columns: minmax(17.8125rem, 0.85fr) minmax(0, 1.15fr);
     gap: 22px;
   }
 
@@ -945,12 +945,12 @@
   }
 
   .workspace-title h1 {
-    font-size: 26px;
+    font-size: 1.625rem;
   }
 
   .workspace-title p {
     gap: 12px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .workspace-pane-heading {
@@ -975,12 +975,12 @@
   }
 
   .workspace-page .cm-editor .cm-scroller {
-    font-size: 12px;
+    font-size: 0.75rem;
   }
 
   .editor-footer {
     padding-inline: 14px;
-    font-size: 9px;
+    font-size: 0.5625rem;
   }
 
   .sandbox-submit-row {
@@ -1016,7 +1016,7 @@
 
   .sandbox-signin > div {
     flex: 1;
-    min-width: 190px;
+    min-width: 11.875rem;
   }
 
   .sandbox-signin > .button {
@@ -1026,7 +1026,7 @@
   .test-result > summary {
     flex-wrap: wrap;
     gap: 8px;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 
   .test-result .test-result-verdict {
@@ -1044,7 +1044,7 @@
   }
 
   .workspace-page .section-heading.compact h2 {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
 }
 

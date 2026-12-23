@@ -13,14 +13,14 @@
 }
 .dashboard-heading h1,
 .roadmap-heading h1 {
-  font-size: clamp(27px, 3vw, 38px);
+  font-size: clamp(1.6875rem, 3vw, 2.375rem);
   line-height: 1.35;
   margin-bottom: 12px;
 }
 .dashboard-heading p,
 .roadmap-heading p {
   color: var(--muted);
-  max-width: 620px;
+  max-width: 38.75rem;
   margin-bottom: 0;
 }
 .dashboard-heading > .button,
@@ -51,7 +51,7 @@
   color: #ffac6f;
 }
 .continue-card h2 {
-  font-size: 21px;
+  font-size: 1.3125rem;
   margin-bottom: 7px;
 }
 .continue-card > h2 {
@@ -59,7 +59,7 @@
 }
 .continue-card p {
   color: #c6d5e2;
-  font-size: 12px;
+  font-size: 0.75rem;
   margin-bottom: 0;
 }
 .continue-card > .button {
@@ -103,7 +103,7 @@
   color: var(--muted);
 }
 .dashboard-courses-heading h2 {
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 .dashboard-course-list {
   border-top: 1px solid var(--line);
@@ -130,7 +130,7 @@
 }
 .dashboard-course h3 {
   margin-bottom: 4px;
-  font-size: 17px;
+  font-size: 1.0625rem;
 }
 .dashboard-course h3 a:hover {
   color: var(--teal);
@@ -138,7 +138,7 @@
 .dashboard-course-main p {
   color: var(--muted);
   margin: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .dashboard-course-main > .icon-button {
   margin-left: auto;
@@ -148,7 +148,7 @@
 .dashboard-course > .progress-error,
 .dashboard-course > .progress-loading {
   margin-left: 72px;
-  max-width: 520px;
+  max-width: 32.5rem;
 }
 .learning-progress {
   margin-block: 20px;
@@ -159,7 +159,7 @@
   justify-content: space-between;
   gap: 12px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   margin-bottom: 9px;
 }
 .learning-progress-label strong {
@@ -188,11 +188,11 @@
   background: var(--teal);
 }
 .learning-progress.is-compact .learning-progress-label {
-  font-size: 10px;
+  font-size: 0.625rem;
 }
 .progress-loading,
 .progress-error {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   margin-block: 16px;
 }
@@ -225,12 +225,12 @@
   margin-top: 3px;
 }
 .lesson-completion h2 {
-  font-size: 15px;
+  font-size: 0.9375rem;
   margin-bottom: 6px;
 }
 .lesson-completion p,
 .lesson-progress-signin p {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   margin-bottom: 0;
 }
@@ -286,7 +286,7 @@
   margin-top: 44px;
 }
 .roadmap-course-list {
-  max-width: 920px;
+  max-width: 57.5rem;
   margin-inline: auto;
   display: grid;
   gap: 16px;
@@ -308,12 +308,12 @@
   background: #fbfefd;
 }
 .roadmap-course-link h2 {
-  font-size: 18px;
+  font-size: 1.125rem;
   margin-bottom: 5px;
 }
 .roadmap-course-link p {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   margin: 0;
 }
 .roadmap-course-link > svg {
@@ -325,14 +325,14 @@
   margin-bottom: 24px;
 }
 .roadmap-progress {
-  max-width: 500px;
+  max-width: 31.25rem;
   margin-bottom: 32px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .roadmap-layout {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-columns: minmax(0, 1fr) 20rem;
   gap: 56px;
   align-items: start;
 }
@@ -408,11 +408,11 @@
 }
 .roadmap-node strong {
   display: block;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 .roadmap-node small {
   display: block;
-  font-size: 10px;
+  font-size: 0.625rem;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -430,17 +430,17 @@
 .roadmap-detail-panel .inline-label {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   margin-bottom: 9px;
 }
 .roadmap-detail-panel h2 {
-  font-size: 24px;
+  font-size: 1.5rem;
   line-height: 1.45;
   margin-bottom: 14px;
 }
 .roadmap-detail-panel > p {
   color: var(--muted);
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin-bottom: 22px;
 }
 .roadmap-detail-panel .button {
@@ -453,7 +453,7 @@
   margin-top: 24px;
   border-top: 1px solid var(--line);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 0.6875rem;
 }
 .roadmap-legend span {
   display: flex;
@@ -468,7 +468,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   margin-top: 10px;
   color: var(--muted);
   overflow-wrap: anywhere;
@@ -491,7 +491,7 @@
   }
   .roadmap-layout {
     gap: 28px;
-    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-columns: minmax(0, 1fr) 17.5rem;
   }
 }
 @media (max-width: 760px) {
@@ -527,7 +527,7 @@
   }
   .roadmap-detail-panel .small-copy {
     margin: 20px 0 0;
-    font-size: 11px;
+    font-size: 0.6875rem;
   }
 }
 @media (max-width: 680px) {
@@ -543,7 +543,7 @@
   .dashboard-heading h1,
   .roadmap-index-heading h1,
   .roadmap-heading h1 {
-    font-size: 28px;
+    font-size: 1.75rem;
   }
   .dashboard-course-main {
     gap: 12px;
@@ -572,7 +572,7 @@
     padding: 20px;
   }
   .roadmap-course-link h2 {
-    font-size: 16px;
+    font-size: 1rem;
   }
   .roadmap-course-icon {
     display: none;
@@ -591,7 +591,7 @@
   .roadmap-step-number {
     flex-basis: 34px;
     height: 34px;
-    font-size: 12px;
+    font-size: 0.75rem;
   }
   .roadmap-node > svg {
     display: none;

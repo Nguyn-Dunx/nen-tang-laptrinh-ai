@@ -4,10 +4,10 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
 }
 .site-header[data-workspace="learning"] .header-inner {
   min-height: 68px;
-  width: min(1220px, calc(100% - 80px));
+  width: var(--page-width);
 }
 .site-header[data-workspace="learning"] .nav-link {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
 }
 .site-header[data-workspace="learning"] .nav-link.active {
@@ -58,7 +58,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   line-height: 1.35;
 }
 .study-heading h1 {
-  font-size: clamp(28px, 3vw, 36px);
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
 }
 .study-heading nav {
   gap: 26px;
@@ -66,7 +66,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
 .study-heading nav a,
 .study-edit,
 .study-feature-links a:not(.button) {
-  font-size: 14px;
+  font-size: 0.875rem;
   gap: 8px;
   font-weight: 500;
 }
@@ -78,12 +78,12 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   color: var(--teal);
 }
 .study-heading .search-field {
-  width: min(100%, 340px);
+  width: min(100%, 21.25rem);
   border-radius: 8px;
   min-height: 45px;
 }
 .study-heading .search-field input {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .study-art {
   display: grid;
@@ -138,13 +138,13 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   max-width: 100%;
 }
 .study-feature h2 {
-  font-size: clamp(26px, 3vw, 38px);
+  font-size: clamp(1.625rem, 3vw, 2.375rem);
   line-height: 1.24;
   text-wrap: balance;
 }
 .study-feature p {
-  max-width: 470px;
-  font-size: 16px;
+  max-width: 29.375rem;
+  font-size: 1rem;
   color: #314759;
   margin: 13px 0 26px;
   line-height: 1.65;
@@ -177,7 +177,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
 .study-list-heading h2,
 .study-dashboard .study-courses h2,
 .study-dashboard #practice-review {
-  font-size: 23px;
+  font-size: 1.4375rem;
 }
 .study-tabs {
   gap: 20px;
@@ -189,7 +189,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   color: var(--muted);
   border: 0;
   padding: 7px 0;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .study-tabs button {
   border-bottom: 2px solid transparent;
@@ -221,7 +221,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   transform: translateY(-4px);
 }
 .study-book h3 {
-  font-size: 20px;
+  font-size: 1.25rem;
   margin: 17px 0 7px;
 }
 .study-book h3 svg {
@@ -231,19 +231,19 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
 .study-review p,
 .study-dashboard aside section p {
   color: var(--muted);
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.65;
   margin: 0 0 9px;
 }
 .study-book > span {
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin-top: auto;
   color: var(--teal);
   font-weight: 600;
 }
 .study-columns {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(310px, 32%);
+  grid-template-columns: minmax(0, 1fr) minmax(19.375rem, 32%);
   gap: 4%;
   align-items: start;
 }
@@ -258,23 +258,23 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   gap: 8px;
 }
 .study-columns .study-feature h2 {
-  font-size: 30px;
+  font-size: 1.875rem;
 }
 .study-columns .study-feature p {
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 .study-columns .study-feature .study-art {
   height: 200px;
 }
 .study-columns aside h2 {
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 .study-line select {
   border: 1px solid var(--line);
   padding: 8px 12px;
   background: white;
   border-radius: 7px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--ink);
 }
 .study-courses {
@@ -294,7 +294,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   padding: 17px 0;
 }
 .study-course h3 {
-  font-size: 16px;
+  font-size: 1rem;
   overflow-wrap: anywhere;
 }
 .study-course h3 a:after {
@@ -310,7 +310,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   margin: 9px 0 0;
 }
 .study-course .learning-progress-label.learning-progress-label {
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .study-course progress,
 .study-week progress {
@@ -336,7 +336,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   min-height: 256px;
 }
 .study-edit {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--teal);
 }
 .study-dashboard .study-week p.study-count {
@@ -346,7 +346,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   margin: 12px 0 5px;
 }
 .study-week .study-count strong {
-  font-size: 23px;
+  font-size: 1.4375rem;
   line-height: 1.2;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
@@ -363,7 +363,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   display: grid;
   justify-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .study-week li b {
@@ -373,7 +373,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   place-items: center;
   border-radius: 50%;
   background: #f2f5f7;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
 }
 .study-week li[aria-current="date"] b {
@@ -388,13 +388,13 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
 .study-week small {
   display: block;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   line-height: 1.6;
 }
 .study-week form {
   margin: 12px 0;
   gap: 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   flex-wrap: wrap;
 }
 .study-week .input {
@@ -414,7 +414,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   margin-bottom: 13px;
 }
 .study-review a {
-  font-size: 14px;
+  font-size: 0.875rem;
   padding: 10px 0;
 }
 .study-review a span {
@@ -422,11 +422,11 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   overflow-wrap: anywhere;
 }
 .study-review a strong {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--muted);
 }
 .study-dashboard #my-notebook {
-  font-size: 19px;
+  font-size: 1.1875rem;
 }
 .study-dashboard aside section[aria-labelledby="my-notebook"] {
   margin-top: 24px;
@@ -442,6 +442,11 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
 }
 .study-dashboard .verification-notice {
   margin-block: 0 22px;
+}
+@media (min-width: 1800px) {
+  .study-books {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 @media (max-width: 1100px) {
   .study-columns {
@@ -475,7 +480,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
     min-height: auto;
   }
   .study-week ol {
-    max-width: 460px;
+    max-width: 28.75rem;
   }
   .site-header[data-workspace="learning"] .header-inner {
     width: calc(100% - 40px);
@@ -491,7 +496,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
     flex-wrap: wrap;
   }
   .study-heading nav a {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .study-columns .study-feature,
   .study-feature {
@@ -507,10 +512,10 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   }
   .study-feature h2,
   .study-columns .study-feature h2 {
-    font-size: 24px;
+    font-size: 1.5rem;
   }
   .study-feature p {
-    font-size: 14px;
+    font-size: 0.875rem;
     margin: 8px 0 16px;
   }
   .study-books {
@@ -524,14 +529,14 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
     aspect-ratio: 1;
   }
   .study-course h3 {
-    font-size: 14px;
+    font-size: 0.875rem;
   }
   .study-week li b {
     width: 28px;
     height: 28px;
   }
   .study-feature-links .button {
-    font-size: 13px;
+    font-size: 0.8125rem;
   }
   .study-week {
     padding: 13px;

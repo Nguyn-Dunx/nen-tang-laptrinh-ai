@@ -26,7 +26,7 @@
   border-radius: 7px;
   background: transparent;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -64,13 +64,13 @@
 }
 
 .summaryLabel {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   font-weight: 500;
 }
 
 .summaryValue {
-  font-size: 24px;
+  font-size: 1.5rem;
   line-height: 1.2;
   font-weight: 700;
   color: var(--navy);
@@ -78,7 +78,7 @@
 }
 
 .summaryNote {
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--subtle);
   font-variant-numeric: tabular-nums;
 }
@@ -101,7 +101,7 @@
 
 .bandHeader h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.125rem;
   color: var(--navy);
 }
 
@@ -109,7 +109,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--teal);
 }
@@ -141,7 +141,7 @@
   justify-content: space-between;
   gap: 8px 16px;
   margin-top: 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -184,14 +184,14 @@
 
 .subSection h3 {
   margin: 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--ink);
 }
 
 .kvTable {
   width: 100%;
   border-collapse: collapse;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -218,7 +218,7 @@
   grid-template-columns: 112px minmax(0, 1fr) 54px;
   align-items: center;
   gap: 10px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
 }
 
@@ -261,13 +261,13 @@
 .chartAxis {
   display: flex;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 0.6875rem;
   color: var(--subtle);
   font-variant-numeric: tabular-nums;
 }
 
 .footerStamp {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
   text-align: right;
   font-variant-numeric: tabular-nums;

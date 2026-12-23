@@ -1,6 +1,6 @@
 .tools {
   margin: -10px 0 28px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   scroll-margin-top: 112px;
 }
 .bar,
@@ -54,7 +54,7 @@
 .header span,
 .loading,
 .pages {
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--muted);
 }
 .status {
@@ -72,7 +72,7 @@
   justify-content: space-between;
 }
 .labels label {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 .editor textarea {
@@ -82,7 +82,7 @@
   min-height: 112px;
   padding: 12px;
   margin: 10px 0 12px;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.7;
   color: var(--ink);
   background: var(--canvas);
@@ -100,7 +100,7 @@
   margin-right: auto;
 }
 .actions button {
-  font-size: 12px;
+  font-size: 0.75rem;
   min-height: 38px;
   padding: 8px 12px;
 }
@@ -114,7 +114,7 @@
 .error,
 .actions span.error {
   color: var(--danger);
-  font-size: 13px;
+  font-size: 0.8125rem;
   margin-top: 8px;
 }
 .error button {
@@ -124,11 +124,11 @@
   margin-top: 36px;
 }
 .header h2 {
-  font-size: 22px;
+  font-size: 1.375rem;
   margin: 0;
 }
 .shelf p {
-  font-size: 14px;
+  font-size: 0.875rem;
   margin: 4px 0;
 }
 .shelf ul {
@@ -136,7 +136,7 @@
   margin: 16px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15.625rem), 1fr));
   gap: 14px;
 }
 .shelf li a {
@@ -150,14 +150,14 @@
   border-radius: var(--radius);
   padding: 16px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 0.75rem;
   overflow-wrap: anywhere;
 }
 .shelf li a:hover {
   border-color: var(--teal);
 }
 .shelf li h3 {
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.5;
   margin: 3px 0 6px;
   color: var(--ink);
@@ -165,7 +165,7 @@
 .shelf small {
   color: var(--teal);
   font-weight: 600;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 .icon {
   display: grid;
