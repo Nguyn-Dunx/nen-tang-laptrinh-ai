@@ -30,6 +30,8 @@ release() { # prefix, tag
     IMAGE_PREFIX=$1 TAG=$2 docker compose up -d --wait --wait-timeout "$wait_seconds" --remove-orphans
 }
 
+reload_caddy() { docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile < /dev/null; }
+
 old_prefix=$(setting IMAGE_PREFIX)
 old_prefix=${old_prefix:-edusky}
 old_tag=$(setting TAG)
@@ -84,13 +86,16 @@ if ! release "$image_prefix" "$tag"; then
         cp previous/docker-compose.vps.yml docker-compose.vps.yml
         cat previous/Caddyfile > vps/Caddyfile
         release "$old_prefix" "$old_tag" && echo "Restored $old_tag" >&2
+        if $caddy_changed; then
+            reload_caddy || true
+        fi
     fi
     exit 1
 fi
 save_setting IMAGE_PREFIX "$image_prefix"
 save_setting TAG "$tag"
 if $caddy_changed; then
-    docker compose restart caddy
+    reload_caddy
 fi
 
 echo '==> Remove older EduSky images'

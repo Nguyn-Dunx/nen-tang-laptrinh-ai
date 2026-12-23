@@ -33,7 +33,7 @@ services:
     volumes:
       - ./vps/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
-    depends_on: [web]
+    depends_on: [web, backend]
     networks: [edge]
 
   web:
@@ -68,6 +68,8 @@ services:
       SERVER_TOMCAT_THREADS_MAX: "50"
       SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "10"
       FRONTEND_ORIGINS: https://${DOMAIN}
+      # Caddy is the only public entry point and sets X-Forwarded-For itself.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
       READINESS_COMPONENTS: readinessState,db,redis
       SANDBOX_SUBMISSIONS_ENABLED: ${SANDBOX_SUBMISSIONS_ENABLED:-false}
       SEED_ACCOUNTS_ENABLED: ${SEED_ACCOUNTS_ENABLED:-false}

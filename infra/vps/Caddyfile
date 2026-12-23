@@ -1,4 +1,54 @@
+{
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 30s
+			idle 2m
+		}
+	}
+}
+
+# Hold requests while a container restarts during a release instead of failing at once.
+(wait_for_restart) {
+	lb_try_duration 30s
+	lb_try_interval 500ms
+}
+
 {$DOMAIN} {
 	encode zstd gzip
-	reverse_proxy web:3000
+
+	header {
+		# Applied last so values from the applications are replaced, not duplicated.
+		Strict-Transport-Security "max-age=31536000"
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		-Server
+		-Via
+		defer
+	}
+
+	# Operational endpoints stay on the internal network.
+	@internal path /actuator /actuator/*
+	respond @internal 404
+
+	# The API bypasses Next.js. Caddy overwrites X-Forwarded-For sent by clients,
+	# so the backend can trust it for per-address rate limits.
+	handle /api/v1/* {
+		request_body {
+			max_size 2MB
+		}
+		reverse_proxy backend:8080 {
+			import wait_for_restart
+			# Deliver server-sent events immediately.
+			flush_interval -1
+		}
+	}
+
+	handle {
+		request_body {
+			max_size 1MB
+		}
+		reverse_proxy web:3000 {
+			import wait_for_restart
+		}
+	}
 }
