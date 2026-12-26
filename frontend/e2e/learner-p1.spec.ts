@@ -50,8 +50,27 @@ test("plan survives reload, chooses practice, heatmap and targeted retry update 
   const quiz = page.getByRole("region", { name: "Quiz cuối bài" });
   for (const [i, n] of [1, 0, 0].entries())
     await quiz.locator("fieldset").nth(i).getByRole("radio").nth(n).check();
+  const correct = quiz.locator('[data-outcome="correct"]');
+  const wrong = quiz.locator('[data-outcome="wrong"]');
+  const chosen = quiz.locator("label:has(input:checked)");
+  await expect(chosen.first()).toHaveCSS(
+    "background-color",
+    "rgb(234, 243, 255)",
+  );
+  await expect(quiz.locator("[data-outcome]")).toHaveCount(0);
   await quiz.getByRole("button", { name: "Chấm quiz" }).click();
   await expect(quiz).toContainText("Đúng 2/3");
+  await expect(correct).toHaveCount(3);
+  await expect(wrong).toHaveCount(1);
+  await expect(wrong).toContainText("Sai");
+  await expect(wrong).toHaveCSS("color", "rgb(180, 35, 48)");
+  await expect(wrong).toHaveCSS("background-color", "rgb(255, 241, 242)");
+  await expect(wrong).toHaveCSS("border-top-color", "rgb(180, 35, 48)");
+  for (const answer of await correct.all()) {
+    await expect(answer).toHaveCSS("color", "rgb(21, 115, 68)");
+    await expect(answer).toHaveCSS("background-color", "rgb(237, 248, 240)");
+    await expect(answer).toHaveCSS("border-top-color", "rgb(21, 115, 68)");
+  }
   await page.goto("/dashboard");
   const activity = page.getByRole("region", { name: "Hoạt động 13 tuần" });
   await expect(activity).toContainText("1 ngày liên tiếp");
@@ -62,11 +81,15 @@ test("plan survives reload, chooses practice, heatmap and targeted retry update 
   await review.getByText("Ôn 1 câu sai").click();
   await expect(review.getByRole("listitem")).toHaveCount(1);
   await review.getByRole("link", { name: /Xem giải thích/ }).click();
+  await expect(wrong).toHaveCSS("color", "rgb(180, 35, 48)");
   await quiz.getByRole("button", { name: "Ôn câu sai" }).click();
+  await expect(quiz.locator("[data-outcome]")).toHaveCount(0);
   await expect(quiz.locator("fieldset")).toHaveCount(1);
   await quiz.getByRole("radio").nth(2).check();
   await quiz.getByRole("button", { name: "Chấm quiz" }).click();
   await expect(quiz).toContainText("Đúng 3/3");
+  await expect(wrong).toHaveCount(0);
+  await expect(correct).toHaveCount(3);
   await page
     .getByRole("button", { name: "Hoàn thành bài học", exact: true })
     .click();

@@ -149,7 +149,7 @@ export function LessonQuiz({
                     )}
                     {wrong && (
                       <>
-                        <CircleX size={16} aria-hidden /> Bạn chọn
+                        <CircleX size={16} aria-hidden /> Sai
                       </>
                     )}
                   </label>

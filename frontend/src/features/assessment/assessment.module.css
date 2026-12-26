@@ -187,19 +187,27 @@
   border-radius: 8px;
   font-size: 0.875rem;
 }
+.choice svg {
+  flex-shrink: 0;
+}
 .choice span {
   flex: 1;
+  overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
 .question:not(:disabled) .choice:hover,
 .choice:focus-within {
   border-color: var(--teal);
 }
-.choice:has(input:checked),
-.choice[data-outcome="correct"] {
+.choice:not([data-outcome]):has(input:checked) {
   color: var(--teal);
   background: var(--teal-soft);
   border-color: var(--teal);
+}
+.choice[data-outcome="correct"] {
+  color: var(--success);
+  background: var(--success-soft);
+  border-color: var(--success);
 }
 .choice[data-outcome="wrong"] {
   color: var(--danger);
