@@ -1,14 +1,31 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, RotateCcw } from "lucide-react";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  RotateCcw,
+  Play,
+  ChevronRight,
+  ChevronLeft,
+  Map,
+  Terminal,
+} from "lucide-react";
 import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { ErrorState, LoadingState } from "@/components/feedback";
 import { SiteFooter } from "@/components/site-footer";
 import { useAuth } from "@/features/auth/use-auth";
-import { CourseArt, subject } from "@/features/courses/course-art";
-import { catalogQueries, coursePath } from "@/lib/catalog";
+import Image from "next/image";
+import { CourseArt } from "@/features/courses/course-art";
+import { CatalogItem } from "@/features/courses/course-catalog";
+import { learningQueries } from "@/features/learning/learning-api";
+import {
+  catalogQueries,
+  coursePath,
+  lessonPath,
+  type CourseSummary,
+} from "@/lib/catalog";
 import s from "./landing.module.css";
 
 const colors = [
@@ -22,6 +39,11 @@ function CssLab() {
   const [radius, setRadius] = useState(28);
   const [angle, setAngle] = useState(-8);
   const valid = /^#[a-f0-9]{6}$/i.test(color);
+  const done = [
+    color.toLowerCase() === colors[2][1],
+    radius === 50,
+    angle === 15,
+  ].filter(Boolean).length;
   const css: CSSProperties = {
     backgroundColor: valid ? color : "#fff",
     borderRadius: radius + "px",
@@ -63,6 +85,7 @@ function CssLab() {
             border-radius:{" "}
             <input
               type="number"
+              onFocus={(event) => event.currentTarget.select()}
               min={0}
               max={80}
               value={radius}
@@ -78,6 +101,7 @@ function CssLab() {
             <input
               className={s.angle}
               type="number"
+              onFocus={(event) => event.currentTarget.select()}
               min={-90}
               max={90}
               value={angle}
@@ -90,7 +114,7 @@ function CssLab() {
           </label>
           <div>{"}"}</div>
         </div>
-        <div className={s.stage}>
+        <div className={s.stage} data-solved={done === 3 || undefined}>
           <div aria-hidden className={s.bot} style={css}>
             <span />
             <i />
@@ -107,7 +131,7 @@ function CssLab() {
           {colors.map(([name, c]) => (
             <button
               key={c}
-              aria-pressed={color === c}
+              aria-pressed={color.toLowerCase() === c}
               aria-label={"Màu " + name.toLowerCase()}
               style={{ backgroundColor: c }}
               onClick={() => setColor(c)}
@@ -115,103 +139,273 @@ function CssLab() {
           ))}
         </div>
         <span role="status">
-          {valid
-            ? "Chọn màu hoặc sửa số trong mã CSS."
-            : "Dùng dấu # và 6 chữ số hệ 16."}
+          {!valid
+            ? "Dùng dấu # và 6 chữ số hệ 16."
+            : done === 3
+              ? "Đúng cả 3 bước! Bạn đã chỉnh được CSS cho robot."
+              : `Đã hoàn thành ${done}/3 bước`}
         </span>
       </div>
     </section>
   );
 }
 
-const order = ["python", "html", "css", "javascript", "code"];
-function Courses() {
-  const query = useQuery(catalogQueries.courses());
-  if (query.isPending) return <LoadingState />;
-  if (query.isError)
-    return (
-      <ErrorState error={query.error} retry={() => void query.refetch()} />
-    );
-  const courses = [...query.data.items]
-    .sort((a, b) => order.indexOf(subject(a)) - order.indexOf(subject(b)))
-    .slice(0, 4);
-  if (!courses.length)
-    return (
-      <Link className="text-link" href="/playground">
-        Mở trình soạn thảo Web
-      </Link>
-    );
+const order = [
+  "python-co-ban",
+  "html-nhap-mon",
+  "javascript-can-ban",
+  "sql-nhap-mon",
+  "java-nhap-mon",
+  "css-thuc-hanh",
+  "git-co-ban",
+  "dong-lenh-linux",
+  "http-va-rest-api",
+  "thuat-toan-can-ban",
+  "python-xu-ly-du-lieu",
+];
+const rank = (c: CourseSummary) => {
+  const i = order.indexOf(c.slug);
+  return i < 0 ? order.length : i;
+};
+
+function Featured({ courses }: { courses: CourseSummary[] }) {
+  const [offset, setOffset] = useState(0);
+  const size = courses.length;
+  const start = offset % size;
+  const visible = [...courses.slice(start), ...courses.slice(0, start)].slice(
+    0,
+    4,
+  );
   return (
-    <div className={s.courses}>
-      {courses.map((c) => (
-        <Link key={c.slug} href={coursePath(c.slug)}>
-          <CourseArt course={c} />
-          <h3>
-            {c.title}
-            <ArrowUpRight size={19} />
-          </h3>
-          <p>{c.summary}</p>
-        </Link>
-      ))}
-    </div>
+    <section className={s.shelf} aria-labelledby="sky-courses">
+      <div className={s.title}>
+        <h2 id="sky-courses">Khóa học nổi bật</h2>
+        <div>
+          <Link href="/courses">
+            Xem tất cả <ArrowRight size={17} />
+          </Link>
+          {size > 4 && (
+            <div className={s.pager}>
+              <button
+                aria-label="Các khóa học trước"
+                onClick={() => setOffset((start + size - 4) % size)}
+              >
+                <ChevronLeft size={19} />
+              </button>
+              <button
+                aria-label="Các khóa học tiếp theo"
+                onClick={() => setOffset((start + 4) % size)}
+              >
+                <ChevronRight size={19} />
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+      <div className={s.courses} aria-live="polite">
+        {visible.map((course) => (
+          <CatalogItem key={course.slug} course={course} />
+        ))}
+      </div>
+    </section>
   );
 }
 
-export function Landing() {
+const paths = [
+  {
+    name: "Tạo trang web",
+    intro:
+      "Dựng trang đầu tiên với HTML, sắp xếp bố cục bằng CSS rồi thêm tương tác bằng JavaScript.",
+    slugs: ["html-nhap-mon", "css-thuc-hanh", "javascript-can-ban"],
+  },
+  {
+    name: "Học Python",
+    intro:
+      "Bắt đầu với biến và điều kiện, sau đó thử sức với thuật toán và xử lý dữ liệu.",
+    slugs: ["python-co-ban", "thuat-toan-can-ban", "python-xu-ly-du-lieu"],
+  },
+  {
+    name: "Làm quen backend",
+    intro:
+      "Học cú pháp Java, viết truy vấn SQL và tìm hiểu cách ứng dụng trao đổi dữ liệu qua HTTP.",
+    slugs: ["java-nhap-mon", "sql-nhap-mon", "http-va-rest-api"],
+  },
+  {
+    name: "Dùng công cụ lập trình",
+    intro:
+      "Làm việc với tệp trong terminal và theo dõi từng thay đổi của mã nguồn bằng Git.",
+    slugs: ["dong-lenh-linux", "git-co-ban"],
+  },
+];
+
+function Guide({ courses }: { courses: CourseSummary[] }) {
+  const [choice, setChoice] = useState("");
+  const available = paths
+    .map((path) => ({
+      ...path,
+      items: path.slugs.flatMap((slug) =>
+        courses.filter((c) => c.slug === slug),
+      ),
+    }))
+    .filter((p) => p.items.length);
+  const active = available.find((p) => p.name === choice) ?? available[0];
+  if (!active || available.length < 2) return null;
+  return (
+    <section className={s.guide} aria-label="Gợi ý theo mục tiêu">
+      <div>
+        <h2>Bạn muốn học để làm gì?</h2>
+        <div className={s.goals}>
+          {available.map((path) => (
+            <button
+              key={path.name}
+              onClick={() => setChoice(path.name)}
+              aria-pressed={path.name === active.name}
+            >
+              {path.name}
+              <ArrowRight size={19} />
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className={s.steps} aria-live="polite">
+        <p>{active.intro}</p>
+        <ol>
+          {active.items.map((course, i) => (
+            <li key={course.slug}>
+              <Link href={coursePath(course.slug)}>
+                <span>{String(i + 1).padStart(2, "0")}</span>
+                <CourseArt course={course} />
+                {course.title}
+                <ArrowUpRight size={19} />
+              </Link>
+            </li>
+          ))}
+        </ol>
+        <Link className={s.more} href="/roadmaps">
+          <Map size={19} /> Xem bản đồ lộ trình
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+function Hero() {
   const { user } = useAuth();
+  const next = useQuery(learningQueries.continue(user?.id)).data?.item;
+  return (
+    <div className={s.hero}>
+      <div className={s.landscape}>
+        <Image
+          src="/sky/meadow.png"
+          alt=""
+          fill
+          sizes="(max-width: 720px) 156vw, 100vw"
+          preload
+        />
+      </div>
+      <div className={s.inner}>
+        <div className={s.intro}>
+          <h1>
+            Học lập trình
+            <br />
+            <span>từ con số 0.</span>
+          </h1>
+          <p>
+            Học từng bước bằng tiếng Việt, viết code ngay trên trình duyệt và
+            nhận gợi ý khi bạn gặp khó.
+          </p>
+          <div className={s.actions}>
+            <Link
+              className={s.primary}
+              href={
+                next
+                  ? lessonPath(next.courseSlug, next.lessonSlug)
+                  : user
+                    ? "/dashboard"
+                    : "/courses"
+              }
+            >
+              {next ? "Học tiếp" : user ? "Góc học tập" : "Khám phá khóa học"}
+              <ArrowRight size={19} />
+            </Link>
+            <Link href="#thu-code">
+              <Play size={16} fill="currentColor" /> Thử viết code
+            </Link>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+export function Landing() {
+  const query = useQuery(catalogQueries.courses());
+  const courses = [...(query.data?.items ?? [])].sort(
+    (a, b) => rank(a) - rank(b),
+  );
   return (
     <>
       <main id="main-content" className={s.home}>
-        <div className={s.mast}>
-          <div className={"page-container " + s.hero}>
-            <div className={s.intro}>
-              <h1>
-                Học lập trình
-                <br />
-                <span>từ dòng đầu tiên.</span>
-              </h1>
+        <Hero />
+        <div className={s.inner}>
+          {query.isPending ? (
+            <LoadingState />
+          ) : query.isError ? (
+            <ErrorState
+              error={query.error}
+              retry={() => void query.refetch()}
+            />
+          ) : (
+            courses.length > 0 && <Featured courses={courses} />
+          )}
+        </div>
+        <section className={s.try} id="thu-code" aria-label="Thực hành CSS">
+          <div className={s.inner}>
+            <div className={s.challenge}>
+              <h2>Thử sức với CSS</h2>
               <p>
-                Thử một dòng CSS và xem robot đổi màu. Học tiếp với các bài
-                ngắn, tự kiểm tra bằng quiz và luyện viết code ngay trên trình
-                duyệt.
+                Chọn ô màu tím cho robot. Trong mã CSS, đổi{" "}
+                <code>border-radius</code> thành <code>50px</code> rồi đặt góc
+                xoay <code>rotate</code> là <code>15deg</code>.
               </p>
-              <div className={s.actions}>
-                <Link
-                  href={user ? "/dashboard" : "/courses"}
-                  className="button button-primary"
-                >
-                  {user ? "Vào góc học tập" : "Khám phá khóa học"}
-                  <ArrowRight size={18} />
-                </Link>
-                <Link href="/playground">
-                  Mở Playground <ArrowUpRight size={17} />
-                </Link>
-              </div>
+              <Link href="/playground" className={s.more}>
+                <Terminal size={19} /> Mở Playground <ArrowUpRight size={17} />
+              </Link>
             </div>
             <CssLab />
           </div>
+        </section>
+        <div className={s.inner}>
+          <Guide courses={courses} />
+          <section className={s.faq}>
+            <h2>Câu hỏi thường gặp</h2>
+            {[
+              [
+                "Chưa từng viết code thì học gì trước?",
+                "Nếu bạn thích nhìn thấy kết quả ngay, hãy thử HTML nhập môn. Nếu muốn luyện tư duy và giải bài tập, hãy bắt đầu với Python cơ bản.",
+              ],
+              [
+                "Có cần cài phần mềm không?",
+                "Bạn có thể đọc bài và thử HTML, CSS, JavaScript ngay trên trình duyệt. Bài nộp Python được gửi tới hệ thống chấm bài khi dịch vụ hoạt động.",
+              ],
+              [
+                "Khi nào cần đăng nhập?",
+                "Bạn có thể xem bài học và thử Playground với tư cách khách. Đăng nhập để làm quiz, nộp bài, thêm ghi chú và theo dõi chuỗi ngày học.",
+              ],
+              [
+                "EduSky giúp tôi ôn lại bài như thế nào?",
+                "Góc học tập lưu các câu quiz còn sai và bài tập chưa đạt. Bạn có thể làm lại riêng các câu sai hoặc quay về bài học để xem giải thích.",
+              ],
+            ].map(([question, answer]) => (
+              <details key={question}>
+                <summary>
+                  {question}
+                  <ChevronRight size={18} />
+                </summary>
+                <p>{answer}</p>
+              </details>
+            ))}
+          </section>
         </div>
-        <section className={"page-container " + s.shelf}>
-          <div className={s.title}>
-            <h2>Chọn chủ đề bạn muốn học</h2>
-            <Link href="/courses">
-              Tất cả khóa học <ArrowRight size={18} />
-            </Link>
-          </div>
-          <Courses />
-        </section>
-        <section className={"page-container " + s.path}>
-          <div>
-            <h2>Chưa biết bắt đầu từ đâu?</h2>
-            <p>
-              Xem các bước trong lộ trình và thử bài kiểm tra đầu vào để chọn
-              bài phù hợp.
-            </p>
-          </div>
-          <Link href="/roadmaps" className="button button-secondary">
-            Xem lộ trình <ArrowRight size={17} />
-          </Link>
-        </section>
       </main>
       <SiteFooter />
     </>

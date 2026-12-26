@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Search } from "lucide-react";
+import { ArrowUpRight, BookOpen, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState, ErrorState, LoadingState } from "@/components/feedback";
@@ -21,22 +21,32 @@ export function CourseCover({
 }) {
   return <CourseArt course={course} />;
 }
-function CatalogItem({ course }: { course: CourseSummary }) {
+export function CatalogItem({ course }: { course: CourseSummary }) {
   const info = useQuery(catalogQueries.course(course.slug));
   return (
     <Link href={coursePath(course.slug)} className="study-book">
       <CourseArt course={course} />
-      <h3>
-        {course.title}
-        <ArrowRight size={19} />
-      </h3>
+      <h3>{course.title}</h3>
       <p>{course.summary}</p>
       <span>
+        <BookOpen size={16} aria-hidden />
         {info.data ? info.data.lessons.length + " bài học" : "Xem mục lục"}
+        <ArrowUpRight size={18} aria-hidden />
       </span>
     </Link>
   );
 }
+function matchesTopic(course: CourseSummary, topic: string) {
+  if (topic === "all") return true;
+  const key = subject(course);
+  if (topic === "web") return ["html", "css", "javascript"].includes(key);
+  if (topic === "python")
+    return /python/i.test(course.title + " " + course.slug);
+  if (topic === "tools") return ["git", "linux", "http"].includes(key);
+  if (topic === "data") return ["data", "sql"].includes(key);
+  return topic === key;
+}
+
 export function CourseCatalog() {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
@@ -58,10 +68,7 @@ export function CourseCatalog() {
       (c) =>
         c.slug !== selected &&
         searchText(c.title + " " + c.summary).includes(query) &&
-        (topic === "all" ||
-          (topic === "web"
-            ? ["html", "css", "javascript"].includes(subject(c))
-            : topic === subject(c))),
+        matchesTopic(c, topic),
     ) ?? [];
   return (
     <>
@@ -93,6 +100,10 @@ export function CourseCatalog() {
               ["all", "Tất cả"],
               ["web", "Lập trình web"],
               ["python", "Python"],
+              ["java", "Java"],
+              ["algorithm", "Thuật toán"],
+              ["data", "Dữ liệu"],
+              ["tools", "Công cụ & API"],
             ].map(([id, label]) => (
               <button
                 key={id}
@@ -133,7 +144,7 @@ export function CourseCatalog() {
           </EmptyState>
         ) : (
           <Link className="text-link" href="/practice">
-            Mở thư viện bài tập <ArrowRight size={17} />
+            Mở thư viện bài tập <ArrowUpRight size={17} />
           </Link>
         )}
         {data && <PageNavigation {...data} onPage={setPage} />}

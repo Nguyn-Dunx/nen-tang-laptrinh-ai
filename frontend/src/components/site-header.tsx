@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SkyMark } from "./sky-mark";
 import { useState } from "react";
 import { useAuth } from "@/features/auth/use-auth";
 import { isInArea, roleWorkspaces } from "@/features/auth/role-workspace";
@@ -38,6 +39,16 @@ export function SiteHeader() {
   const authorDesk = role === "AUTHOR" && isInArea(pathname, "/author");
   const adminDesk = role === "ADMIN" && isInArea(pathname, "/admin");
   const learningLinks: NavItem[] = [
+    ...(!role
+      ? [
+          {
+            href: "/",
+            label: "Trang chủ",
+            icon: GraduationCap,
+            active: pathname === "/",
+          },
+        ]
+      : []),
     {
       href: "/courses",
       label: "Khóa học",
@@ -111,10 +122,16 @@ export function SiteHeader() {
             className="brand"
             aria-label={`EduSky — ${workspace?.title ?? "Trang chủ"}`}
           >
-            <span className="brand-mark">
-              <Code2 size={23} strokeWidth={2.4} aria-hidden="true" />
+            {authorDesk || adminDesk ? (
+              <span className="brand-mark">
+                <Code2 size={23} strokeWidth={2.4} aria-hidden="true" />
+              </span>
+            ) : (
+              <SkyMark />
+            )}
+            <span>
+              Edu<span className="sky-word">Sky</span>
             </span>
-            EduSky<span className="brand-dot">.</span>
           </Link>
           {workspace && (
             <span className="header-role" data-role={role}>

@@ -3,6 +3,17 @@
 import {
   AlertTriangle,
   ArrowUpRight,
+  BrainCircuit,
+  PanelsTopLeft,
+  Database,
+  Rocket,
+  Network,
+  AppWindow,
+  CodeXml,
+  ChevronRight,
+  BookOpen,
+  FileCode,
+  Terminal,
   Braces,
   Clock,
   Compass,
@@ -11,6 +22,7 @@ import {
   Layers3,
   Orbit,
 } from "lucide-react";
+import Image from "next/image";
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import {
   roadmapLevels,
@@ -22,6 +34,17 @@ import styles from "./roadmap.module.css";
 
 const levelIcons = [Compass, Braces, GitBranch, Layers3, Orbit];
 
+const sampleIcons = new Map<string, typeof Compass>(
+  Object.entries({
+    logic: BrainCircuit,
+    web: PanelsTopLeft,
+    python: CodeXml,
+    frontend: AppWindow,
+    data: Database,
+    delivery: Rocket,
+    design: Network,
+  }),
+);
 type DrawnEdge = RoadmapEdge & { path: string };
 
 export function RoadmapGraph({
@@ -31,12 +54,14 @@ export function RoadmapGraph({
   onMove,
   progress,
   unavailableNodes,
+  list = false,
 }: {
   draft: RoadmapDraft;
   selection: string | undefined;
   onSelect: (id: string) => void;
   onMove?: (id: string, level: RoadmapLevel, before?: string) => void;
   progress?: ReadonlyMap<string, number>;
+  list?: boolean;
   unavailableNodes?: ReadonlySet<string>;
 }) {
   const canvas = useRef<HTMLDivElement>(null);
@@ -47,22 +72,36 @@ export function RoadmapGraph({
 
   useLayoutEffect(() => {
     const element = canvas.current;
-    if (!element) return;
+    if (!element || list) return;
     let frame = 0;
     const nodes = Array.from(
       element.querySelectorAll<HTMLElement>("[data-roadmap-node]"),
+    );
+    const labels = Array.from(
+      element.querySelectorAll<HTMLElement>("[data-level-label]"),
     );
     function measure() {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         if (!element) return;
         const bounds = element.getBoundingClientRect();
+        const left = bounds.left + element.clientLeft,
+          top = bounds.top + element.clientTop;
         const boxes = new Map(
           nodes.map((node) => [
             node.dataset.roadmapNode,
             node.getBoundingClientRect(),
           ]),
         );
+        // At small widths the level names sit between rows. Keep both ends of
+        // each curve in the clear space to their right, including after font load.
+        const clearX = Math.max(
+          0,
+          ...labels.map((label) => label.getBoundingClientRect().right + 10),
+        );
+        const anchor = (box: DOMRect) =>
+          Math.min(box.right - 10, Math.max(clearX, box.left + box.width / 2)) -
+          left;
         const next = draft.edges.flatMap(({ from, to }) => {
           const start = boxes.get(from);
           const end = boxes.get(to);
@@ -70,16 +109,16 @@ export function RoadmapGraph({
           const sideBySide = Math.abs(start.top - end.top) < 10;
           if (sideBySide) {
             const rightward = end.left > start.left;
-            const x1 = (rightward ? start.right : start.left) - bounds.left;
-            const x2 = (rightward ? end.left : end.right) - bounds.left;
-            const y = start.top + start.height / 2 - bounds.top;
+            const x1 = (rightward ? start.right : start.left) - left;
+            const x2 = (rightward ? end.left : end.right) - left;
+            const y = start.top + start.height / 2 - top;
             return [{ from, to, path: `M ${x1} ${y} H ${x2}` }];
           }
           const down = start.top < end.top;
-          const x1 = start.left + start.width / 2 - bounds.left;
-          const y1 = (down ? start.bottom : start.top) - bounds.top;
-          const x2 = end.left + end.width / 2 - bounds.left;
-          const y2 = (down ? end.top : end.bottom) - bounds.top;
+          const x1 = anchor(start);
+          const y1 = (down ? start.bottom : start.top) - top;
+          const x2 = anchor(end);
+          const y2 = (down ? end.top : end.bottom) - top;
           const mid = (y1 + y2) / 2;
           return [
             {
@@ -94,51 +133,66 @@ export function RoadmapGraph({
     }
     const observer = new ResizeObserver(measure);
     observer.observe(element);
-    nodes.forEach((node) => observer.observe(node));
+    [...nodes, ...labels].forEach((item) => observer.observe(item));
     measure();
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [draft, progress, unavailableNodes]);
+  }, [draft, list]);
 
   return (
     <div
       ref={canvas}
       className={styles.canvas}
-      aria-label="Sơ đồ lộ trình"
+      data-mode={onMove ? "edit" : list ? "list" : "map"}
+      aria-label={list ? "Danh sách lộ trình" : "Sơ đồ lộ trình"}
       role="region"
     >
-      <svg className={styles.edges} aria-hidden="true">
-        <defs>
-          <marker
-            id={`${graphId}-edge`}
-            viewBox="0 0 8 8"
-            refX="8"
-            refY="4"
-            markerWidth="7"
-            markerHeight="7"
-            orient="auto"
-          >
-            <path d="M 0 0 L 8 4 L 0 8 z" fill="context-stroke" />
-          </marker>
-        </defs>
-        {paths.map(({ from, to, path }) => (
-          <path
-            key={`${from}/${to}`}
-            className={
-              from === selection || to === selection
-                ? styles.activeEdge
-                : undefined
-            }
-            d={path}
-            markerEnd={`url(#${graphId}-edge)`}
-          />
-        ))}
-      </svg>
+      {!onMove && !list && (
+        <Image
+          src="/sky/trail.png"
+          alt=""
+          width={1536}
+          height={1024}
+          sizes="(max-width:900px) 100vw, 65vw"
+          className={styles.panorama}
+        />
+      )}
+      {!list && (
+        <svg className={styles.edges} aria-hidden="true">
+          <defs>
+            <marker
+              id={`${graphId}-edge`}
+              viewBox="0 0 8 8"
+              refX="8"
+              refY="4"
+              markerWidth="5"
+              markerHeight="5"
+              orient="auto"
+            >
+              <path d="M 0 0 L 8 4 L 0 8 z" fill="context-stroke" />
+            </marker>
+          </defs>
+          {paths.map(({ from, to, path }) => (
+            <path
+              key={`${from}/${to}/${from === selection ? "out" : to === selection ? "in" : ""}`}
+              pathLength={1}
+              className={
+                from === selection || to === selection
+                  ? styles.activeEdge
+                  : undefined
+              }
+              d={path}
+              markerEnd={`url(#${graphId}-edge)`}
+            />
+          ))}
+        </svg>
+      )}
       {roadmapLevels.map((level, index) => {
         const Icon = levelIcons[index];
         const nodes = draft.nodes.filter((node) => node.level === level);
+        if (!onMove && !nodes.length) return null;
         return (
           <section
             key={level}
@@ -170,12 +224,23 @@ export function RoadmapGraph({
                 : undefined
             }
           >
-            <div className={styles.levelLabel}>
-              <Icon size={18} aria-hidden="true" />
+            <div data-level-label className={styles.levelLabel}>
+              {onMove ? (
+                <Icon size={18} aria-hidden="true" />
+              ) : (
+                <span aria-hidden>{index + 1}</span>
+              )}
               <h3>{level}</h3>
             </div>
             <div className={styles.nodeGrid}>
               {nodes.map((node) => {
+                const SymbolIcon =
+                  sampleIcons.get(node.id) ??
+                  (node.exerciseId
+                    ? Terminal
+                    : node.lessonSlug
+                      ? FileCode
+                      : BookOpen);
                 const percent = progress?.get(node.id);
                 const unavailable = unavailableNodes?.has(node.id) ?? false;
                 return (
@@ -209,8 +274,21 @@ export function RoadmapGraph({
                       onClick={() => onSelect(node.id)}
                       aria-pressed={selection === node.id}
                     >
+                      {!onMove && (
+                        <span className={styles.skillIcon}>
+                          <SymbolIcon size={21} aria-hidden />
+                        </span>
+                      )}
                       <span>{node.title}</span>
-                      <ArrowUpRight size={16} aria-hidden="true" />
+                      {onMove ? (
+                        <ArrowUpRight size={16} aria-hidden="true" />
+                      ) : (
+                        <ChevronRight
+                          size={17}
+                          aria-hidden
+                          className={styles.pointer}
+                        />
+                      )}
                     </button>
                     {(node.durationMinutes != null || unavailable) && (
                       <div className={styles.nodeMeta}>

@@ -8,7 +8,6 @@ import {
   Check,
   Circle,
   Play,
-  List,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
@@ -17,74 +16,77 @@ import { useAuth } from "@/features/auth/use-auth";
 import { catalogQueries, coursePath, lessonPath } from "@/lib/catalog";
 import { CourseProgress } from "./course-progress";
 import { learningQueries, progressLabels } from "./learning-api";
+import { CourseArt } from "@/features/courses/course-art";
+import { SiteFooter } from "@/components/site-footer";
 import { RoadmapOverview } from "@/features/roadmaps/roadmap-overview";
 
 export function Roadmaps() {
   const [page, setPage] = useState(0);
   const courses = useQuery(catalogQueries.courses(page));
   return (
-    <main id="main-content" className="page-container roadmap-index">
-      <RoadmapOverview />
-      <div className="section-heading">
-        <div>
-          <h2>Mục lục theo khóa</h2>
-          <p>Xem thứ tự các bài và tiến độ trong khóa đã xuất bản.</p>
+    <>
+      <main id="main-content" className="page-container roadmap-index">
+        <RoadmapOverview />
+        <div className="section-heading">
+          <div>
+            <h2>Mục lục theo khóa</h2>
+            <p>Xem thứ tự các bài và tiến độ trong khóa đã xuất bản.</p>
+          </div>
         </div>
-      </div>
-      {courses.isPending ? (
-        <LoadingState />
-      ) : courses.isError ? (
-        <ErrorState
-          error={courses.error}
-          retry={() => void courses.refetch()}
-        />
-      ) : courses.data.items.length ? (
-        <div className="roadmap-course-list">
-          {courses.data.items.map((course) => (
-            <Link
-              key={course.slug}
-              className="roadmap-course-link"
-              href={`/roadmaps/${encodeURIComponent(course.slug)}`}
+        {courses.isPending ? (
+          <LoadingState />
+        ) : courses.isError ? (
+          <ErrorState
+            error={courses.error}
+            retry={() => void courses.refetch()}
+          />
+        ) : courses.data.items.length ? (
+          <div className="roadmap-course-list">
+            {courses.data.items.map((course) => (
+              <Link
+                key={course.slug}
+                className="roadmap-course-link"
+                href={`/roadmaps/${encodeURIComponent(course.slug)}`}
+              >
+                <CourseArt course={course} />
+                <div>
+                  <h3>{course.title}</h3>
+                  <p>{course.summary}</p>
+                </div>
+                <ArrowRight size={22} />
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <EmptyState title="Chưa có khóa học đã xuất bản">
+            Mục lục sẽ có khi khóa được xuất bản.
+          </EmptyState>
+        )}
+        {courses.data && courses.data.totalElements > courses.data.size && (
+          <div className="pagination">
+            <button
+              className="button button-secondary"
+              disabled={page === 0 || courses.isFetching}
+              onClick={() => setPage(page - 1)}
             >
-              <span className="roadmap-course-icon">
-                <List size={24} aria-hidden="true" />
-              </span>
-              <div>
-                <h2>{course.title}</h2>
-                <p>{course.summary}</p>
-              </div>
-              <ArrowRight size={22} />
-            </Link>
-          ))}
-        </div>
-      ) : (
-        <EmptyState title="Chưa có khóa học đã xuất bản">
-          Mục lục sẽ có khi khóa được xuất bản.
-        </EmptyState>
-      )}
-      {courses.data && courses.data.totalElements > courses.data.size && (
-        <div className="pagination">
-          <button
-            className="button button-secondary"
-            disabled={page === 0 || courses.isFetching}
-            onClick={() => setPage(page - 1)}
-          >
-            Trang trước
-          </button>
-          <span>Trang {page + 1}</span>
-          <button
-            className="button button-secondary"
-            disabled={
-              (page + 1) * courses.data.size >= courses.data.totalElements ||
-              courses.isFetching
-            }
-            onClick={() => setPage(page + 1)}
-          >
-            Trang sau
-          </button>
-        </div>
-      )}
-    </main>
+              Trang trước
+            </button>
+            <span>Trang {page + 1}</span>
+            <button
+              className="button button-secondary"
+              disabled={
+                (page + 1) * courses.data.size >= courses.data.totalElements ||
+                courses.isFetching
+              }
+              onClick={() => setPage(page + 1)}
+            >
+              Trang sau
+            </button>
+          </div>
+        )}
+      </main>
+      <SiteFooter />
+    </>
   );
 }
 
@@ -221,10 +223,10 @@ export function RoadmapDetail({ courseSlug }: { courseSlug: string }) {
           >
             {selected && (
               <>
-                <div className="roadmap-selected-icon">
-                  <BookOpen size={28} />
-                </div>
-                <span className="inline-label">Bài {selected.position}</span>
+                <CourseArt course={{ title: data.title, slug: courseSlug }} />
+                <span className="inline-label">
+                  Bài {selected.position} / {data.nodes.length}
+                </span>
                 <h2>{selected.title}</h2>
                 <p>
                   {statuses.get(selected.lessonSlug) === "COMPLETED"

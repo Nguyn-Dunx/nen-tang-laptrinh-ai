@@ -17,27 +17,6 @@
   color: var(--muted);
 }
 
-.intro {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 16px;
-}
-
-.intro h2 {
-  margin: 0;
-  font-size: 1.3rem;
-}
-.badge {
-  padding: 4px 10px;
-  background: var(--teal-soft);
-  color: var(--teal);
-  border-radius: 6px;
-  font-size: 0.8125rem;
-  font-weight: 650;
-}
 .layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(16.25rem, 19.375rem);
@@ -79,7 +58,7 @@
   --level-fg: #075b52;
   --level-bg: #e6f5ef;
   display: grid;
-  grid-template-columns: 120px minmax(0, 1fr);
+  grid-template-columns: minmax(8.5rem, max-content) minmax(0, 1fr);
   gap: 16px;
   align-items: center;
   min-height: 126px;
@@ -117,6 +96,7 @@
   flex-shrink: 0;
 }
 .levelLabel h3 {
+  overflow-wrap: anywhere;
   font-size: 0.8125rem;
   margin: 0;
   color: inherit;
@@ -247,24 +227,6 @@
   background: var(--surface);
   min-width: 0;
 }
-.inspectorBadges {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.durationBadge {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 10px;
-  border-radius: 6px;
-  background: var(--surface-muted);
-  color: var(--ink);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
 .inspector h2 {
   margin-block: 12px 8px;
   font-size: 1.35rem;
@@ -289,20 +251,6 @@
   border-top: 1px solid var(--line);
   padding-top: 16px;
   margin-top: 16px;
-}
-.nodeLink {
-  display: inline-flex;
-  gap: 6px;
-  align-items: center;
-  min-height: 44px;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: var(--teal);
-  text-align: left;
-}
-.nodeLink:hover {
-  text-decoration: underline;
 }
 .form {
   display: grid;
@@ -456,5 +404,549 @@
   }
   .node button svg {
     width: 13px;
+  }
+}
+.explorerHeader,
+.views,
+.views button,
+.summary,
+.meta,
+.meta span,
+.related h3,
+.related button,
+.return,
+.open a {
+  display: flex;
+  align-items: center;
+}
+.explorerHeader {
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin: 0 0 1.55rem;
+}
+.explorerHeader > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.explorerHeader h1,
+.explorerHeader h2 {
+  font-size: clamp(1.85rem, 2.8vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  margin: 0 0 0.55rem;
+  line-height: 1.23;
+}
+.explorerHeader h2 {
+  font-size: 1.65rem;
+}
+.explorerHeader p {
+  max-width: 65ch;
+  color: var(--muted);
+}
+.summary {
+  gap: 0.3rem 0;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+.summary span + span:before,
+.summary strong:before {
+  content: "·";
+  margin: 0 0.55rem;
+  color: #627e9f;
+}
+.summary strong {
+  color: var(--sky-action);
+}
+.views {
+  align-self: end;
+  gap: 3px;
+  border: 1px solid var(--line);
+  padding: 4px;
+  border-radius: 12px;
+  background: white;
+}
+.views button {
+  min-height: 2.4rem;
+  gap: 0.5rem;
+  padding: 0.5rem 0.95rem;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.views button:hover {
+  background: var(--sky-pale);
+}
+.views [aria-pressed="true"],
+.views [aria-pressed="true"]:hover {
+  background: var(--sky-action);
+  color: white;
+}
+.explorer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(19.5rem, 26vw, 24rem);
+  gap: clamp(18px, 1.8vw, 36px);
+  align-items: start;
+  margin-bottom: 2rem;
+}
+.map {
+  container-type: inline-size;
+  min-width: 0;
+}
+.map .canvas {
+  background: #dcf5ff;
+  border-color: #cde5f6;
+  isolation: isolate;
+  border-radius: 18px;
+}
+.map .canvas[data-mode="map"] {
+  padding: 0.5rem 0 clamp(4.5rem, 12cqw, 9rem);
+}
+.map .panorama {
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+  position: absolute;
+  inset: auto 0 0;
+  aspect-ratio: 1.5;
+  mask-image: linear-gradient(transparent, black 12%);
+
+  max-height: 100%;
+  z-index: -1;
+}
+.map .edges > path {
+  stroke: #779fc6;
+  stroke-width: 1.8;
+}
+.map .edges > .activeEdge {
+  stroke: var(--sky-action);
+  stroke-width: 2.7;
+}
+.map .level {
+  padding: 1.05rem clamp(1rem, 3.65cqw, 3.4rem);
+  grid-template-columns: 9rem minmax(0, 1fr);
+  gap: 1rem;
+  min-height: clamp(6.2rem, 11.7cqw, 7.9rem);
+}
+.map .level + .level {
+  border: 0;
+}
+.map .levelLabel {
+  position: relative;
+  gap: 0.62rem;
+  color: var(--sky-ink);
+  padding: 0;
+  background: transparent;
+}
+.map .levelLabel span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: white;
+  border: 1px solid #b8d4ed;
+  color: var(--sky-ink);
+  width: 1.85rem;
+  height: 1.85rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+  border-radius: 50%;
+}
+.map .levelLabel h3 {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+.map .level:has([data-selected]) .levelLabel span {
+  background: var(--sky-action);
+  color: white;
+  border-color: transparent;
+}
+.map .level:has([data-selected]) h3 {
+  color: var(--sky-action);
+  font-weight: 700;
+}
+.map .nodeGrid {
+  align-items: stretch;
+  gap: clamp(1.3rem, 4cqw, 4rem);
+  width: 100%;
+  max-width: 46rem;
+  justify-self: center;
+}
+.map .node {
+  box-shadow: 0 4px 10px #203e6a0b;
+  border-color: #bfd5e9;
+  align-content: center;
+  overflow-wrap: anywhere;
+}
+.map .node:only-child {
+  width: min(100%, 21rem);
+}
+.map .node button {
+  justify-content: flex-start;
+  min-height: 4.15rem;
+  padding: 0.7rem 0.85rem;
+  gap: 0.68rem;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+.map .node button:hover {
+  background: transparent;
+}
+.map .node:hover {
+  border-color: var(--sky-action);
+}
+.map .node .pointer {
+  margin-left: auto;
+  color: #526b8d;
+}
+.skillIcon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.35rem;
+  height: 2.35rem;
+  background: var(--level-bg);
+  border-radius: 9px;
+}
+.map .node[data-selected] {
+  color: white;
+  background: var(--sky-action);
+  border-color: var(--sky-action);
+  box-shadow: 0 5px 13px #1448a927;
+}
+.map .node[data-selected] :is(button, .pointer, .nodeDuration, .nodeProgress) {
+  color: white;
+}
+.map .node[data-selected] button:focus-visible {
+  outline: 2px solid var(--sky-action);
+  outline-offset: 3px;
+}
+.map .node[data-selected] .skillIcon {
+  background: white;
+}
+.map .node[data-selected] .skillIcon svg {
+  color: var(--sky-action);
+}
+.map .nodeProgress progress {
+  flex: 1;
+  min-width: 0;
+}
+.map .node[data-selected] progress {
+  accent-color: #90f5e0;
+}
+.map .canvas[data-mode="list"] {
+  background: white;
+  padding: 0.4rem 0;
+  border-color: var(--line);
+}
+.map [data-mode="list"] .level {
+  padding: 1rem;
+  min-height: 0;
+}
+.map [data-mode="list"] .level + .level {
+  border-top: 1px solid var(--line);
+}
+.map [data-mode="list"] .nodeGrid {
+  grid-template-columns: 1fr;
+  max-width: none;
+  gap: 0.5rem;
+}
+.map [data-mode="list"] .node {
+  width: 100%;
+  box-shadow: none;
+}
+.map [data-mode="list"] .node button {
+  min-height: 3rem;
+  padding: 0.48rem 0.75rem;
+}
+.map [data-mode="list"] .skillIcon {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+.details {
+  min-width: 0;
+  border-radius: 18px;
+  overflow: clip;
+  background: white;
+  border: 1px solid var(--line);
+  position: sticky;
+  top: 5.65rem;
+  overflow-wrap: anywhere;
+}
+.picture {
+  display: grid;
+  aspect-ratio: 2.27;
+  align-items: center;
+  overflow: hidden;
+  background: var(--sky-pale);
+  position: relative;
+}
+.picture :global(.study-art) {
+  position: absolute;
+  inset: auto 0;
+  aspect-ratio: 2;
+}
+
+.detailBody {
+  padding: 1.25rem 1.35rem 1.15rem;
+}
+.details h2 {
+  font-size: 1.35rem;
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+  margin: 0;
+  font-weight: 800;
+}
+.meta {
+  flex-wrap: wrap;
+  gap: 0.3rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--sky-action);
+  margin: 0.42rem 0 0.68rem;
+}
+.meta span {
+  gap: 0.35rem;
+}
+.details p {
+  color: var(--muted);
+  font-size: 0.88rem;
+  line-height: 1.65;
+  margin: 0;
+}
+.open:not(:empty) {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.open a {
+  justify-content: center;
+  gap: 0.55rem;
+  white-space: normal;
+  text-align: center;
+  font-size: 0.86rem;
+}
+.open :global(.button-primary) {
+  background: var(--sky-action);
+  border-color: transparent;
+  border-radius: 9px;
+  color: white;
+}
+.open :global(.button-primary):hover {
+  background: #143eac;
+}
+.related {
+  border-top: 1px solid var(--line);
+  padding-top: 0.88rem;
+  margin-top: 0.9rem;
+}
+.related h3 {
+  font-size: 0.88rem;
+  gap: 0.36rem;
+  margin: 0 0 0.3rem;
+}
+.related h3 svg {
+  color: var(--muted);
+}
+.related button,
+.return {
+  background: none;
+  border: 0;
+  gap: 0.5rem;
+  color: var(--sky-action);
+  font-size: 0.85rem;
+  font-weight: 600;
+  min-height: 2.2rem;
+  padding: 0.25rem 0;
+}
+.related button {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+}
+.related button:hover,
+.return:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.related button svg {
+  flex: none;
+}
+.return {
+  display: none;
+}
+@media (min-width: 901px) and (max-height: 820px) {
+  .map .level {
+    padding-block: 0.95rem;
+    min-height: 0;
+  }
+  .map .node button {
+    min-height: 3.6rem;
+    padding-block: 0.5rem;
+  }
+  .details .picture {
+    aspect-ratio: 2.45;
+  }
+  .detailBody {
+    padding: 1rem 1.15rem;
+  }
+  .related {
+    margin-top: 0.65rem;
+    padding-top: 0.65rem;
+  }
+}
+@container (max-width: 43rem) {
+  .map .level {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+    min-height: 0;
+    padding: 1rem 1.25rem;
+  }
+  .map .levelLabel {
+    justify-self: start;
+    z-index: 2;
+  }
+  .map .node button {
+    font-size: 0.85rem;
+    padding: 0.65rem;
+    gap: 0.45rem;
+    min-height: 3.5rem;
+  }
+  .skillIcon {
+    width: 2rem;
+    height: 2rem;
+  }
+  .map .nodeGrid {
+    gap: 1rem;
+  }
+  .map .levelLabel h3 {
+    font-size: 0.77rem;
+  }
+}
+@container (max-width:32rem) {
+  .map .level {
+    padding: 0.8rem 0.72rem;
+  }
+  .map .levelLabel {
+    gap: 0.34rem;
+  }
+  .map .levelLabel span {
+    width: 1.45rem;
+    height: 1.45rem;
+    font-size: 0.74rem;
+  }
+  .map .nodeGrid {
+    gap: 0.7rem;
+  }
+  .map [data-mode="map"] .node button {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: 0.32rem;
+    padding: 0.6rem 0.24rem;
+    font-size: 0.82rem;
+  }
+  .map [data-mode="map"] .node:only-child {
+    width: 65%;
+  }
+  .map [data-mode="map"] .pointer {
+    display: none;
+  }
+  .map .skillIcon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .map .panorama {
+    max-height: 65%;
+  }
+}
+@container (max-width:19rem) {
+  .map .levelLabel h3 {
+    font-size: 0.7rem;
+  }
+  .map .levelLabel span {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+@media (max-width: 900px) {
+  .explorer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+  .details {
+    position: static;
+  }
+  .picture {
+    display: none;
+  }
+
+  .return {
+    display: flex;
+    margin-top: 1rem;
+  }
+}
+@media (max-width: 680px) {
+  .explorerHeader {
+    margin-bottom: 1rem;
+  }
+  .summary {
+    font-size: 0.82rem;
+  }
+  .summary span:first-child:not(:last-child) {
+    width: 100%;
+  }
+  .summary span:first-child + span:before {
+    content: none;
+  }
+  .detailBody {
+    padding: 1rem;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .map .activeEdge {
+    stroke-dasharray: 1;
+    animation: trace 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes trace {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .map .node,
+  .map .node button,
+  .views button {
+    transition:
+      background-color 0.16s,
+      border-color 0.16s,
+      color 0.16s;
+  }
+  .related button svg,
+  .map .pointer {
+    transition: transform 0.16s ease-out;
+  }
+  .related button:hover svg,
+  .map .node:hover .pointer {
+    transform: translateX(3px);
+  }
+  .picture {
+    animation: reveal 0.24s ease-out;
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.65;
+      clip-path: inset(0 4% 0 0);
+    }
+    to {
+      opacity: 1;
+      clip-path: inset(0);
+    }
   }
 }

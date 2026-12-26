@@ -1,0 +1,387 @@
+:root {
+  --sky-width: min(87%, max(86rem, 78vw));
+  --sky-ink: #102451;
+  --sky-action: #1850d6;
+  --sky-pale: #eaf3ff;
+}
+@media (max-width: 1200px) {
+  :root {
+    --sky-width: calc(100% - 5rem);
+  }
+}
+@media (max-width: 900px) {
+  :root {
+    --sky-width: calc(100% - 3rem);
+  }
+}
+@media (max-width: 680px) {
+  :root {
+    --sky-width: calc(100% - 2.25rem);
+  }
+}
+.site-header[data-workspace="learning"],
+.study-dashboard,
+.study-library,
+.study-detail,
+.reading-desk,
+.auth-page,
+.site-footer {
+  --ink: var(--sky-ink);
+  --teal: var(--sky-action);
+  --teal-soft: var(--sky-pale);
+  --navy: #102451;
+}
+.site-header[data-workspace="learning"] {
+  border-bottom: 1px solid #dbe7f4;
+}
+.site-header[data-workspace="learning"] .header-inner,
+.site-footer .footer-inner,
+.study-dashboard,
+.study-library,
+.study-detail .page-container {
+  width: var(--sky-width);
+}
+.site-header[data-workspace="learning"] .header-inner {
+  min-height: 4.55rem;
+  gap: clamp(2rem, 5vw, 7rem);
+}
+.site-header[data-workspace="learning"] .brand,
+.site-footer .brand {
+  font-weight: 800;
+  font-size: 1.56rem;
+  letter-spacing: -0.04em;
+  gap: 8px;
+}
+.sky-mark {
+  width: 2.56rem;
+  height: auto;
+  flex: none;
+}
+.site-header[data-workspace="learning"] .sky-word,
+.site-footer .sky-word {
+  color: var(--sky-action);
+}
+.site-header[data-workspace="learning"] .desktop-nav {
+  gap: clamp(1.3rem, 2.4vw, 3rem);
+}
+.site-header[data-workspace="learning"] .nav-link {
+  font-size: 0.91rem;
+  font-weight: 500;
+  color: #263653;
+  white-space: nowrap;
+}
+.site-header[data-workspace="learning"] .nav-link:is(:hover, .active) {
+  color: var(--sky-action);
+}
+.site-header[data-workspace="learning"] .nav-link.active:after {
+  height: 3px;
+  background: var(--sky-action);
+}
+.site-header[data-workspace="learning"] .header-actions {
+  gap: 1.4rem;
+}
+.site-header[data-workspace="learning"] .login-link {
+  font-size: 0.9rem;
+}
+.site-header[data-workspace="learning"] .header-cta {
+  font-size: 0.88rem;
+  padding: 0.68rem 1.1rem;
+}
+.site-header[data-workspace="learning"] .header-cta,
+:is(.auth-page, .study-dashboard, .study-library, .study-detail, .reading-desk)
+  .button-primary:not(:disabled) {
+  background: var(--sky-action);
+  border-color: transparent;
+  color: white;
+  border-radius: 9px;
+}
+.site-header[data-workspace="learning"] .header-cta:hover,
+:is(.auth-page, .study-dashboard, .study-library, .study-detail, .reading-desk)
+  .button-primary:hover:not(:disabled) {
+  background: #143eac;
+}
+.site-footer {
+  background: #f4f8ff;
+  padding-block: 2.5rem;
+}
+.site-footer nav {
+  flex-wrap: wrap;
+}
+.site-footer nav,
+.site-footer p,
+.site-footer .sky-top {
+  font-size: 0.87rem;
+}
+.sky-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--sky-action);
+  font-weight: 600;
+}
+.study-art {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  aspect-ratio: 2;
+  display: block;
+}
+.subject-tile {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.study-art img {
+  position: absolute;
+  width: 300%;
+  height: 400%;
+  max-width: none;
+  max-height: none;
+}
+.study-book {
+  gap: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid #dde3ee;
+  background: white;
+  color: var(--sky-ink);
+  transition:
+    transform 0.18s ease,
+    border-color 0.18s ease;
+}
+.study-book .study-art {
+  padding: 0;
+  border-radius: 0;
+}
+.study-book:hover {
+  border-color: #9bb3de;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .study-book:hover {
+    transform: translateY(-4px);
+  }
+}
+.study-book h3,
+.study-book p,
+.study-book > span {
+  margin-inline: 1.1rem;
+}
+.study-book h3 {
+  font-size: 1.2rem;
+  margin-top: 1.12rem;
+  margin-bottom: 0.5rem;
+  font-weight: 700;
+}
+.study-book p {
+  font-size: 0.88rem;
+  line-height: 1.65;
+  margin-bottom: 1rem;
+}
+.study-book > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-top: 1px solid #e4ebf3;
+  font-size: 0.815rem;
+  color: #485b79;
+  padding: 0.83rem 0;
+}
+.study-book > span svg:last-child {
+  margin-left: auto;
+  color: var(--sky-action);
+}
+.study-book:hover h3 {
+  color: var(--sky-action);
+}
+.study-tabs {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.study-heading h1 {
+  font-weight: 800;
+  color: var(--sky-ink);
+}
+.study-library .study-feature,
+.study-columns .study-feature {
+  position: relative;
+  isolation: isolate;
+  background: #eaf3ff;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  min-height: 0;
+}
+.study-library .study-feature > div:first-child,
+.study-columns .study-feature > div:first-child {
+  padding: clamp(24px, 3vw, 3.6rem);
+  z-index: 1;
+}
+.study-columns .study-feature > div:first-child {
+  padding: 1.7rem;
+}
+.study-columns .study-feature {
+  min-height: 15.5rem;
+}
+.study-feature .study-art,
+.study-columns .study-feature .study-art {
+  position: absolute;
+  inset: 0 0 0 auto;
+  height: 100%;
+  width: 51%;
+  aspect-ratio: auto;
+  border-radius: 0;
+  container-type: size;
+  mask-image: linear-gradient(to right, transparent, #000 24%);
+}
+.study-feature .subject-tile {
+  inset: 50% auto auto 50%;
+  width: max(100cqw, 200cqh);
+  aspect-ratio: 2;
+  transform: translate(-50%, -50%);
+}
+.study-course .study-art {
+  aspect-ratio: 2;
+}
+.study-dashboard .study-feature h2 {
+  font-size: clamp(1.45rem, 2.05vw, 2.25rem);
+}
+.study-feature-links {
+  gap: 13px;
+}
+.study-feature-links a {
+  font-size: 0.85rem;
+}
+.study-feature-links .button {
+  padding-inline: 14px;
+}
+.study-week {
+  background: #f8fbff;
+}
+.study-detail .course-intro {
+  background: #f5f9ff;
+}
+.study-detail .course-intro-grid {
+  padding-bottom: 0.5rem;
+}
+.study-detail .course-intro h1 {
+  font-weight: 800;
+}
+.study-detail .study-art {
+  border-radius: 16px;
+}
+@media (min-width: 681px) {
+  .study-library .study-feature {
+    min-height: clamp(250px, 20vw, 25rem);
+  }
+  .study-library .study-feature .study-art {
+    width: min(51%, 40vw, 50rem);
+  }
+}
+@media (min-width: 1280px) {
+  .study-library .study-books {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 26px 22px;
+  }
+}
+@media (max-width: 1260px) {
+  .site-header[data-workspace="learning"] .header-inner {
+    gap: 1.6rem;
+  }
+  .site-header[data-workspace="learning"] .header-actions {
+    gap: 0.8rem;
+  }
+  .site-header[data-workspace="learning"] .desktop-nav {
+    gap: 1.25rem;
+  }
+  .site-header[data-workspace="learning"] .nav-link {
+    font-size: 0.85rem;
+  }
+  .site-header[data-workspace="learning"] .account-email {
+    max-width: 7rem;
+  }
+}
+@media (max-width: 680px) {
+  .site-header[data-workspace="learning"] .header-inner {
+    min-height: 62px;
+    gap: 8px;
+  }
+  .site-header[data-workspace="learning"] .brand {
+    font-size: 1.32rem;
+  }
+  .sky-mark {
+    width: 2.2rem;
+  }
+  .site-header[data-workspace="learning"] .header-actions {
+    gap: 4px;
+  }
+  .site-header[data-workspace="learning"] .login-link {
+    font-size: 0.82rem;
+  }
+  .study-library .study-feature,
+  .study-columns .study-feature {
+    grid-template-columns: 1fr;
+  }
+  .study-feature .study-art,
+  .study-columns .study-feature .study-art {
+    position: relative;
+    inset: auto;
+    grid-row: 1;
+    height: auto;
+    aspect-ratio: 2;
+    width: 100%;
+    mask-image: none;
+  }
+  .study-library .study-feature > div:first-child,
+  .study-columns .study-feature > div:first-child {
+    padding: 1.15rem;
+  }
+  .study-course .study-art {
+    aspect-ratio: 2;
+  }
+  .study-tabs {
+    gap: 4px 13px;
+  }
+  .site-footer .footer-inner {
+    display: grid;
+    gap: 18px;
+  }
+  .site-footer nav {
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .site-header[data-workspace="learning"] .nav-link.active:after {
+    animation: sky-nav 0.22s ease-out;
+  }
+  @keyframes sky-nav {
+    from {
+      transform: scaleX(0.15);
+    }
+    to {
+      transform: scaleX(1);
+    }
+  }
+  .site-header[data-workspace="learning"] .brand:hover .sky-mark {
+    animation: sky-cloud 0.46s ease-out;
+  }
+  @keyframes sky-cloud {
+    40% {
+      transform: translateY(-4px) rotate(-5deg);
+    }
+  }
+  .roadmap-course-link > svg,
+  .study-book > span svg:last-child {
+    transition: transform 0.18s ease-out;
+  }
+  .roadmap-course-link:hover > svg {
+    transform: translateX(4px);
+  }
+  .study-book:hover > span svg:last-child {
+    transform: translate(2px, -2px);
+  }
+  .roadmap-node {
+    transition:
+      background-color 0.18s,
+      border-color 0.18s;
+  }
+}

@@ -1,24 +1,22 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { Clock } from "lucide-react";
+
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ErrorState, LoadingState } from "@/components/feedback";
 import { useAuth } from "@/features/auth/use-auth";
 import { api } from "@/lib/api/client";
 import { coursePath, lessonPath } from "@/lib/catalog";
 import {
   fromLearningPath,
-  levelLabel,
   ownRoadmapPath,
   publicRoadmapPath,
   type LearningPathProgress,
   type PublishedLearningPath,
 } from "./learning-path-api";
-import { RoadmapGraph } from "./roadmap-graph";
+import { RoadmapExplorer } from "./roadmap-explorer";
 import { PlacementForm } from "./placement-form";
-import styles from "./roadmap.module.css";
 
 export function PublishedRoadmap({ slug }: { slug: string }) {
   const path = useQuery({
@@ -34,6 +32,7 @@ export function PublishedRoadmap({ slug }: { slug: string }) {
 
 function GraphDetails({ path }: { path: PublishedLearningPath }) {
   const { user } = useAuth();
+  const explorer = useRef<HTMLDivElement>(null);
   const [nodeId, setNodeId] = useState<string>();
   const draft = useMemo(() => fromLearningPath(path), [path]);
   const progress = useQuery({
@@ -50,7 +49,8 @@ function GraphDetails({ path }: { path: PublishedLearningPath }) {
       .map((item) => [item.nodeId, item.percent]),
   );
   const node = path.nodes.find((item) => item.id === nodeId) ?? path.nodes[0];
-  if (!node) return <p>Lộ trình chưa có nút khả dụng.</p>;
+  const active = draft.nodes.find((item) => item.id === node?.id);
+  if (!node || !active) return <p>Lộ trình chưa có nút khả dụng.</p>;
   let href: string | null = null;
   const { type, courseSlug, lessonSlug, exerciseId } = node.resource;
   if (node.available) {
@@ -60,58 +60,22 @@ function GraphDetails({ path }: { path: PublishedLearningPath }) {
     else if (type === "EXERCISE" && exerciseId)
       href = "/exercises/" + exerciseId;
   }
-  const related = [
-    [
-      "Tiên quyết",
-      path.edges
-        .filter(({ toNodeId }) => toNodeId === node.id)
-        .map(({ fromNodeId }) => fromNodeId),
-    ],
-    [
-      "Bước tiếp theo",
-      path.edges
-        .filter(({ fromNodeId }) => fromNodeId === node.id)
-        .map(({ toNodeId }) => toNodeId),
-    ],
-  ] as const;
   return (
     <>
-      <div className={styles.intro}>
-        <div>
-          <h2>{path.title}</h2>
-          {path.description && <p>{path.description}</p>}
-        </div>
-        {progress.data && (
-          <span className={styles.badge}>Tiến độ {progress.data.percent}%</span>
-        )}
-      </div>
       {progress.isError && (
         <ErrorState
           error={progress.error}
           retry={() => void progress.refetch()}
         />
       )}
-      <div className={styles.layout}>
-        <RoadmapGraph
+      <div ref={explorer}>
+        <RoadmapExplorer
           draft={draft}
-          selection={node.id}
-          onSelect={setNodeId}
+          node={active}
           progress={percentages}
-        />
-        <aside className={styles.inspector} aria-label="Năng lực được chọn">
-          <div aria-live="polite">
-            <div className={styles.inspectorBadges}>
-              <span className={styles.badge}>{levelLabel(node.level)}</span>
-              {node.durationMinutes != null && (
-                <span className={styles.durationBadge}>
-                  <Clock size={13} aria-hidden="true" />
-                  Thời lượng dự kiến: {node.durationMinutes} phút
-                </span>
-              )}
-            </div>
-            <h2>{node.title}</h2>
-            <p>{node.description}</p>
-          </div>
+          percent={progress.data?.percent}
+          onSelect={setNodeId}
+        >
           {href && (
             <Link className="button button-primary" href={href}>
               {type === "COURSE"
@@ -122,29 +86,7 @@ function GraphDetails({ path }: { path: PublishedLearningPath }) {
             </Link>
           )}
           {!node.available && <p>Tài nguyên đang được cập nhật.</p>}
-          {related.map(([label, ids]) => (
-            <div className={styles.connections} key={label}>
-              <h3>{label}</h3>
-              {ids.length ? (
-                <ul>
-                  {ids.map((id) => (
-                    <li key={id}>
-                      <button
-                        className={styles.nodeLink}
-                        type="button"
-                        onClick={() => setNodeId(id)}
-                      >
-                        {path.nodes.find((item) => item.id === id)?.title}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p>Không có nút liên kết.</p>
-              )}
-            </div>
-          ))}
-        </aside>
+        </RoadmapExplorer>
       </div>
       {path.hasPlacement &&
         (user ? (
@@ -152,7 +94,17 @@ function GraphDetails({ path }: { path: PublishedLearningPath }) {
             key={user.id + "-" + path.version}
             path={path}
             userId={user.id}
-            goTo={setNodeId}
+            goTo={(id) => {
+              setNodeId(id);
+              requestAnimationFrame(() => {
+                const skill =
+                  explorer.current?.querySelector<HTMLButtonElement>(
+                    "[data-selected] button",
+                  );
+                skill?.focus({ preventScroll: true });
+                skill?.scrollIntoView({ block: "center" });
+              });
+            }}
           />
         ) : (
           <Link className="text-link" href="/login?returnTo=%2Froadmaps">
