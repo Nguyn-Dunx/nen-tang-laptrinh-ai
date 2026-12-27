@@ -90,6 +90,25 @@ class TutorIntegrationTest {
     }
 
     @Test
+    void advancesFromFirstHintToThirdAfterFourIncorrectGrades() throws Exception {
+        when(provider.generate(any(), anyString())).thenReturn(ANSWER);
+        hint(learner, "dieu-kien", "Bắt đầu ở đâu?")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hintLevel").value(1));
+        insertWrongAttempts(ownerId, 4);
+        hint(learner, "dieu-kien", "Gợi ý thêm")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hintLevel").value(3));
+    }
+
+    @Test
+    void stripsSensitiveLinesAndMultilineKeysFromTutorInput() {
+        String text =
+                "if a > 0:\napi_key = 'example'\n-----BEGIN PRIVATE KEY-----\nprivate-data\n-----END PRIVATE KEY-----\nprint(a)";
+        assertThat(TutorText.redact(text)).isEqualTo("if a > 0:\n[redacted]\n[redacted]\nprint(a)");
+    }
+
+    @Test
     void refundsDailyQuotaForProviderFailureOnly() throws Exception {
         when(provider.generate(any(), anyString()))
                 .thenThrow(new TutorProvider.Unavailable())

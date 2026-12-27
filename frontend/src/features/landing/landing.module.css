@@ -15,13 +15,26 @@
 .landscape {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   overflow: hidden;
+  container-type: size;
+}
+.scene,
+.welcome {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+}
+.welcome {
+  pointer-events: none;
+  opacity: 0;
 }
 .landscape img {
   object-fit: fill;
 }
 .landscape:after {
+  pointer-events: none;
   content: "";
   position: absolute;
   inset: 0;
@@ -39,6 +52,7 @@
   padding-block: 3.25rem;
 }
 .intro {
+  position: relative;
   width: 45%;
   max-width: 40rem;
 }
@@ -347,6 +361,7 @@
   color: #ffd174;
 }
 .code label {
+  position: relative;
   display: block;
   padding-left: 1.1em;
 }
@@ -379,7 +394,19 @@
 .head button:focus-visible {
   outline: 2px solid #89ffe6;
 }
+.code label svg {
+  position: absolute;
+  left: -0.2em;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #86f5cf;
+  opacity: 0;
+}
+.code label[data-complete="true"] svg {
+  opacity: 1;
+}
 .stage {
+  position: relative;
   border-radius: 10px;
   display: grid;
   place-items: center;
@@ -503,9 +530,10 @@
   .hero .inner {
     min-height: 42vw;
   }
-  .landscape img {
-    object-fit: cover;
-    object-position: 67%;
+  .scene {
+    width: max(100%, 280.11cqh);
+    left: 67%;
+    transform: translateX(-67%);
   }
   .landscape:after {
     background: linear-gradient(
@@ -593,15 +621,15 @@
 @media (max-width: 780px) {
   .hero .inner {
     align-items: start;
-    padding-block: 2.2rem 56vw;
+    padding-block: 2.2rem 60vw;
   }
   .landscape {
     top: auto;
     height: 60vw;
   }
-  .landscape img {
-    object-fit: cover;
-    object-position: 98% 50%;
+  .scene {
+    left: 98%;
+    transform: translateX(-98%);
   }
   .landscape:after {
     background: linear-gradient(#c3ebff, transparent 22%);
@@ -765,4 +793,307 @@
       translate: 0;
     }
   }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .welcome {
+    opacity: 1;
+  }
+  .terminal,
+  .heart,
+  .glints path,
+  .burst i {
+    opacity: 0;
+  }
+  .terminal {
+    animation: boot 4s 0.25s ease-out;
+  }
+  .command {
+    animation: typeLine 1.25s 0.48s steps(18, end) backwards;
+  }
+  .output {
+    animation: typeLine 0.48s 1.85s steps(9, end) backwards;
+  }
+  .cursor {
+    animation: blink 0.65s 2.35s steps(2, end) 2 backwards;
+  }
+  .heart {
+    transition:
+      opacity 0.2s,
+      translate 0.22s;
+    transform-origin: 16px 20px;
+    animation: love 1.75s 2.14s ease-out;
+  }
+  .glints path {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: glint 0.9s 0.4s ease-out;
+  }
+  .glints path:nth-child(2) {
+    animation-delay: 0.78s;
+  }
+  .glints path:last-child {
+    animation-delay: 2.15s;
+  }
+  @keyframes boot {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    6%,
+    90% {
+      opacity: 1;
+    }
+  }
+  @keyframes typeLine {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @keyframes blink {
+    0%,
+    100% {
+      opacity: 0;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+  @keyframes love {
+    0% {
+      opacity: 0;
+      transform: translateY(16px) scale(0.35);
+    }
+    22%,
+    65% {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-24px) scale(0.8);
+    }
+  }
+  @keyframes glint {
+    0%,
+    100% {
+      opacity: 0;
+      transform: scale(0.3);
+    }
+    45% {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+  .hero:has(.tryLink:is(:hover, :focus-visible)) .heart {
+    opacity: 1;
+    translate: 0 -5px;
+  }
+
+  .code label svg {
+    transition: opacity 0.18s;
+  }
+  .burst {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    pointer-events: none;
+  }
+  .burst i {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    rotate: var(--angle, 0deg);
+    background: #125ac4;
+    animation: pixel 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .burst i:nth-child(2) {
+    --angle: 60deg;
+    background: #ed435c;
+  }
+  .burst i:nth-child(3) {
+    --angle: 120deg;
+    background: #e1a21b;
+  }
+  .burst i:nth-child(4) {
+    --angle: 180deg;
+  }
+  .burst i:nth-child(5) {
+    --angle: 240deg;
+    background: #ed435c;
+  }
+  .burst i:nth-child(6) {
+    --angle: 300deg;
+    background: #e1a21b;
+  }
+  @keyframes pixel {
+    0% {
+      opacity: 0;
+      transform: translateY(34px);
+    }
+    30% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(99px) rotate(150deg);
+    }
+  }
+  .steps li {
+    animation: stepIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .steps li:nth-child(2) {
+    animation-delay: 45ms;
+  }
+  .steps li:nth-child(3) {
+    animation-delay: 90ms;
+  }
+  @keyframes stepIn {
+    from {
+      opacity: 0.55;
+      transform: translateX(-8px);
+    }
+  }
+}
+.hero[data-night="true"] {
+  background: #0e1b4c;
+  color: white;
+}
+.hero[data-night="true"] .landscape:after {
+  background: linear-gradient(
+    90deg,
+    #091942 0%,
+    #112052fa 23%,
+    #12205bdd 34%,
+    transparent 52%
+  );
+}
+.hero[data-night="true"] h1 span {
+  color: #97d7ff;
+}
+.hero[data-night="true"] .intro p {
+  color: #e0eaff;
+}
+.hero[data-night="true"] .primary {
+  background: #a8e2ff;
+  color: #0e2050;
+}
+.hero[data-night="true"] .primary:hover {
+  background: #d5f2ff;
+}
+.hero[data-night="true"] .tryLink {
+  color: white;
+  background: #14295e;
+  border-color: #8ea5e2;
+}
+.hero[data-night="true"] .tryLink:hover {
+  background: #254389;
+}
+.hero[data-night="true"] .actions a:focus-visible {
+  outline-color: white;
+}
+.hero .welcome:not([data-action="greet"]) {
+  opacity: 1;
+}
+.hero .welcome:not([data-action="greet"]) .terminal {
+  opacity: 1;
+  animation: none;
+}
+@media (max-width: 1190px) and (min-width: 781px) {
+  .hero[data-night="true"] .landscape:after {
+    background: linear-gradient(
+      90deg,
+      #101f50 5%,
+      #101f50ec 38%,
+      transparent 58%
+    );
+  }
+}
+@media (max-width: 780px) {
+  .hero[data-night="true"] .landscape:after {
+    background: linear-gradient(#0e1b4c, transparent 22%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero,
+  .hero .intro p,
+  .hero h1 span {
+    transition:
+      color 0.42s,
+      background-color 0.42s;
+  }
+  .welcome:not([data-action="greet"]) .command {
+    animation-duration: 0.48s;
+    animation-delay: 0s;
+  }
+  .welcome:not([data-action="greet"]) .output {
+    animation-delay: 0.48s;
+    animation-duration: 0.3s;
+  }
+  .welcome:not([data-action="greet"]) .cursor {
+    animation-delay: 0.75s;
+  }
+  .bot em {
+    translate: var(--eye-x, 0px) var(--eye-y, 0px);
+    transition: translate 0.14s ease-out;
+  }
+  .courses > a:nth-child(2) {
+    animation-delay: 45ms;
+  }
+  .courses > a:nth-child(3) {
+    animation-delay: 90ms;
+  }
+  .courses > a:nth-child(4) {
+    animation-delay: 135ms;
+  }
+  .courses > a {
+    animation-fill-mode: backwards;
+  }
+  .courses :global(.study-art) {
+    overflow: hidden;
+  }
+  .courses :global(.subject-tile) {
+    transition: transform 0.4s cubic-bezier(0.2, 0.6, 0.3, 1);
+  }
+  .courses a:is(:hover, :focus-visible) :global(.subject-tile) {
+    transform: scale(1.055);
+  }
+  .courses :global(.study-art):after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transform: translateX(-120%);
+    background: linear-gradient(
+      110deg,
+      transparent 30%,
+      #fff7 48%,
+      transparent 60%
+    );
+  }
+  .courses a:is(:hover, :focus-visible) :global(.study-art):after {
+    animation: shine 0.63s ease-out;
+  }
+  @keyframes shine {
+    to {
+      transform: translateX(120%);
+    }
+  }
+}
+.stage[data-solved] .bot em {
+  translate: 0 -1px;
+  width: 17px;
+  height: 12px;
+  background: none;
+  border-radius: 50% 50% 0 0;
+  border-top: 5px solid #a9ffe7;
+}
+.stage[data-solved] .bot strong {
+  gap: 14px;
+}
+.stage[data-solved] {
+  background-color: #e7deff;
 }

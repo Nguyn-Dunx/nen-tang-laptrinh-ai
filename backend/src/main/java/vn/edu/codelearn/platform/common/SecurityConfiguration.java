@@ -92,6 +92,7 @@ class SecurityConfiguration {
     private static final OrRequestMatcher CORE_LEARNER =
             new OrRequestMatcher(
                     pathPattern(OWN_PATHS_API),
+                    pathPattern(HttpMethod.GET, LEARNING_API + "/availability"),
                     pathPattern(HttpMethod.GET, LEARNING_API + "/study"),
                     pathPattern(HttpMethod.PUT, LEARNING_API + "/study"),
                     pathPattern(HttpMethod.PUT, LEARNING_API + "/study/plan"),
@@ -214,6 +215,7 @@ class SecurityConfiguration {
                         "/api/v1/health",
                         "/api/v1/courses",
                         "/api/v1/courses/{courseSlug}",
+                        "/api/v1/courses/{courseSlug}/practice",
                         "/api/v1/courses/{courseSlug}/lessons/{lessonSlug}",
                         "/api/v1/courses/{courseSlug}/lessons/{lessonSlug}/exercises",
                         "/api/v1/roadmaps/{courseSlug}",

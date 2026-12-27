@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
   BookOpen,
+  Bot,
   Check,
   Code2,
   FileCode2,
@@ -22,6 +23,7 @@ import { useState } from "react";
 import { Markdown } from "@/components/markdown";
 import { ErrorReference } from "@/components/error-reference";
 import { useAuth } from "@/features/auth/use-auth";
+import { useAvailability } from "@/features/learning/use-availability";
 import { TutorPanel } from "@/features/tutor/tutor-panel";
 import { ReferenceSolution } from "./reference-solution";
 import { api, ApiError, getErrorMessage } from "@/lib/api/client";
@@ -106,10 +108,23 @@ function WorkspaceBody({
   const quota = useSubmissionQuota(userId, grading.create.error);
   const trial = useTrialRun(exercise.id, userId);
   const hasPublicTests = exercise.publicTests.length > 0;
+  const availability = useAvailability(userId);
+  const paused = availability.data?.submissionsEnabled === false;
+  const waiting = !!userId && availability.isPending;
   const submitDisabled =
-    !userId || !code.trim() || grading.pending || quota.blocked;
+    paused ||
+    waiting ||
+    !userId ||
+    !code.trim() ||
+    grading.pending ||
+    quota.blocked;
   const trialDisabled =
-    !userId || !hasPublicTests || !code.trim() || trial.pending;
+    paused ||
+    waiting ||
+    !userId ||
+    !hasPublicTests ||
+    !code.trim() ||
+    trial.pending;
   const sourceChanged =
     grading.active?.source !== undefined && grading.active.source !== code;
   const trialSourceChanged =
@@ -203,18 +218,32 @@ function WorkspaceBody({
         </div>
 
         <div className="sandbox-submit-row">
-          <div className="sandbox-submit-copy">
-            <p className="muted">Nộp mã để chấm trên bộ test của bài tập.</p>
-            <p className="muted">
-              Chạy thử trên tối đa 3 ví dụ công khai. Không tính điểm, không lưu
-              vào lịch sử.
-            </p>
-            {!hasPublicTests && (
+          {paused ? (
+            <div className="sandbox-paused" role="status">
+              Máy chấm tạm ngừng nhận bài. Bạn vẫn có thể sửa mã và giữ bản
+              nháp.{" "}
+              <button
+                className="text-link"
+                disabled={availability.isFetching}
+                onClick={() => void availability.refetch()}
+              >
+                Kiểm tra lại
+              </button>
+            </div>
+          ) : (
+            <div className="sandbox-submit-copy">
+              <p className="muted">Nộp mã để chấm trên bộ test của bài tập.</p>
               <p className="muted">
-                Bài này chưa có ví dụ công khai để chạy thử.
+                Chạy thử trên tối đa 3 ví dụ công khai. Không tính điểm, không
+                lưu vào lịch sử.
               </p>
-            )}
-          </div>
+              {!hasPublicTests && (
+                <p className="muted">
+                  Bài này chưa có ví dụ công khai để chạy thử.
+                </p>
+              )}
+            </div>
+          )}
           <div className="sandbox-submit-actions">
             <div className="sandbox-action-buttons">
               <button
@@ -247,7 +276,7 @@ function WorkspaceBody({
                 <kbd>⌘/Ctrl ↵</kbd>
               </button>
             </div>
-            <SubmissionQuotaView quota={quota} />
+            {!paused && <SubmissionQuotaView quota={quota} />}
           </div>
         </div>
         {!userId && (
@@ -311,6 +340,7 @@ function WorkspaceBody({
             courseSlug={courseSlug}
             lessonSlug={lessonSlug}
             exerciseId={exercise.id}
+            code={code}
             compact
           />
         )}
@@ -568,10 +598,30 @@ export function ExerciseWorkspace({
                 <span>{exercise.data.maxScore} điểm</span>
               </p>
             </div>
-            <span className="workspace-mode">
-              <Code2 size={18} />
-              Không gian thực hành
-            </span>
+            <div className="workspace-shortcuts">
+              <Link href="/practice">
+                <Code2 size={17} />
+                Danh sách bài tập
+              </Link>
+              {context && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const panel = document.getElementById("exercise-tutor");
+                    if (panel instanceof HTMLDetailsElement) {
+                      panel.open = true;
+                      panel
+                        .querySelector<HTMLElement>("textarea, a")
+                        ?.focus({ preventScroll: true });
+                      panel.scrollIntoView({ block: "center" });
+                    }
+                  }}
+                >
+                  <Bot size={18} />
+                  Hỏi gia sư
+                </button>
+              )}
+            </div>
           </div>
         )}
       </div>

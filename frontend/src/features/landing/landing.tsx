@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import {
+  Check,
   ArrowRight,
   ArrowUpRight,
   RotateCcw,
@@ -12,7 +13,7 @@ import {
   Terminal,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useState, useRef, type CSSProperties } from "react";
 import { ErrorState, LoadingState } from "@/components/feedback";
 import { SiteFooter } from "@/components/site-footer";
 import { useAuth } from "@/features/auth/use-auth";
@@ -26,6 +27,9 @@ import {
   lessonPath,
   type CourseSummary,
 } from "@/lib/catalog";
+import { SkyEffects, type Cue } from "./sky-effects";
+import sky from "./sky-effects.module.css";
+import { WelcomeScreen } from "./welcome-screen";
 import s from "./landing.module.css";
 
 const colors = [
@@ -35,22 +39,42 @@ const colors = [
   ["Cam", "#ff8461"],
 ];
 function CssLab() {
+  const eyes = useRef<HTMLDivElement>(null);
+  function look(x: number, y: number) {
+    const robot = eyes.current;
+    if (!robot) return;
+    robot.style.setProperty("--eye-x", x + "px");
+    robot.style.setProperty("--eye-y", y + "px");
+  }
   const [color, setColor] = useState(colors[0][1]);
   const [radius, setRadius] = useState(28);
   const [angle, setAngle] = useState(-8);
   const valid = /^#[a-f0-9]{6}$/i.test(color);
-  const done = [
+  const steps = [
     color.toLowerCase() === colors[2][1],
     radius === 50,
     angle === 15,
-  ].filter(Boolean).length;
+  ];
+  const done = steps.filter(Boolean).length;
   const css: CSSProperties = {
     backgroundColor: valid ? color : "#fff",
     borderRadius: radius + "px",
     transform: "rotate(" + angle + "deg)",
   };
   return (
-    <section className={s.lab} aria-label="Thử viết CSS">
+    <section
+      className={s.lab}
+      aria-label="Thử viết CSS"
+      onPointerMove={(event) => {
+        if (event.pointerType !== "mouse" || !eyes.current) return;
+        const b = eyes.current.getBoundingClientRect();
+        const dx = event.clientX - b.left - b.width / 2,
+          dy = event.clientY - b.top - b.height / 2;
+        const d = Math.max(80, Math.hypot(dx, dy));
+        look((9 * dx) / d, (6 * dy) / d);
+      }}
+      onPointerLeave={() => look(0, 0)}
+    >
       <div className={s.head}>
         <strong>robot.css</strong>
         <button
@@ -68,7 +92,8 @@ function CssLab() {
           <div>
             <b>.robot</b> {"{"}
           </div>
-          <label>
+          <label data-complete={steps[0]}>
+            <Check aria-hidden size={15} />
             background:{" "}
             <input
               type="text"
@@ -81,7 +106,8 @@ function CssLab() {
             />
             ;
           </label>
-          <label>
+          <label data-complete={steps[1]}>
+            <Check aria-hidden size={15} />
             border-radius:{" "}
             <input
               type="number"
@@ -96,7 +122,8 @@ function CssLab() {
             />
             px;
           </label>
-          <label>
+          <label data-complete={steps[2]}>
+            <Check aria-hidden size={15} />
             transform: rotate(
             <input
               className={s.angle}
@@ -115,7 +142,17 @@ function CssLab() {
           <div>{"}"}</div>
         </div>
         <div className={s.stage} data-solved={done === 3 || undefined}>
-          <div aria-hidden className={s.bot} style={css}>
+          {done === 3 && (
+            <div className={s.burst} aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+              <i />
+            </div>
+          )}
+          <div ref={eyes} aria-hidden className={s.bot} style={css}>
             <span />
             <i />
             <i />
@@ -202,7 +239,7 @@ function Featured({ courses }: { courses: CourseSummary[] }) {
           )}
         </div>
       </div>
-      <div className={s.courses} aria-live="polite">
+      <div key={start} className={s.courses} aria-live="polite">
         {visible.map((course) => (
           <CatalogItem key={course.slug} course={course} />
         ))}
@@ -269,7 +306,7 @@ function Guide({ courses }: { courses: CourseSummary[] }) {
       </div>
       <div className={s.steps} aria-live="polite">
         <p>{active.intro}</p>
-        <ol>
+        <ol key={active.name}>
           {active.items.map((course, i) => (
             <li key={course.slug}>
               <Link href={coursePath(course.slug)}>
@@ -290,18 +327,60 @@ function Guide({ courses }: { courses: CourseSummary[] }) {
 }
 
 function Hero() {
+  const [ready, setReady] = useState(false);
+  const [night, setNight] = useState(false);
+  const [cue, setCue] = useState<Cue>({ action: "greet", id: 0 });
+  function trigger(action: Cue["action"]) {
+    setCue((previous) => ({ id: previous.id + 1, action }));
+  }
   const { user } = useAuth();
   const next = useQuery(learningQueries.continue(user?.id)).data?.item;
   return (
-    <div className={s.hero}>
+    <div className={`${s.hero} ${sky.hero}`} data-night={night}>
       <div className={s.landscape}>
-        <Image
-          src="/sky/meadow.png"
-          alt=""
-          fill
-          sizes="(max-width: 720px) 156vw, 100vw"
-          preload
-        />
+        <div className={s.scene}>
+          <Image
+            src="/sky/meadow.png"
+            onLoad={() => setReady(true)}
+            alt=""
+            fill
+            sizes="(max-width: 780px) 168vw, (max-width: 1190px) 120vw, 100vw"
+            preload
+          />
+          {ready && (
+            <>
+              <div className={sky.shade} aria-hidden />
+              <WelcomeScreen key={cue.id} action={cue.action} />
+              <SkyEffects night={night} cue={cue} />
+              <button
+                type="button"
+                className={sky.skySwitch}
+                aria-label={
+                  night ? "Chuyển sang ban ngày" : "Chuyển sang ban đêm"
+                }
+                title={night ? "Chuyển sang ban ngày" : "Chuyển sang ban đêm"}
+                onClick={() => {
+                  setNight(!night);
+                  trigger("greet");
+                }}
+              />
+              <button
+                type="button"
+                className={sky.pet}
+                aria-label="Vuốt ve mèo"
+                title="Vuốt ve mèo"
+                onClick={() => trigger("meow")}
+              />
+              <button
+                type="button"
+                className={sky.screen}
+                aria-label="Chạy lệnh in sao"
+                title="Chạy lệnh in sao"
+                onClick={() => trigger("stars")}
+              />
+            </>
+          )}
+        </div>
       </div>
       <div className={s.inner}>
         <div className={s.intro}>
@@ -328,10 +407,17 @@ function Hero() {
               {next ? "Học tiếp" : user ? "Góc học tập" : "Khám phá khóa học"}
               <ArrowRight size={19} />
             </Link>
-            <Link href="#thu-code">
+            <Link className={s.tryLink} href="#thu-code">
               <Play size={16} fill="currentColor" /> Thử viết code
             </Link>
           </div>
+          <span role="status" className="sr-only" key={cue.id}>
+            {cue.action === "meow"
+              ? "Meo! Meo!"
+              : cue.action === "stars"
+                ? "Máy tính in 5 ngôi sao và bắn 5 chùm pháo hoa."
+                : ""}
+          </span>
         </div>
       </div>
     </div>

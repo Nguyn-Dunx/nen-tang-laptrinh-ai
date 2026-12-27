@@ -4,6 +4,40 @@
  */
 
 export interface paths {
+    "/api/v1/courses/{courseSlug}/practice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Bài tập đã xuất bản và số lần nộp của phiên hiện tại */
+        get: operations["listCoursePractice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cờ cấu hình, không kiểm tra kết nối trực tiếp với dịch vụ ngoài */
+        get: operations["getLearningAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/courses/{courseSlug}/lessons/{lessonSlug}/exercises": {
         parameters: {
             query?: never;
@@ -1787,6 +1821,22 @@ export interface components {
                 to: string;
             }[];
         };
+        LearningAvailability: {
+            submissionsEnabled: boolean;
+            tutorConfigured: boolean;
+        };
+        PracticeItem: {
+            /** Format: int64 */
+            id: number;
+            title: string;
+            language: string;
+            difficulty: string;
+            lessonSlug: string;
+            lessonTitle: string;
+            /** Format: int64 */
+            attempts: number;
+            solved: boolean;
+        };
         TutorHintRequest: {
             courseSlug: string;
             lessonSlug: string;
@@ -3001,6 +3051,53 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listCoursePractice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /**
+                 * @description Slug của khóa học.
+                 * @example python-co-ban
+                 */
+                courseSlug: components["parameters"]["CourseSlug"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Khách có số lượt nộp bằng 0. Khóa không công khai hoặc chưa có bài trả danh sách rỗng. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeItem"][];
+                };
+            };
+        };
+    };
+    getLearningAvailability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Cấu hình nhận bài và gia sư */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningAvailability"];
+                };
+            };
+            401: components["responses"]["Unauthenticated"];
+        };
+    };
     listPublishedLessonExercises: {
         parameters: {
             query?: never;

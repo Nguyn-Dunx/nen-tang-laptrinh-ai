@@ -23,6 +23,10 @@ test("learner can retry a graded exercise from the dashboard and clear it on suc
   await submit.click();
   await expect(result).toContainText("Sai kết quả");
 
+  await page.goto("/practice");
+  await page.getByLabel("Trạng thái", { exact: true }).selectOption("Đã thử");
+  await expect(page.locator(".practice-row")).toHaveCount(1);
+  await expect(page.locator(".practice-row")).toContainText("Qua ngưỡng điểm");
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto("/dashboard");
   await expect(review).toContainText("Đã đạt 0/1");
@@ -45,6 +49,10 @@ test("learner can retry a graded exercise from the dashboard and clear it on suc
   await expect(review).toContainText("Đã đạt 1/1");
   await expect(review).toContainText("Bạn đã đạt tất cả");
   await expect(retry).toHaveCount(0);
+  await page.goto("/practice");
+  await page.getByLabel("Trạng thái", { exact: true }).selectOption("Đã giải");
+  await expect(page.locator(".practice-row")).toHaveCount(1);
+  await expect(page.locator(".practice-row")).toContainText("Qua ngưỡng điểm");
 });
 
 test("practice review can retry a failed request and page independently of course progress", async ({

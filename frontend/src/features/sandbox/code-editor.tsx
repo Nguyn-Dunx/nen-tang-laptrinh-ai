@@ -16,8 +16,8 @@ export default function CodeEditor({ value, onChange }: CodeEditorProps) {
       onChange={onChange}
       extensions={[python()]}
       theme={oneDark}
-      minHeight="360px"
-      height="420px"
+      minHeight="260px"
+      height="clamp(260px, 38dvh, 460px)"
       aria-label="Trình soạn thảo mã Python"
       basicSetup={{
         lineNumbers: true,

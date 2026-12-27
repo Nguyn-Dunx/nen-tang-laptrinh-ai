@@ -28,6 +28,41 @@ tags:
   - name: Admin Settings & Analytics
     description: Cấu hình AI Tutor, Sandbox Runner và thống kê vận hành cho quản trị viên.
 paths:
+  /api/v1/courses/{courseSlug}/practice:
+    get:
+      tags: [Learning]
+      operationId: listCoursePractice
+      summary: Bài tập đã xuất bản và số lần nộp của phiên hiện tại
+      security:
+        - {}
+        - SessionCookie: []
+      parameters:
+        - $ref: '#/components/parameters/CourseSlug'
+      responses:
+        '200':
+          description: Khách có số lượt nộp bằng 0. Khóa không công khai hoặc chưa có bài trả danh sách rỗng.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PracticeItem'
+  /api/v1/me/learning/availability:
+    get:
+      tags: [Learning]
+      operationId: getLearningAvailability
+      summary: Cờ cấu hình, không kiểm tra kết nối trực tiếp với dịch vụ ngoài
+      security:
+        - SessionCookie: []
+      responses:
+        '200':
+          description: Cấu hình nhận bài và gia sư
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LearningAvailability'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
   /api/v1/courses/{courseSlug}/lessons/{lessonSlug}/exercises:
     get:
       tags: [Content]
@@ -3886,6 +3921,24 @@ components:
             properties:
               from: {type: string}
               to: {type: string}
+    LearningAvailability:
+      type: object
+      required: [submissionsEnabled, tutorConfigured]
+      properties:
+        submissionsEnabled: { type: boolean }
+        tutorConfigured: { type: boolean }
+    PracticeItem:
+      type: object
+      required: [id, title, language, difficulty, lessonSlug, lessonTitle, attempts, solved]
+      properties:
+        id: { type: integer, format: int64 }
+        title: { type: string }
+        language: { type: string }
+        difficulty: { type: string }
+        lessonSlug: { type: string }
+        lessonTitle: { type: string }
+        attempts: { type: integer, format: int64 }
+        solved: { type: boolean }
     TutorHintRequest:
       type: object
       required: [courseSlug, lessonSlug, question]

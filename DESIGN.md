@@ -154,7 +154,9 @@ Khung chung căn giữa theo `--sky-width` trong `frontend/src/app/sky.css`. Ở
 
 Viền mảnh và nền sáng tách các thẻ khỏi trang. Tranh tạo chiều sâu bằng những dãy đồi xa dần. Khi rê chuột, viền thẻ đậm lên và tên khóa chuyển xanh.
 
-**The Reduced Motion Rule.** Khi người học chọn giảm chuyển động, giữ thẻ đứng yên và cập nhật hình robot ngay khi giá trị thay đổi.
+**Chuyển động ở trang chủ** · Dùng chung hệ tọa độ của tranh đồng cỏ cho mèo, máy tính và lớp pixel 720 × 257. [SkyEffects](frontend/src/features/landing/sky-effects.tsx) vẽ khinh khí cầu, bướm, lá, trăng và đom đóm bằng Canvas. Nhấn bầu trời hoặc mặt trăng để chuyển ngày đêm. Nhấn mèo hoặc màn hình để xem minh họa phép lặp chuỗi Python. Không chạy mã của người dùng trong tranh.
+
+**The Reduced Motion Rule.** Khi người học chọn giảm chuyển động, giữ thẻ đứng yên và cập nhật hình robot ngay khi giá trị thay đổi. Ở đầu trang, dùng một khung hình tĩnh cho từng thao tác. Với chuyển động thông thường, dừng vẽ khi tranh khuất hoặc tab bị ẩn. Giới hạn tốc độ vẽ ở khoảng 30 khung hình mỗi giây.
 
 ## Shapes
 

@@ -81,12 +81,21 @@ class TutorService {
         return new TutorViews.FeedbackResponse(interactionId, input.feedback());
     }
 
-    private TutorProvider activeProvider() {
+    boolean available() {
+        return configuredProvider() != null;
+    }
+
+    private TutorProvider configuredProvider() {
         var provider = providers.getIfAvailable();
-        if (provider == null || configs.resolve().explicitlyDisabled()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "TUTOR_UNAVAILABLE");
-        }
-        if (provider instanceof DynamicTutorProvider dynamic && !dynamic.isReady()) {
+        if (provider == null || configs.resolve().explicitlyDisabled()) return null;
+        return provider instanceof DynamicTutorProvider dynamic && !dynamic.isReady()
+                ? null
+                : provider;
+    }
+
+    private TutorProvider activeProvider() {
+        var provider = configuredProvider();
+        if (provider == null) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "TUTOR_UNAVAILABLE");
         }
         return provider;

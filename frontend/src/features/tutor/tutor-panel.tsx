@@ -6,7 +6,9 @@ import {
   ChevronDown,
   LoaderCircle,
   LogIn,
-  MessageCircle,
+  Paperclip,
+  Bot,
+  X,
   Send,
   ShieldCheck,
   Sparkles,
@@ -33,12 +35,15 @@ import type {
   TutorHint,
   TutorHintRequest,
 } from "@/lib/api/types";
+import { useAvailability } from "@/features/learning/use-availability";
+import { snippetForTutor } from "./snippet";
 import styles from "./tutor-panel.module.css";
 
 type TutorPanelProps = {
   courseSlug: string;
   lessonSlug: string;
   exerciseId?: number;
+  code?: string;
   compact?: boolean;
 };
 
@@ -58,14 +63,18 @@ function TutorFrame({
   compact?: boolean;
 }) {
   return (
-    <details className={styles.panel} open={!compact}>
+    <details
+      id={compact ? "exercise-tutor" : undefined}
+      className={styles.panel}
+      open={!compact}
+    >
       <summary className={styles.heading}>
         <span className={styles.headingIcon}>
-          <Sparkles size={19} aria-hidden="true" />
+          <Bot size={23} aria-hidden="true" />
         </span>
         <span className={styles.headingText}>
           <strong>Gia sư EduSky</strong>
-          <span>Gợi ý theo bài đang học</span>
+          <span>AI Tutor · Gợi ý theo bài học</span>
         </span>
         <ChevronDown className={styles.chevron} size={17} aria-hidden="true" />
       </summary>
@@ -123,8 +132,15 @@ function TutorConversation({
   courseSlug,
   lessonSlug,
   exerciseId,
+  code,
   loginHref,
 }: Omit<TutorPanelProps, "compact"> & { loginHref: string }) {
+  const auth = useAuth();
+  const availability = useAvailability(auth.user?.id);
+  const offline = availability.data?.tutorConfigured === false;
+  const [snippet, setSnippet] = useState("");
+  const input = useRef<HTMLTextAreaElement>(null);
+  const history = useRef<HTMLOListElement>(null);
   const queryClient = useQueryClient();
   const [question, setQuestion] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -137,15 +153,23 @@ function TutorConversation({
   const request = useRef<AbortController | null>(null);
   const questionId = useId();
   const helpId = `${questionId}-help`;
-  const characterCount = Array.from(question).length;
+  const message = question + (snippet ? "\n\nMã đang thử:\n" + snippet : "");
+  const characterCount = Array.from(message).length;
+  useEffect(() => {
+    if (history.current)
+      history.current.scrollTop = history.current.scrollHeight;
+  }, [turns.length]);
   const tooLong = characterCount > 1000;
 
   useEffect(() => () => request.current?.abort(), []);
 
   async function askTutor(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const submittedQuestion = question.trim();
+    const submittedQuestion = message.trim();
     if (
+      offline ||
+      availability.isPending ||
+      !question.trim() ||
       request.current ||
       !submittedQuestion ||
       Array.from(submittedQuestion).length > 1000
@@ -178,6 +202,7 @@ function TutorConversation({
         },
       ]);
       setFeedbackError(null);
+      setSnippet("");
       setQuestion("");
     } catch (failure) {
       if (controller.signal.aborted) return;
@@ -221,6 +246,7 @@ function TutorConversation({
       {turns.length ? (
         <>
           <ol
+            ref={history}
             className={styles.conversation}
             aria-label="Các câu hỏi và gợi ý trong trang này"
           >
@@ -302,21 +328,75 @@ function TutorConversation({
         </>
       ) : (
         <div className={styles.welcome}>
-          <MessageCircle size={22} aria-hidden="true" />
           <p>
-            {exerciseId !== undefined
-              ? "Bạn đang vướng ở đâu? Hãy nêu điều đã thử hoặc phần chưa hiểu để nhận gợi ý."
-              : "Có khái niệm nào chưa rõ? Hãy đặt một câu hỏi về bài học này."}
+            {exerciseId
+              ? "Bạn muốn bắt đầu từ đâu?"
+              : "Bạn cần làm rõ phần nào trong bài?"}
           </p>
         </div>
       )}
-      <p className={styles.contextNote}>
-        Mỗi câu hỏi được xử lý độc lập. Câu trả lời của AI có thể sai, hãy đối
-        chiếu với bài học.
-      </p>
+      {offline && (
+        <div className={styles.offline} role="status">
+          Gia sư đang tạm nghỉ. Bạn có thể soạn câu hỏi ở đây và gửi khi dịch vụ
+          mở lại.{" "}
+          <button
+            type="button"
+            onClick={() => void availability.refetch()}
+            disabled={availability.isFetching}
+          >
+            Kiểm tra lại
+          </button>
+        </div>
+      )}
+      {!question.trim() && !pending && (
+        <div className={styles.prompts}>
+          {(exerciseId
+            ? [
+                [
+                  "Gợi ý bước đầu",
+                  "Mình nên chia bài toán thành những bước nào?",
+                ],
+                [
+                  "Tìm nguyên nhân lỗi",
+                  "Mình nên kiểm tra điều kiện và dữ liệu đầu vào nào trước?",
+                ],
+                [
+                  "Thử trường hợp biên",
+                  "Gợi ý một trường hợp biên để mình tự kiểm tra.",
+                ],
+              ]
+            : [
+                [
+                  "Giải thích khái niệm",
+                  "Giải thích ý chính của bài này bằng ngôn ngữ đơn giản.",
+                ],
+                [
+                  "Cho ví dụ",
+                  "Cho mình một ví dụ khác để hiểu ý chính của bài.",
+                ],
+                [
+                  "Tự kiểm tra",
+                  "Đặt một câu hỏi ngắn để mình tự kiểm tra kiến thức vừa học.",
+                ],
+              ]
+          ).map(([label, prompt]) => (
+            <button
+              type="button"
+              key={label}
+              onClick={() => {
+                setQuestion(prompt);
+                input.current?.focus();
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <form className={styles.form} onSubmit={askTutor}>
         <label htmlFor={questionId}>Câu hỏi của bạn</label>
         <textarea
+          ref={input}
           id={questionId}
           value={question}
           rows={3}
@@ -332,6 +412,39 @@ function TutorConversation({
             }
           }}
         />
+        {exerciseId && code?.trim() && !snippet && (
+          <button
+            type="button"
+            className={styles.attach}
+            disabled={pending}
+            onClick={() => setSnippet(snippetForTutor(code))}
+          >
+            <Paperclip size={14} /> Đính kèm mã đang viết
+          </button>
+        )}
+        {snippet && (
+          <div className={styles.snippet}>
+            <button
+              type="button"
+              className={styles.attach}
+              disabled={pending}
+              onClick={() => setSnippet("")}
+            >
+              <X size={15} /> Bỏ mã đính kèm
+            </button>
+            <p>
+              Bản chụp tối đa 600 ký tự. Kiểm tra và xóa mọi thông tin riêng tư
+              trước khi gửi.
+            </p>
+            <textarea
+              aria-label="Xem và sửa mã đính kèm"
+              rows={4}
+              value={snippet}
+              disabled={pending}
+              onChange={(e) => setSnippet(snippetForTutor(e.target.value))}
+            />
+          </div>
+        )}
         <div className={styles.inputHelp} id={helpId}>
           <span>
             {tooLong
@@ -346,7 +459,13 @@ function TutorConversation({
         <button
           className={`button ${styles.sendButton}`}
           type="submit"
-          disabled={pending || !question.trim() || tooLong}
+          disabled={
+            pending ||
+            availability.isPending ||
+            offline ||
+            !question.trim() ||
+            tooLong
+          }
         >
           {pending ? (
             <LoaderCircle
@@ -364,6 +483,10 @@ function TutorConversation({
               : "Gửi câu hỏi"}
         </button>
       </form>
+      <p className={styles.contextNote}>
+        Ctrl + Enter để gửi. Mỗi câu hỏi được xử lý độc lập. Hãy đối chiếu gợi ý
+        AI với bài học.
+      </p>
       <span className="sr-only" role="status">
         {pending
           ? "Đang chờ câu trả lời từ gia sư."
@@ -379,6 +502,7 @@ export function TutorPanel({
   courseSlug,
   lessonSlug,
   exerciseId,
+  code,
   compact,
 }: TutorPanelProps) {
   const auth = useAuth();
@@ -405,6 +529,7 @@ export function TutorPanel({
           courseSlug={courseSlug}
           lessonSlug={lessonSlug}
           exerciseId={exerciseId}
+          code={code}
           loginHref={loginHref}
         />
       ) : (

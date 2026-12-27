@@ -2,6 +2,7 @@ package vn.edu.codelearn.platform.tutor;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -22,6 +23,14 @@ class TutorController {
         this.tutor = tutor;
         this.context = context;
         this.currentUser = currentUser;
+    }
+
+    record Availability(boolean submissionsEnabled, boolean tutorConfigured) {}
+
+    @GetMapping("/api/v1/me/learning/availability")
+    Availability availability(
+            @Value("${app.sandbox.submissions-enabled}") boolean submissionsEnabled) {
+        return new Availability(submissionsEnabled, tutor.available());
     }
 
     @PostMapping("/api/v1/tutor/hints")

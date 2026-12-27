@@ -45,6 +45,12 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-learn_platform}
       DB_USER: ${DB_USER:-learn}
       DB_PASSWORD: ${DB_PASSWORD:?Copy .env.example to .env first}
+      TUTOR_ENABLED: ${TUTOR_ENABLED:-false}
+      TUTOR_PROVIDER: ${TUTOR_PROVIDER:-openai}
+      TUTOR_API_BASE_URL: ${TUTOR_API_BASE_URL:-}
+      TUTOR_API_KEY: ${TUTOR_API_KEY:-}
+      TUTOR_MODEL: ${TUTOR_MODEL:-}
+      SANDBOX_SUBMISSIONS_ENABLED: ${SANDBOX_SUBMISSIONS_ENABLED:-false}
       REDIS_HOST: redis
       REDIS_PORT: '6379'
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Copy .env.example to .env first}

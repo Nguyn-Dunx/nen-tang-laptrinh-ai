@@ -8,6 +8,8 @@ import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.AfterEach;
@@ -69,6 +71,41 @@ class SpringAiTutorProviderTest {
         assertThat(user.path("lessonExcerpt").asString()).isEqualTo("So sánh hai giá trị.");
         assertThat(user.path("latestVerdict").asString()).isEqualTo("WRONG_ANSWER");
         assertThat(body.hasNonNull("tools")).isFalse();
+    }
+
+    @Test
+    void boundsSlowProviderAndDoesNotRetry() {
+        var release = new CountDownLatch(1);
+        server.createContext(
+                "/slow/v1/chat/completions",
+                exchange -> {
+                    calls.incrementAndGet();
+                    try (exchange) {
+                        exchange.getRequestBody().readAllBytes();
+                        release.await(12, TimeUnit.SECONDS);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                    }
+                });
+        var slow =
+                TutorConfiguration.chatProvider(
+                        "qa-only-key",
+                        "test-model",
+                        "openai",
+                        "http://127.0.0.1:" + server.getAddress().getPort() + "/slow/v1",
+                        "Give a hint.",
+                        450,
+                        5);
+        long start = System.nanoTime();
+        try {
+            assertThatThrownBy(() -> slow.generate(CONTEXT, "A question"))
+                    .isInstanceOf(TutorProvider.Unavailable.class);
+            assertThat(TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start))
+                    .isBetween(4L, 10L);
+            assertThat(calls.get()).isEqualTo(1);
+        } finally {
+            release.countDown();
+        }
     }
 
     @Test

@@ -73,7 +73,9 @@ Mở **[EduSky trên máy bạn](http://127.0.0.1:3000)**. Dùng cùng địa ch
     Select-Object title, slug
 ~~~
 
-> **Giới hạn của demo** · Compose dev chạy PostgreSQL, Redis và API. Lệnh ở bước 3 thêm web. Khi chưa có worker và Judge0, tránh bấm **Chạy thử** trong bài Python, **Nộp bài** hoặc **Kiểm tra lời giải** vì yêu cầu có thể nằm chờ. Quiz được chấm ngay tại API. Tutor và gửi email mặc định tắt.
+> **Dịch vụ trong bản demo** · Compose dev chạy PostgreSQL, Redis và API. Web chạy riêng ở bước 3. Compose dev mặc định tắt nộp bài và chạy thử Python. Playground Web và quiz vẫn dùng được. Khi thiếu worker, tránh gửi yêu cầu kiểm tra lời giải của tác giả. Tutor và gửi email mặc định tắt.
+>
+> **Lộ trình mẫu** · Trên máy local có bộ dữ liệu mẫu, web ở `127.0.0.1:3000`, tài khoản Admin trong `.local/edusky-demo-accounts.json` và Playwright đã cài, chạy `node frontend/scripts/publish-local-path.mjs`. Script kiểm tra các bài học và bỏ qua nếu đã có lộ trình. Chỉ chạy khi web trỏ tới API và DB local.
 
 ### 4. Dừng và mở lại
 
@@ -227,11 +229,11 @@ Dừng hai tiến trình bằng `Ctrl+C`. Dừng hai container dữ liệu bằn
 
 | Tính năng | Cách bật |
 | --- | --- |
-| Python | Sau khi API migrate xong, chạy thêm profile `worker`. Truyền `DB_URL`, thông tin DB và Redis, `JUDGE0_BASE_URL`, `JUDGE0_PYTHON_LANGUAGE_ID` và token nếu cần. [Cấu hình worker](docs/ENVIRONMENT_SETUP.md#sandbox-nộp-bài-và-worker) |
+| Python | Sau khi API migrate xong, chạy thêm profile `worker`. Đặt `SANDBOX_SUBMISSIONS_ENABLED=true` trên API sau khi kiểm tra worker. Truyền `DB_URL`, thông tin DB và Redis, `JUDGE0_BASE_URL`, `JUDGE0_PYTHON_LANGUAGE_ID` và token nếu cần. [Cấu hình worker](docs/ENVIRONMENT_SETUP.md#sandbox-nộp-bài-và-worker) |
 | Tutor | Truyền cho API `TUTOR_ENABLED=true`, `TUTOR_PROVIDER`, `TUTOR_MODEL`, `TUTOR_API_KEY` và `TUTOR_API_BASE_URL` nếu cần. Hỗ trợ `openai`, `azure-openai` và `openai-compatible`. [Cấu hình từng provider](docs/AZURE_DEPLOYMENT.md#4-đổi-nhà-cung-cấp-ai) |
 | Email | Cấu hình SMTP, `AUTH_MAIL_ENABLED`, `AUTH_MAIL_FROM` và `AUTH_LINK_ORIGIN` trước khi yêu cầu xác minh. [Mẫu staging](infra/staging.env.example) |
 
-Profile `dev` chạy bằng Maven đọc `../.env` từ thư mục `backend/`. [Compose dev](infra/docker-compose.dev.yml) chỉ truyền các biến được khai báo vào API. Thêm key vào `.env` riêng lẻ không bật Tutor trong container demo. Giữ secret ở phía server, ngoài Git và ngoài các biến `NEXT_PUBLIC_*`.
+Profile `dev` chạy bằng Maven đọc `../.env` từ thư mục `backend/`. [Compose dev](infra/docker-compose.dev.yml) chỉ truyền các biến được khai báo vào API. Khi thay đổi cấu hình Tutor hoặc máy chấm trong `.env`, chạy lại `docker compose @dc up -d --build --wait` ở bước 2 để cập nhật API. Trạng thái UI phản ánh cấu hình, không kiểm tra kết nối với nhà cung cấp hoặc worker. Giữ secret ở phía server, ngoài Git và ngoài các biến `NEXT_PUBLIC_*`.
 
 ## Kiểm thử
 

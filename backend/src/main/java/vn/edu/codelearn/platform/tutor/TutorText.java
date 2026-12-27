@@ -6,13 +6,21 @@ final class TutorText {
 
     private static final Pattern EMAIL =
             Pattern.compile("(?i)[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}");
+    private static final Pattern PRIVATE_BLOCK =
+            Pattern.compile(
+                    "(?is)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)");
+    private static final Pattern SENSITIVE_LINE =
+            Pattern.compile(
+                    "(?im)^.*(?:password|passwd|secret|api[_-]?key|access[_-]?token|authorization|bearer\\s+|sk-[a-z0-9_-]{12,}|BEGIN [A-Z ]*PRIVATE KEY).*$");
     private static final Pattern FENCE = Pattern.compile("^[ ]{0,3}(`{3,}|~{3,})(.*)$");
     private static final int MAX_EXCERPT = 2_000;
 
     private TutorText() {}
 
     static String redact(String text) {
-        return EMAIL.matcher(text.strip()).replaceAll("[email]");
+        String filtered = PRIVATE_BLOCK.matcher(text.strip()).replaceAll("[redacted]");
+        return EMAIL.matcher(SENSITIVE_LINE.matcher(filtered).replaceAll("[redacted]"))
+                .replaceAll("[email]");
     }
 
     static String excerpt(String markdown) {

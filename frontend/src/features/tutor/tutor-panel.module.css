@@ -2,7 +2,7 @@
   width: 100%;
   min-width: 0;
   overflow: hidden;
-  border: 1px solid #c9e1dc;
+  border: 1px solid #cad9f8;
   border-radius: 14px;
   background: var(--surface);
 }
@@ -12,8 +12,8 @@
   align-items: center;
   gap: 10px;
   padding: 17px 18px;
-  background: var(--teal-soft);
-  color: var(--teal);
+  background: var(--sky-pale);
+  color: var(--sky-action);
   cursor: pointer;
   list-style: none;
 }
@@ -25,11 +25,12 @@
 .headingIcon {
   display: grid;
   place-items: center;
-  width: 33px;
-  height: 33px;
+  width: 40px;
+  height: 40px;
   flex-shrink: 0;
   border-radius: 9px;
-  background: #dbeee8;
+  background: var(--sky-action);
+  color: white;
 }
 
 .headingText {
@@ -39,13 +40,13 @@
 }
 
 .headingText strong {
-  font-size: 0.8125rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 
 .headingText > span {
-  font-size: 0.625rem;
-  color: #39645f;
+  font-size: 0.75rem;
+  color: #435e89;
 }
 
 .chevron {
@@ -61,28 +62,98 @@
   padding: 18px;
 }
 
-.welcome {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  color: var(--teal);
-}
-
-.welcome svg {
-  margin-top: 3px;
-}
-
 .welcome p {
   margin: 0;
-  color: var(--ink);
-  font-size: 0.75rem;
-  line-height: 1.9;
+  font-weight: 600;
+  color: var(--sky-ink);
+  font-size: 0.94rem;
 }
-
+.prompts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 12px 0 18px;
+}
+.prompts button,
+.attach,
+.offline button {
+  border: 1px solid #c6d8fc;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 0.8125rem;
+  color: var(--sky-action);
+  font-weight: 500;
+  background: white;
+}
+.prompts button:hover,
+.attach:hover {
+  background: var(--sky-pale);
+}
+.attach {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.offline,
+.snippet {
+  padding: 12px 14px;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  margin: 12px 0;
+  border-radius: 9px;
+  background: #fff5db;
+  color: #704200;
+}
+.offline button {
+  padding: 0;
+  text-decoration: underline;
+  background: none;
+  border: none;
+}
+.snippet {
+  background: #f1f5fc;
+  color: var(--sky-ink);
+  margin: 0;
+}
+.snippet textarea {
+  font: 0.84rem/1.55 var(--font-mono);
+}
+.form {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.form textarea {
+  min-width: 0;
+}
+.panel .sendButton {
+  min-height: 44px;
+  border-radius: 9px;
+  font-size: 0.92rem;
+}
+.panel .contextNote {
+  margin-bottom: 0;
+}
+.panel .answer {
+  background: #eff5ff;
+}
+.panel .question {
+  background: #f5f7fa;
+}
+.panel .turn p {
+  font-size: 0.9rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron {
+    transition: none;
+  }
+}
 .contextNote {
   margin: 14px 0 18px;
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   line-height: 1.8;
 }
 
@@ -119,12 +190,12 @@
 
 .question > span {
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   font-weight: 500;
 }
 
 .answer {
-  background: var(--teal-soft);
+  background: var(--sky-pale);
 }
 
 .question p,
@@ -137,8 +208,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--teal);
-  font-size: 0.625rem;
+  color: var(--sky-action);
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -151,7 +222,7 @@
   margin-top: 10px;
   padding-top: 9px;
   border-top: 1px solid #d5ebe6;
-  color: #2f5b55;
+  color: #355582;
   font-size: 0.6875rem;
 }
 
@@ -180,18 +251,18 @@
 }
 
 .feedbackButton:hover:not(:disabled) {
-  border-color: var(--teal);
-  color: var(--teal);
+  border-color: var(--sky-action);
+  color: var(--sky-action);
 }
 
 .feedbackSelected {
-  border-color: var(--teal);
-  background: var(--teal);
+  border-color: var(--sky-action);
+  background: var(--sky-action);
   color: #ffffff;
 }
 
 .feedbackSelected:hover:not(:disabled) {
-  background: #0a625b;
+  background: #103eb0;
   color: #ffffff;
 }
 
@@ -222,7 +293,7 @@
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
 }
 
 .clearButton:hover:not(:disabled) {
@@ -255,7 +326,7 @@
 }
 
 .form textarea:focus {
-  border-color: var(--teal);
+  border-color: var(--sky-action);
 }
 
 .form textarea:disabled {
@@ -269,7 +340,7 @@
   align-items: flex-start;
   gap: 12px;
   color: var(--muted);
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   line-height: 1.75;
 }
 
@@ -284,13 +355,13 @@
 
 .sendButton {
   width: 100%;
-  background: var(--teal);
+  background: var(--sky-action);
   color: white;
   font-size: 0.75rem;
 }
 
 .sendButton:hover:not(:disabled) {
-  background: #0a625b;
+  background: #103eb0;
 }
 
 .error {
@@ -318,7 +389,7 @@
   display: grid;
   justify-items: start;
   gap: 12px;
-  color: var(--teal);
+  color: var(--sky-action);
 }
 
 .guest h3 {

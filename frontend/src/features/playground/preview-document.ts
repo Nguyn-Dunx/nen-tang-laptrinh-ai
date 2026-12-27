@@ -6,7 +6,7 @@ export const WEB_SOURCE_LIMIT = 20_000;
 
 export const webExample: WebSource = {
   html: '<h1>Xin chào, Web!</h1>\n<p>Hãy sửa ví dụ rồi bấm Chạy thử.</p>\n<button id="greet">Đổi lời chào</button>',
-  css: "h1 { color: #0e766e; }\nbutton { padding: 8px 14px; cursor: pointer; }",
+  css: "body { padding: 10% 5%; background: #f1fbfa; }\nh1 { color: #0e766e; }\nbutton {\n  padding: 12px 20px;\n  border: none;\n  border-radius: 8px;\n  color: white;\n  background: #0e766e;\n  cursor: pointer;\n}",
   javascript:
     'document.querySelector("#greet").addEventListener("click", () => {\n  document.querySelector("h1").textContent = "Mình vừa viết JavaScript!";\n});',
 };
@@ -37,7 +37,26 @@ export function previewDocument(source: WebSource) {
   <script>
     (() => {
       const inputs = ${serialized};
+      // Keep learner output in the opaque-origin preview, never in the parent page.
+      const output = document.createElement("pre");
+      output.setAttribute("aria-label", "Console");
+      output.style.cssText = "white-space:pre-wrap;background:#122044;color:#dcfce7;padding:14px;max-height:180px;overflow:auto;border-radius:8px";
+      let count = 0;
+      for (const method of ["log","warn","error","info"]) {
+        const original = console[method].bind(console);
+        console[method] = (...args) => {
+          if (count++ >= 60) return;
+          original(...args);
+          if (!output.isConnected) document.body.append(output);
+          const line = args.slice(0,10).map(value => {
+            try { return String(value).slice(0,500); } catch { return "?"; }
+          }).join(" ");
+          output.append(document.createTextNode(method + " › " + line + "\\n"));
+          output.scrollTop = output.scrollHeight;
+        };
+      }
       function showError(message) {
+        if (count++ >= 60) return;
         const error = document.createElement("pre");
         error.setAttribute("role", "alert");
         error.style.whiteSpace = "pre-wrap";

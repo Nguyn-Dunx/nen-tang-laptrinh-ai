@@ -1,7 +1,10 @@
 .workspace-page {
-  width: var(--page-width);
+  width: var(--sky-width);
+  --navy-deep: #101c36;
+  --teal: var(--sky-action);
+  --teal-soft: var(--sky-pale);
   margin-inline: auto;
-  padding-block: 30px 72px;
+  padding-block: 20px 72px;
 }
 
 .workspace-page .muted {
@@ -9,11 +12,11 @@
 }
 
 .workspace-header {
-  margin-bottom: 28px;
+  margin-bottom: 18px;
 }
 
 .workspace-header .back-link {
-  margin-bottom: 22px;
+  margin-bottom: 12px;
 }
 
 .workspace-title {
@@ -54,6 +57,45 @@
   white-space: nowrap;
 }
 
+.workspace-shortcuts {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.workspace-shortcuts a,
+.workspace-shortcuts button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--sky-action);
+  font-weight: 550;
+  font-size: .88rem;
+  border: 1px solid var(--line);
+  background: white;
+  border-radius: 9px;
+  padding: 11px 14px;
+}
+.workspace-shortcuts :is(a, button):hover {
+  background: var(--sky-pale);
+}
+.workspace-title {
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.workspace-title h1 {
+  margin-top: 0;
+  color: var(--sky-ink);
+  letter-spacing: -.03em;
+}
+.workspace-page .sandbox-action-buttons .button-primary {
+  color: white;
+  background: var(--sky-action);
+  border-color: transparent;
+}
+.workspace-page .sandbox-action-buttons .button-primary:hover:enabled {
+  background: #103dae;
+}
 .workspace-grid {
   display: grid;
   grid-template-columns: minmax(19.375rem, 0.86fr) minmax(0, 1.24fr);
@@ -211,7 +253,7 @@
 }
 
 .workspace-page .cm-editor .cm-scroller {
-  min-height: 320px;
+  min-height: 260px;
   font-family: var(--font-mono);
   font-size: 0.8125rem;
   line-height: 1.9;
@@ -224,7 +266,8 @@
 }
 
 .workspace-page .cm-editor .cm-gutters {
-  padding-block: 20px;
+  /* CodeMirror already offsets the first number by the content padding. */
+  padding-block: 0;
   background: var(--navy-deep);
   color: #8aa0b9;
   border-right: 1px solid #29425d;
@@ -267,11 +310,26 @@
   align-items: center;
   justify-content: center;
   gap: 12px;
-  min-height: 420px;
+  min-height: clamp(260px, 38dvh, 460px);
   color: #c5d6e7;
   font-size: 0.8125rem;
 }
 
+.sandbox-paused {
+  margin: 12px 0;
+  padding: 12px 16px;
+  background: #fff5db;
+  border-left: 3px solid #d78a2b;
+  color: #774800;
+  font-size: .875rem;
+}
+.sandbox-paused button {
+  text-decoration: underline;
+  color: var(--sky-action);
+  background: transparent;
+  border: none;
+  padding: 0;
+}
 .sandbox-submit-row {
   display: flex;
   align-items: center;

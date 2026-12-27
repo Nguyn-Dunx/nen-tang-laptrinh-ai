@@ -1,0 +1,128 @@
+.sky,
+.shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sky {
+  image-rendering: pixelated;
+}
+.shade {
+  opacity: 0;
+  background:
+    radial-gradient(
+      ellipse 20% 42% at 68% 74%,
+      #ffb3480a 10%,
+      #19287444 88%,
+      transparent 100%
+    ),
+    linear-gradient(
+      180deg,
+      #040e42ed 0%,
+      #182a73c7 26%,
+      #35368390 49%,
+      #11226991 76%,
+      #0d165abe
+    );
+  mask-image: radial-gradient(ellipse 21% 45% at 70% 67%, #0002 14%, #000 96%);
+}
+.hero[data-night="true"] .shade {
+  opacity: 1;
+}
+.skySwitch {
+  position: absolute;
+  inset: 0 auto auto 34%;
+  width: 55%;
+  height: 55%;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  clip-path: polygon(
+    0 0,
+    88% 0,
+    100% 44%,
+    88% 66%,
+    86% 51%,
+    62% 60%,
+    58% 88%,
+    0 100%
+  );
+}
+.skySwitch:focus-visible::after {
+  content: "";
+  position: absolute;
+  left: 55%;
+  top: 24%;
+  transform: translate(-50%, -50%);
+  width: 12%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: 0 0 0 3px #174ac8;
+}
+.pet,
+.screen {
+  position: absolute;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 20%;
+  padding: 0;
+}
+.pet {
+  left: 59.2%;
+  top: 57.5%;
+  width: 8%;
+  height: 34%;
+}
+.screen {
+  left: 68.2%;
+  top: 34%;
+  width: 12%;
+  height: 30%;
+  transform: skew(-7deg);
+}
+.pet:focus-visible,
+.screen:focus-visible {
+  outline: 3px dashed white;
+  outline-offset: 4px;
+  box-shadow: 0 0 0 6px #103caa;
+}
+.screen:hover {
+  background: #7adeff1f;
+  box-shadow: 0 0 24px #76eef57d;
+}
+.pet:is(:hover, :focus-visible):before {
+  content: "Meo?";
+  position: absolute;
+  left: 50%;
+  bottom: 96%;
+  transform: translateX(-50%);
+  border: 2px solid #142b60;
+  color: #142b60;
+  background: #fffdf3;
+  padding: 0.28em 0.6em;
+  border-radius: 7px;
+  box-shadow: 2px 3px #142b60;
+  font: 700 clamp(0.72rem, 1.1vw, 1.2rem) var(--font-mono);
+}
+.pet:is(:hover, :focus-visible):after {
+  content: "";
+  position: absolute;
+  left: 46%;
+  top: 0;
+  width: 7px;
+  height: 7px;
+  background: #fffdf3;
+  transform: rotate(45deg);
+  border-right: 2px solid #142b60;
+  border-bottom: 2px solid #142b60;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero .shade {
+    transition: opacity 0.72s;
+  }
+}
