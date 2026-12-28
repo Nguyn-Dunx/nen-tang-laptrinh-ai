@@ -2,15 +2,15 @@
 body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   background: #fff;
 }
-.site-header[data-workspace="learning"] .header-inner {
+.site-header[data-workspace] .header-inner {
   min-height: 68px;
   width: var(--page-width);
 }
-.site-header[data-workspace="learning"] .nav-link {
+.site-header[data-workspace] .nav-link {
   font-size: 0.875rem;
   font-weight: 500;
 }
-.site-header[data-workspace="learning"] .nav-link.active {
+.site-header[data-workspace] .nav-link.active {
   font-weight: 600;
 }
 .study-library,
@@ -482,7 +482,7 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
   .study-week ol {
     max-width: 28.75rem;
   }
-  .site-header[data-workspace="learning"] .header-inner {
+  .site-header[data-workspace] .header-inner {
     width: calc(100% - 40px);
   }
 }

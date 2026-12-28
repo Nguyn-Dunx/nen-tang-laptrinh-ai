@@ -80,6 +80,12 @@ class BlogService {
         return published(slug).stream().findFirst().orElseThrow(BlogService::missing);
     }
 
+    long pendingCount() {
+        return db.sql("SELECT count(*) FROM blog_post WHERE state='REVIEW'")
+                .query(Long.class)
+                .single();
+    }
+
     List<Draft> desk() {
         return find(null, false);
     }
@@ -104,7 +110,10 @@ class BlogService {
                                         rs.getString("state"),
                                         rs.getLong("revision"),
                                         rs.getString("reason"),
-                                        rs.getLong("author_id") == actor.id()))
+                                        rs.getLong("author_id") == actor.id(),
+                                        "REVIEW".equals(rs.getString("state"))
+                                                ? rs.getObject("updated_at", OffsetDateTime.class)
+                                                : null))
                 .list();
     }
 
@@ -130,7 +139,9 @@ class BlogService {
                                         rs.getLong("revision"),
                                         decode(rs.getString("document")),
                                         rs.getObject("reviewed_at", OffsetDateTime.class),
-                                        rs.getString("reason")))
+                                        rs.getString("reason"),
+                                        rs.getLong("reviewer_id"),
+                                        rs.getObject("submitted_at", OffsetDateTime.class)))
                 .list();
     }
 
@@ -197,8 +208,8 @@ class BlogService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "BLOG_REASON_REQUIRED");
         db.sql(
                         """
- INSERT INTO blog_review(post_id,revision,reviewer_id,document,reason)
- SELECT id,revision,?,draft,? FROM blog_post WHERE id=?
+ INSERT INTO blog_review(post_id,revision,reviewer_id,document,reason,submitted_at)
+ SELECT id,revision,?,draft,?,updated_at FROM blog_post WHERE id=?
  """)
                 .params(user.id(), reason, id)
                 .update();

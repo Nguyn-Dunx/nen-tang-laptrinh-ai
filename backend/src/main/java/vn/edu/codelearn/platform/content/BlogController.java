@@ -58,9 +58,21 @@ class BlogController {
             String state,
             long revision,
             String reason,
-            boolean owned) {}
+            boolean owned,
+            OffsetDateTime submittedAt) {}
 
-    record Review(long revision, Article article, OffsetDateTime reviewedAt, String reason) {}
+    record Review(
+            long revision,
+            Article article,
+            OffsetDateTime reviewedAt,
+            String reason,
+            long reviewerId,
+            OffsetDateTime submittedAt) {}
+
+    @GetMapping("/admin/blog/pending-count")
+    long pendingCount() {
+        return posts.pendingCount();
+    }
 
     @GetMapping("/blog")
     List<Entry> published() {

@@ -105,6 +105,39 @@ class BlogIntegrationTest {
     }
 
     @Test
+    void independentReviewAndAdminCount() throws Exception {
+        String count = ADMIN + "pending-count";
+        mvc.perform(get(count).with(user(AUTHOR).roles("AUTHOR")))
+                .andExpect(status().isForbidden());
+        long before =
+                jdbc.sql("SELECT count(*) FROM blog_post WHERE state='REVIEW'")
+                        .query(Long.class)
+                        .single();
+        long id = create();
+        submit(id, 1);
+        jdbc.sql("UPDATE account SET role='ADMIN' WHERE email=?").param(AUTHOR).update();
+        for (boolean approve : new boolean[] {true, false}) {
+            mvc.perform(
+                            post(ADMIN + id + "/decision")
+                                    .with(user(AUTHOR).roles("ADMIN"))
+                                    .with(csrf())
+                                    .contentType("application/json")
+                                    .content(
+                                            "{\"approve\":"
+                                                    + approve
+                                                    + ",\"revision\":2,\"reason\":\"test\"}"))
+                    .andExpect(status().isForbidden());
+        }
+        mvc.perform(get(count).with(user(REVIEWER).roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").value(before + 1));
+        reject(id, 2, "Needs work").andExpect(status().isOk());
+        reject(id, 2, "Again").andExpect(status().isConflict());
+        mvc.perform(get(count).with(user(REVIEWER).roles("ADMIN")))
+                .andExpect(jsonPath("$").value(before));
+    }
+
+    @Test
     void privateUntilApprovedAndSnapshotSurvivesEdits() throws Exception {
         long id = create();
         mvc.perform(get(URL)).andExpect(status().isNotFound());
@@ -123,13 +156,22 @@ class BlogIntegrationTest {
         edit(id, 2).andExpect(status().isConflict());
         edit(id, 3).andExpect(status().isOk());
         submit(id, 4);
-        reject(id, "").andExpect(status().isBadRequest());
-        reject(id, "Please revise")
+        reject(id, 5, "").andExpect(status().isBadRequest());
+        reject(id, 5, "Please revise")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.state").value("DRAFT"));
         mvc.perform(get(URL)).andExpect(jsonPath("$.article.markdown").value("Hi"));
         mvc.perform(get(DESK + "/" + id + "/history").with(user(AUTHOR).roles("AUTHOR")))
                 .andExpect(jsonPath("$[0].article.markdown").value("Private"))
+                .andExpect(jsonPath("$[0].submittedAt").isNotEmpty())
+                .andExpect(jsonPath("$[1].reviewedAt").isNotEmpty())
+                .andExpect(
+                        jsonPath("$[1].reviewerId")
+                                .value(
+                                        jdbc.sql("SELECT id FROM account WHERE email=?")
+                                                .param(REVIEWER)
+                                                .query(Long.class)
+                                                .single()))
                 .andExpect(jsonPath("$[1].article.markdown").value("Hi"));
     }
 
@@ -143,15 +185,17 @@ class BlogIntegrationTest {
                 .andExpect(status().isOk());
     }
 
-    private org.springframework.test.web.servlet.ResultActions reject(long id, String reason)
-            throws Exception {
+    private org.springframework.test.web.servlet.ResultActions reject(
+            long id, int revision, String reason) throws Exception {
         return mvc.perform(
                 post(ADMIN + id + "/decision")
                         .with(user(REVIEWER).roles("ADMIN"))
                         .with(csrf())
                         .contentType("application/json")
                         .content(
-                                "{\"approve\":false,\"revision\":5,\"reason\":\""
+                                "{\"approve\":false,\"revision\":"
+                                        + revision
+                                        + ",\"reason\":\""
                                         + reason
                                         + "\"}"));
     }

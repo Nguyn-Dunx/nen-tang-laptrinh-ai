@@ -1,3 +1,9 @@
+.reviewHeading {
+  margin-bottom: 0;
+}
+.tabPanel {
+  min-width: 0;
+}
 .tabBar {
   display: inline-flex;
   flex-wrap: wrap;

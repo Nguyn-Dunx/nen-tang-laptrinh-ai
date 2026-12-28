@@ -3,8 +3,8 @@
 import {
   ArrowUpRight,
   BookOpen,
-  Newspaper,
   Code2,
+  Newspaper,
   LogOut,
   Menu,
   X,
@@ -37,7 +37,8 @@ export function SiteHeader() {
   const expanded = expandedAt === pathname;
   const role = auth.user?.role;
   const workspace = role && roleWorkspaces[role];
-  const authorDesk = role === "AUTHOR" && isInArea(pathname, "/author");
+  const authorDesk =
+    (role === "AUTHOR" || role === "ADMIN") && isInArea(pathname, "/author");
   const adminDesk = role === "ADMIN" && isInArea(pathname, "/admin");
   const learningLinks: NavItem[] = [
     ...(!role
@@ -99,20 +100,31 @@ export function SiteHeader() {
       : role === "ADMIN"
         ? {
             href: "/admin/courses",
-            label: "Quản trị khóa học",
+            label: "Quản trị",
             icon: ShieldCheck,
             active: adminDesk,
           }
         : null;
+  const editor = pathname === "/blog/editor";
   const links =
-    roleLink && (authorDesk || adminDesk)
+    roleLink && (authorDesk || adminDesk || editor)
       ? [
           roleLink,
+          ...(authorDesk && role === "ADMIN"
+            ? [
+                {
+                  href: "/author",
+                  label: "Bàn biên soạn",
+                  icon: NotebookPen,
+                  active: true,
+                },
+              ]
+            : []),
           {
             href: "/blog/editor",
             label: "Biên tập Blog",
             icon: Newspaper,
-            active: false,
+            active: editor,
           },
           {
             href: "/courses",
@@ -135,13 +147,7 @@ export function SiteHeader() {
             className="brand"
             aria-label={`EduSky — ${workspace?.title ?? "Trang chủ"}`}
           >
-            {authorDesk || adminDesk ? (
-              <span className="brand-mark">
-                <Code2 size={23} strokeWidth={2.4} aria-hidden="true" />
-              </span>
-            ) : (
-              <SkyMark />
-            )}
+            <SkyMark />
             <span>
               Edu<span className="sky-word">Sky</span>
             </span>

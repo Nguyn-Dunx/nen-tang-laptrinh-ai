@@ -1,5 +1,6 @@
 "use client";
 
+import { PendingBlogCount } from "../blog/pending-count";
 import Link from "next/link";
 import {
   BarChart3,
@@ -86,27 +87,30 @@ export function AdminShell({ children }: { children: ReactNode }) {
               isInArea(pathname, "/admin/courses") ? "page" : undefined
             }
           >
-            <BookOpen size={16} aria-hidden="true" /> Quản trị khóa học
+            <BookOpen size={16} aria-hidden="true" /> Khóa học
           </Link>
           <Link
             href="/admin/roadmaps"
             aria-current={pathname === "/admin/roadmaps" ? "page" : undefined}
           >
-            <Route size={16} aria-hidden="true" /> Lộ trình nghề nghiệp
+            <Route size={16} aria-hidden="true" /> Lộ trình
           </Link>
           <Link
             href="/admin/reviews"
-            aria-current={pathname === "/admin/reviews" ? "page" : undefined}
+            aria-current={
+              isInArea(pathname, "/admin/reviews") ? "page" : undefined
+            }
           >
             <ClipboardCheck size={16} aria-hidden="true" /> Rà soát nội dung
           </Link>
+          <PendingBlogCount />
           <Link
             href="/admin/users"
             aria-current={
               isInArea(pathname, "/admin/users") ? "page" : undefined
             }
           >
-            <Users size={16} aria-hidden="true" /> Người dùng &amp; Phân quyền
+            <Users size={16} aria-hidden="true" /> Người dùng
           </Link>
           <Link
             href="/admin/settings"
@@ -114,7 +118,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               isInArea(pathname, "/admin/settings") ? "page" : undefined
             }
           >
-            <SlidersHorizontal size={16} aria-hidden="true" /> Cấu hình hệ thống
+            <SlidersHorizontal size={16} aria-hidden="true" /> Cấu hình
           </Link>
           <Link
             href="/admin/analytics"
@@ -122,7 +126,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               isInArea(pathname, "/admin/analytics") ? "page" : undefined
             }
           >
-            <BarChart3 size={16} aria-hidden="true" /> Thống kê vận hành
+            <BarChart3 size={16} aria-hidden="true" /> Thống kê
           </Link>
           <Link href="/author">
             <NotebookPen size={16} aria-hidden="true" /> Bàn biên soạn

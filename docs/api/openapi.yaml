@@ -188,6 +188,19 @@ paths:
                   $ref: '#/components/schemas/BlogDecisionRecord'
         default:
           description: Invalid input, unauthorised, missing resource or stale revision.
+  /api/v1/admin/blog/pending-count:
+    get:
+      tags: [Content]
+      operationId: pendingBlogCount
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200':
+          description: Total posts awaiting independent review, including the admin's own posts
+          content:
+            application/json:
+              schema: { type: integer, format: int64, minimum: 0 }
+        '401': { description: Authentication required }
+        '403': { description: Admin required }
   /api/v1/admin/blog/{id}/decision:
     post:
       tags: [Content]
@@ -3942,13 +3955,16 @@ components:
             id: { type: integer, format: int64 }
             state: { type: string, enum: [DRAFT, REVIEW, PUBLISHED] }
             owned: { type: boolean }
+            submittedAt: { type: string, format: date-time, nullable: true }
             reason: { type: string, nullable: true }
     BlogDecisionRecord:
       allOf:
         - $ref: '#/components/schemas/BlogEdit'
         - type: object
-          required: [reviewedAt]
+          required: [reviewedAt, reviewerId]
           properties:
+            reviewerId: { type: integer, format: int64 }
+            submittedAt: { type: string, format: date-time, nullable: true }
             reviewedAt: { type: string, format: date-time }
             reason: { type: string, nullable: true }
     LessonExerciseSummary:

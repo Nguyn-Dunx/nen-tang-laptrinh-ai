@@ -47,7 +47,7 @@
   min-width: 0;
 }
 .filters button,
-.desk aside button:not(:first-child) {
+.desk aside button[aria-pressed] {
   background: transparent;
   border: 0;
   padding: 10px 15px;
@@ -59,11 +59,11 @@
   max-width: 100%;
 }
 .filters button:hover,
-.desk aside button:not(:first-child):hover {
+.desk aside button[aria-pressed="false"]:hover {
   background: #e4efff;
 }
 .filters button[aria-pressed="true"],
-.desk aside button[aria-pressed="true"]:not(:first-child) {
+.desk aside button[aria-pressed="true"] {
   background: var(--sky-action);
   color: white;
 }
@@ -256,6 +256,36 @@
   flex-direction: column;
   gap: 10px;
 }
+.journal .desk {
+  margin-top: 1.5rem;
+}
+.desk aside h2 {
+  margin: 0;
+  font-size: 1.18rem;
+}
+.desk aside label {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.desk aside :is(select, input) {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 10px;
+  background: white;
+  border: 1px solid #a9bdd2;
+  border-radius: 6px;
+  color: var(--sky-ink);
+  font: inherit;
+}
+.desk aside select {
+  margin-top: 6px;
+}
+.desk aside input {
+  font-size: 0.875rem;
+}
+.desk aside > * {
+  flex-shrink: 0;
+}
 .desk aside button {
   text-align: left;
   overflow-wrap: anywhere;
@@ -279,11 +309,43 @@
   resize: vertical;
 }
 .desk section {
+  overflow-wrap: anywhere;
+  align-self: start;
   background: white;
   border: 1px solid #d4dfec;
   padding: 24px;
   border-radius: 12px;
   min-width: 0;
+}
+.desk article {
+  max-width: 74ch;
+  margin: 1.4rem auto 2rem;
+}
+.desk article h2 {
+  font-size: clamp(1.3rem, 2vw, 2rem);
+  letter-spacing: -0.025em;
+}
+.desk article + .form {
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+.reviewNote {
+  padding: 12px 16px;
+  background: var(--sky-pale);
+  color: var(--sky-ink);
+  border-radius: 8px;
+  line-height: 1.65;
+}
+.historyTitle {
+  margin: 1.6rem 0 0.7rem;
+  font-size: 1.05rem;
+}
+.desk summary small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  margin-top: 6px;
+  line-height: 1.6;
 }
 .desk details {
   padding: 12px 0;
@@ -298,7 +360,7 @@
 }
 
 .desk {
-  margin-top: 2rem;
+  margin-top: 0;
   grid-template-columns: clamp(16rem, 24%, 22rem) minmax(0, 1fr);
 }
 .desk aside {
@@ -395,7 +457,7 @@
     gap: 14px;
   }
   .desk aside {
-    max-height: 230px;
+    max-height: 320px;
     align-self: stretch;
   }
   .desk section {

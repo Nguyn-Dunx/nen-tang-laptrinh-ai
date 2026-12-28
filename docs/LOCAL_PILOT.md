@@ -7,7 +7,7 @@
 
 ## Khởi động
 
-Làm theo [README](../README.md#chạy-local) với project Compose `edusky-demo`. Để chạy FE từ mã nguồn, cài bằng `npm ci` trong `frontend` trước khi chạy web. Khi dùng backend dưới dạng Java, chạy từ `backend` với profile `dev`, `DB_PORT=15432` và `REDIS_PORT=16379`. Chọn một cách chạy cho từng dịch vụ, tránh chiếm cùng cổng. PostgreSQL local cần hoàn tất migration đến V29. Nếu máy đã có đủ năm hướng nghề ở V26, V27 tự tạo phiên bản đầu tiên và bộ đề đầu vào. Không cần chạy lại seed trên máy này.
+Làm theo [README](../README.md#chạy-local) với project Compose `edusky-demo`. Để chạy FE từ mã nguồn, cài bằng `npm ci` trong `frontend` trước khi chạy web. Khi dùng backend dưới dạng Java, chạy từ `backend` với profile `dev`, `DB_PORT=15432` và `REDIS_PORT=16379`. Chọn một cách chạy cho từng dịch vụ, tránh chiếm cùng cổng. PostgreSQL local cần hoàn tất migration đến V30. Nếu máy đã có đủ năm hướng nghề ở V26, V27 tự tạo phiên bản đầu tiên và bộ đề đầu vào. Không cần chạy lại seed trên máy này.
 
 Chạy tại repo root khi web `http://127.0.0.1:3000` trỏ thẳng tới API **local**, không dùng tunnel, staging hay production. Dùng Node 24.15 trở lên và Chromium của Playwright.
 
@@ -40,7 +40,14 @@ Mở [Java Backend](http://127.0.0.1:3000/roadmaps?career=java), [Frontend Devel
 | Học viên | Mở [Python](http://127.0.0.1:3000/courses/python-co-ban), thử quiz và mở bài tập | Có 20 bài từ cơ bản đến báo cáo học tập. Muốn chạy thử hoặc chấm thật cần worker và Judge0. |
 | Khách | [Blog](http://127.0.0.1:3000/blog) | Tìm theo từ khóa, tác giả hoặc thẻ, lọc chuyên mục, kiểm tra bài liên quan, mở bài học từ cuối bài. |
 | Tác giả | [Biên tập Blog](http://127.0.0.1:3000/blog/editor) | Nhập slug duy nhất, bút danh, chuyên mục, thẻ, mô tả và Markdown. Lưu nháp, xem trước, gửi duyệt. |
-| Admin khác tác giả | Mở cùng bàn biên tập, chọn bài chờ duyệt | Trả kèm lý do hoặc duyệt. Bản đã phát hành vẫn công khai khi đang sửa. Kiểm tra lịch sử và thử dùng lại phiên bản cũ làm nháp. |
+| Admin khác tác giả | [Rà soát nội dung → Blog](http://127.0.0.1:3000/admin/reviews?tab=blog) | Chọn bài chờ duyệt. Trả kèm lý do hoặc duyệt và xuất bản. Bản đã phát hành vẫn công khai khi đang sửa. |
+| Admin là tác giả | Chọn bài của mình trong hàng đợi hoặc Biên tập Blog | Hiện yêu cầu quản trị viên khác duyệt. Cả hai thao tác duyệt và trả bài đều bị chặn. |
+
+Bộ đếm Blog tính cả bài của Admin đang đăng nhập. Nhấn vào số để mở hàng đợi. Số liệu cập nhật khi xử lý bài, khi quay lại cửa sổ hoặc sau 60 giây khi trang đang mở. Bộ lọc **Bị trả lại** gồm các bản nháp còn lý do trả bài. Khi tác giả lưu sửa đổi, bài trở về **Nháp** và góp ý cũ vẫn nằm trong lịch sử.
+
+Khởi động lại backend để Flyway áp dụng V30 trước khi kiểm tra giao diện mới. Lịch sử ghi ID quản trị viên, thời gian và kết quả theo từng phiên bản. Quyết định trước V30 không có giờ gửi duyệt. Chỉ tác giả và Admin đọc được lịch sử.
+
+Từ `frontend/`, chạy `node scripts/check-blog-review.mjs` với frontend local đang chạy. Đặt `BLOG_TEST_PORT` nếu dùng cổng khác 3000. Playwright mô phỏng API trên trình duyệt, không ghi vào dữ liệu demo.
 
 ### Kiểm tra biên tập lộ trình nghề nghiệp
 

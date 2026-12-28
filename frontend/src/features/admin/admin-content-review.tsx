@@ -1,10 +1,17 @@
 "use client";
 
-import { ClipboardCheck, Download, FileJson, FileUp } from "lucide-react";
+import {
+  ClipboardCheck,
+  Download,
+  FileJson,
+  FileUp,
+  Newspaper,
+} from "lucide-react";
+import { BlogQueue } from "../blog/editor";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   useRef,
-  useSyncExternalStore,
   useState,
   type ChangeEvent,
   type FormEvent,
@@ -21,43 +28,21 @@ import { downloadText } from "@/lib/download-text";
 import { ServerReviewQueue } from "./server-review-queue";
 import styles from "./admin-content-review.module.css";
 
-type ReviewTab = "queue" | "package";
-const TAB_EVENT = "edusky-admin-review-tab";
-
-function subscribeTab(callback: () => void) {
-  window.addEventListener("popstate", callback);
-  window.addEventListener(TAB_EVENT, callback);
-  return () => {
-    window.removeEventListener("popstate", callback);
-    window.removeEventListener(TAB_EVENT, callback);
-  };
-}
-
-function getTabSnapshot(): ReviewTab {
-  return new URLSearchParams(window.location.search).get("tab") === "package"
-    ? "package"
-    : "queue";
-}
-
-function getTabServerSnapshot(): ReviewTab {
-  return "queue";
-}
-
+const tabs = ["queue", "blog", "package"] as const;
+type ReviewTab = (typeof tabs)[number];
 function selectReviewTab(next: ReviewTab) {
   const url = new URL(window.location.href);
-  if (next === "package") url.searchParams.set("tab", "package");
+  if (next !== "queue") url.searchParams.set("tab", next);
   else url.searchParams.delete("tab");
   window.history.replaceState(null, "", url.pathname + url.search + url.hash);
-  window.dispatchEvent(new Event(TAB_EVENT));
 }
 
 export function AdminContentReview() {
-  const activeTab = useSyncExternalStore(
-    subscribeTab,
-    getTabSnapshot,
-    getTabServerSnapshot,
-  );
+  const tab = useSearchParams().get("tab");
+  const activeTab: ReviewTab =
+    tab === "package" || tab === "blog" ? tab : "queue";
   const queueTabRef = useRef<HTMLButtonElement>(null);
+  const blogTabRef = useRef<HTMLButtonElement>(null);
   const packageTabRef = useRef<HTMLButtonElement>(null);
   const [content, setContent] = useState<ReviewContent>();
   const [error, setError] = useState("");
@@ -74,16 +59,18 @@ export function AdminContentReview() {
       return;
     }
     event.preventDefault();
-    const next: ReviewTab =
+    const refs = [queueTabRef, blogTabRef, packageTabRef];
+    const current = refs.findIndex((ref) => ref.current === event.target);
+    if (current < 0) return;
+    const offset = event.key === "ArrowRight" ? 1 : -1;
+    const index =
       event.key === "Home"
-        ? "queue"
+        ? 0
         : event.key === "End"
-          ? "package"
-          : activeTab === "queue"
-            ? "package"
-            : "queue";
-    selectReviewTab(next);
-    (next === "queue" ? queueTabRef : packageTabRef).current?.focus();
+          ? tabs.length - 1
+          : (current + offset + tabs.length) % tabs.length;
+    selectReviewTab(tabs[index]);
+    refs[index].current?.focus();
   }
 
   async function openPackage(event: ChangeEvent<HTMLInputElement>) {
@@ -129,12 +116,12 @@ export function AdminContentReview() {
 
   return (
     <div className="admin-stack">
-      <header className="admin-page-heading">
+      <header className={"admin-page-heading " + styles.reviewHeading}>
         <div>
           <h1>Rà soát nội dung</h1>
           <p>
-            Duyệt và xuất bản bài học từ tác giả trên máy chủ, hoặc chuyển sang
-            gói tệp ngoại tuyến khi cần.
+            Chọn bài học hoặc bài Blog để duyệt, xuất bản hay gửi góp ý cho tác
+            giả.
           </p>
         </div>
         <Link
@@ -163,7 +150,20 @@ export function AdminContentReview() {
           onClick={() => selectReviewTab("queue")}
         >
           <ClipboardCheck size={16} aria-hidden="true" />
-          Hàng đợi duyệt trên máy chủ
+          Bài học
+        </button>
+        <button
+          ref={blogTabRef}
+          id="review-tab-blog"
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "blog"}
+          aria-controls="review-panel-blog"
+          tabIndex={activeTab === "blog" ? 0 : -1}
+          className={styles.tabButton}
+          onClick={() => selectReviewTab("blog")}
+        >
+          <Newspaper size={16} aria-hidden="true" /> Blog
         </button>
         <button
           ref={packageTabRef}
@@ -191,6 +191,15 @@ export function AdminContentReview() {
         <ServerReviewQueue />
       </div>
 
+      <div
+        id="review-panel-blog"
+        role="tabpanel"
+        aria-labelledby="review-tab-blog"
+        hidden={activeTab !== "blog"}
+        className={styles.tabPanel}
+      >
+        {activeTab === "blog" && <BlogQueue />}
+      </div>
       <div
         id="review-panel-package"
         role="tabpanel"

@@ -148,6 +148,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/blog/pending-count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["pendingBlogCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/blog/{id}/decision": {
         parameters: {
             query?: never;
@@ -2070,9 +2086,15 @@ export interface components {
             /** @enum {string} */
             state: "DRAFT" | "REVIEW" | "PUBLISHED";
             owned: boolean;
+            /** Format: date-time */
+            submittedAt?: string | null;
             reason?: string | null;
         };
         BlogDecisionRecord: components["schemas"]["BlogEdit"] & {
+            /** Format: int64 */
+            reviewerId: number;
+            /** Format: date-time */
+            submittedAt?: string | null;
             /** Format: date-time */
             reviewedAt: string;
             reason?: string | null;
@@ -3945,6 +3967,40 @@ export interface operations {
             };
             /** @description Invalid input, unauthorised, missing resource or stale revision. */
             default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    pendingBlogCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Total posts awaiting independent review, including the admin's own posts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": number;
+                };
+            };
+            /** @description Authentication required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Admin required */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
