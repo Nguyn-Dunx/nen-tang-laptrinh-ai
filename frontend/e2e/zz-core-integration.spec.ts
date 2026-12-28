@@ -734,7 +734,7 @@ test("admin manages user roles on /admin/users, cannot demote self, and revokes 
 
     await admin
       .getByRole("navigation", { name: "Điều hướng quản trị" })
-      .getByRole("link", { name: "Người dùng & Phân quyền", exact: true })
+      .getByRole("link", { name: "Người dùng", exact: true })
       .click();
     await expect(admin).toHaveURL(/\/admin\/users$/);
     await expect(
@@ -890,7 +890,10 @@ test("admin configures NVIDIA NIM & Sandbox limits via /admin/settings and views
         .filter({ hasText: "Đã cập nhật giới hạn Sandbox" }),
     ).toBeVisible();
 
-    await admin.getByRole("link", { name: /Thống kê vận hành/ }).click();
+    await admin
+      .getByRole("navigation", { name: "Điều hướng quản trị" })
+      .getByRole("link", { name: "Thống kê", exact: true })
+      .click();
     await expect(admin).toHaveURL(/\/admin\/analytics$/);
     await expect(
       admin.getByRole("heading", { name: "Thống kê vận hành", exact: true }),
