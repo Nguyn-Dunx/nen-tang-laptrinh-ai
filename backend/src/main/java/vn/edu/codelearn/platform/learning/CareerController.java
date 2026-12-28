@@ -23,14 +23,17 @@ class CareerController {
     private final CurrentUser user;
 
     private final CareerEditor editor;
+    private final CareerDeletion deletion;
     private final CareerPlacement placement;
 
     CareerController(
             CareerRepository careers,
             CurrentUser user,
             CareerEditor editor,
+            CareerDeletion deletion,
             CareerPlacement placement) {
         this.editor = editor;
+        this.deletion = deletion;
         this.placement = placement;
         this.careers = careers;
         this.user = user;
@@ -72,6 +75,16 @@ class CareerController {
     CareerEditor.Draft change(
             @PathVariable String slug, @Valid @RequestBody CareerEditor.Command body) {
         return editor.change(slug, body);
+    }
+
+    @PostMapping("/admin/careers/{slug}/purge")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void purge(@PathVariable String slug, @Valid @RequestBody CareerDeletion.Request input) {
+        try {
+            deletion.purge(slug, input);
+        } catch (org.springframework.dao.DataIntegrityViolationException ex) {
+            throw CareerEditor.conflict();
+        }
     }
 
     @GetMapping("/me/learning/careers/{slug}/placement")

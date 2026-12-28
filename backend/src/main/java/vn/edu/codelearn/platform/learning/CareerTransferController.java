@@ -43,13 +43,15 @@ class CareerTransferController {
             path = {"/preview", "/confirm/{ticket}"},
             consumes = "application/json")
     CareerTransfer.Preview upload(
-            @PathVariable(required = false) UUID ticket, HttpServletRequest request)
+            @PathVariable(required = false) UUID ticket,
+            @RequestParam(required = false) List<String> resolve,
+            HttpServletRequest request)
             throws IOException {
         byte[] bytes = request.getInputStream().readNBytes(CareerTransfer.MAX_BYTES + 1);
         if (bytes.length > CareerTransfer.MAX_BYTES)
             throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "CAREER_FILE_TOO_LARGE");
         try {
-            return transfer.process(bytes, ticket);
+            return transfer.process(bytes, ticket, resolve == null ? List.of() : resolve);
         } catch (ConcurrencyFailureException | DataIntegrityViolationException ex) {
             throw CareerTransfer.stale();
         }

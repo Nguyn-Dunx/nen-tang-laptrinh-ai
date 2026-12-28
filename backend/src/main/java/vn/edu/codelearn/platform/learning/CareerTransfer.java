@@ -152,7 +152,7 @@ class CareerTransfer {
             }
         }
         var counts = compareTasks(pack, lessons, tasks, conflicts, newLessons);
-        var rows = compareTracks(pack, lessons, tasks, conflicts);
+        var rows = compareTracks(pack, lessons, tasks);
         return new Plan(
                 new Summary(
                         rows,
@@ -194,26 +194,18 @@ class CareerTransfer {
     }
 
     private List<Row> compareTracks(
-            CareerBundle pack,
-            Map<Long, Long> lessons,
-            Map<Long, Long> tasks,
-            List<String> conflicts) {
+            CareerBundle pack, Map<Long, Long> lessons, Map<Long, Long> tasks) {
         var drafts = indexed(editor.list());
         var rows = new ArrayList<Row>();
         for (var t : pack.tracks()) {
             var d = drafts.get(t.slug());
-            String action = "CREATE";
-            if (d != null) {
-                if (d.archived()) {
-                    action = "BLOCK";
-                    conflicts.add(t.slug() + " · Lộ trình đã lưu trữ.");
-                } else if (d.document().equals(CareerBundle.map(t.document(), lessons, tasks)))
-                    action = "SKIP";
-                else if (!Integer.valueOf(d.revision()).equals(d.live())) {
-                    action = "BLOCK";
-                    conflicts.add(t.slug() + " · Có bản nháp đang sửa.");
-                } else action = "UPDATE";
-            }
+            String action;
+            if (d == null) action = "CREATE";
+            else if (d.archived()) action = "REOPEN";
+            else if (d.document().equals(CareerBundle.map(t.document(), lessons, tasks)))
+                action = "SKIP";
+            else if (!Integer.valueOf(d.revision()).equals(d.live())) action = "REPLACE";
+            else action = "UPDATE";
             rows.add(new Row(t.slug(), t.document().name(), action, d == null ? 0 : d.revision()));
         }
         return rows;
@@ -236,11 +228,22 @@ class CareerTransfer {
     }
 
     private boolean changed(Row row) {
-        return row.action().equals("CREATE") || row.action().equals("UPDATE");
+        return !"SKIP".equals(row.action());
+    }
+
+    private void checkConsent(List<Row> changes, List<String> resolved) {
+        var required =
+                changes.stream()
+                        .filter(r -> r.action().equals("REOPEN") || r.action().equals("REPLACE"))
+                        .map(Row::slug)
+                        .sorted()
+                        .toList();
+        if (!required.equals(resolved.stream().sorted().toList()))
+            throw new ApiException(HttpStatus.CONFLICT, "CAREER_RESOLUTION_REQUIRED");
     }
 
     @Transactional(isolation = Isolation.SERIALIZABLE, timeout = 45)
-    Preview process(byte[] bytes, UUID ticket) {
+    Preview process(byte[] bytes, UUID ticket, List<String> resolved) {
         var actor = admin();
         var pack = parse(bytes);
         var plan = plan(pack);
@@ -253,6 +256,7 @@ class CareerTransfer {
         var fingerprint =
                 digest(JSON.writeValueAsString(pack) + "\n" + JSON.writeValueAsString(plan));
         if (ticket == null) return reserve(actor, fingerprint, changes, summary);
+        checkConsent(changes, resolved);
         if (jdbc.sql(
                                 """
  UPDATE career_import SET applied_at=clock_timestamp() WHERE ticket=? AND actor=? AND fingerprint=?
@@ -267,7 +271,7 @@ class CareerTransfer {
         for (var row : changes) {
             var doc = CareerBundle.map(docs.get(row.slug()), plan.lessons(), plan.tasks());
             doc.validatePublication();
-            editor.save(row.slug(), new CareerEditor.Save(row.revision(), doc));
+            editor.importDraft(row.slug(), row.revision(), doc);
         }
         return new Preview(null, summary);
     }

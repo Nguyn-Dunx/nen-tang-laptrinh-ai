@@ -1548,6 +1548,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/careers/{slug}/purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["career_purge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/learning/careers/{slug}/goal": {
         parameters: {
             query?: never;
@@ -2799,7 +2815,8 @@ export interface components {
             slug: string;
             name: string;
             revision: number;
-            action: string;
+            /** @enum {string} */
+            action: "CREATE" | "SKIP" | "UPDATE" | "REOPEN" | "REPLACE";
         };
         CareerSummary: {
             tracks: components["schemas"]["CareerChange"][];
@@ -6685,7 +6702,10 @@ export interface operations {
     };
     career_transfer_confirm: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Repeat each REOPEN or REPLACE slug once to explicitly approve all replacements. The whole package is atomic. */
+                resolve?: string[];
+            };
             header?: never;
             path: {
                 ticket: string;
@@ -6988,7 +7008,7 @@ export interface operations {
                 "application/json": {
                     revision: number;
                     /** @enum {string} */
-                    action: "PUBLISH" | "ARCHIVE" | "RESTORE";
+                    action: "PUBLISH" | "ARCHIVE" | "RESTORE" | "UNARCHIVE";
                     source?: number | null;
                 };
             };
@@ -7018,6 +7038,69 @@ export interface operations {
                 content?: never;
             };
             /** @description Stale revision */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    career_purge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    revision: number;
+                    /** @description Exact archived slug */
+                    confirmation: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Deleted unused archived career only */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid confirmation */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Insufficient access or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Missing career */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not archived, stale or learner activity exists */
             409: {
                 headers: {
                     [name: string]: unknown;

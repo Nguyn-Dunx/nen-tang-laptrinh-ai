@@ -91,7 +91,7 @@
 }
 .work {
   display: grid;
-  grid-template-columns: clamp(200px, 18%, 310px) minmax(0, 1fr);
+  grid-template-columns: clamp(238px, 21%, 330px) minmax(0, 1fr);
   min-width: 0;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -435,5 +435,106 @@
   }
   .status button {
     margin: 0;
+  }
+}
+
+.libraryFilter {
+  margin-top: 8px;
+  width: 100%;
+  cursor: pointer;
+}
+.library .listRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 34px;
+  align-items: center;
+  min-width: 0;
+  border-radius: 9px;
+}
+.library .listRow[data-current="true"] {
+  background: #e8f1ff;
+}
+.library .listRow > button:first-child {
+  padding: 11px 4px 11px 8px;
+  width: 100%;
+  gap: 8px;
+}
+.library .listRow .more {
+  padding: 4px;
+  min-width: 30px;
+  min-height: 36px;
+  justify-content: center;
+  color: #405777;
+  background: transparent;
+}
+.library .listRow .more:hover {
+  background: #d4e5fc;
+}
+.library .listRow :global(.study-art) {
+  width: 2.45rem;
+}
+.manage {
+  margin: auto;
+  color: var(--ink);
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 22px 70px #10245130;
+  width: min(436px, calc(100% - 24px));
+  padding: 24px;
+  max-height: 85dvh;
+  overflow: auto;
+}
+.manage::backdrop {
+  background: rgb(9 25 52 / 48%);
+}
+.manage header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.manage h2 {
+  margin: 0;
+}
+.manage p,
+.manage label {
+  font-size: 0.94rem;
+  line-height: 1.6;
+  color: #374e70;
+}
+.library .manage button {
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid #c9d7ea;
+  justify-content: center;
+}
+.library .manage header button {
+  width: 36px;
+  flex: none;
+  margin-top: 0;
+  border: 0;
+}
+.library .manage .danger,
+.manage p[role="alert"] {
+  color: #aa1b2b;
+}
+.library .manage .danger {
+  border-color: #f0c4c9;
+}
+.library .manage .danger:hover:not(:disabled) {
+  background: #fff0ef;
+  color: #951021;
+  border-color: #bf3b46;
+}
+.manage input {
+  margin: 8px 0;
+  width: 100%;
+}
+@media (max-width: 1040px) {
+  .library .listRow {
+    flex: 1 1 205px;
+  }
+  .libraryFilter {
+    max-width: 265px;
   }
 }

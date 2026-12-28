@@ -38,6 +38,7 @@ import {
   Order,
 } from "./studio-fields";
 import s from "./studio.module.css";
+import { CareerLibrary } from "./career-library";
 import { CareerTransfer } from "./career-transfer";
 
 const root = "/admin/careers";
@@ -48,16 +49,10 @@ const actions: Record<string, string> = {
   PUBLISH: "Xuất bản",
   RESTORE: "Khôi phục",
   ARCHIVE: "Lưu trữ",
+  UNARCHIVE: "Khôi phục thành bản nháp",
+  IMPORT_REOPEN: "Khôi phục và nhập bản nháp",
+  IMPORT_DRAFT: "Nhập bản nháp",
 };
-function state(d: Draft) {
-  return d.archived
-    ? "Lưu trữ"
-    : d.live === d.revision
-      ? "Đã xuất bản"
-      : d.live
-        ? "Đang chỉnh sửa"
-        : "Nháp";
-}
 export function CareerStudio() {
   const { user } = useAuth();
   const catalog = useQuery({
@@ -107,7 +102,6 @@ function Workbench({
   const [si, stage] = useState(0);
   const [ki, skill] = useState(-1);
   const [notice, notify] = useState("");
-  const [search, filter] = useState("");
   const [review, reviewing] = useState(false);
   const doc = draft.document;
   const step = doc.stages[si];
@@ -325,39 +319,32 @@ function Workbench({
         </ul>
       )}
       <fieldset disabled={save.isPending} className={s.work}>
-        <aside className={s.library}>
-          <h2>Danh sách ({drafts.length})</h2>
-          <input
-            type="search"
-            aria-label="Tìm lộ trình"
-            placeholder="Tìm lộ trình…"
-            value={search}
-            onChange={(e) => filter(e.target.value)}
-          />
-          <div>
-            {drafts
-              .filter((d) =>
-                (d.document.name + " " + d.slug)
-                  .toLowerCase()
-                  .includes(search.trim().toLowerCase()),
-              )
-              .map((d) => (
-                <button
-                  key={d.slug}
-                  aria-pressed={draft.revision > 0 && draft.slug === d.slug}
-                  onClick={() => choose(d)}
-                >
-                  <CourseArt course={{ slug: d.document.cover, title: "" }} />
-                  <span>
-                    {d.document.name}
-                    <small>
-                      {state(d)} · v{d.revision}
-                    </small>
-                  </span>
-                </button>
-              ))}
-          </div>
-        </aside>
+        <CareerLibrary
+          drafts={drafts}
+          current={draft}
+          dirty={dirty}
+          choose={choose}
+          onChange={async (old, next) => {
+            if (next) choose(next);
+            else if (old.slug === draft.slug) {
+              const fallback = drafts.find((d) => d.slug !== old.slug);
+              choose(fallback ?? fresh(1));
+              if (!fallback) mark(false);
+            }
+            notify(
+              next
+                ? (next.archived
+                    ? "Đã lưu trữ "
+                    : "Đã khôi phục thành bản nháp · ") + next.document.name
+                : "Đã xóa lộ trình " + old.document.name,
+            );
+            await Promise.all(
+              ["career-editor", "career-history", "careers"].map((k) =>
+                client.invalidateQueries({ queryKey: [k] }),
+              ),
+            );
+          }}
+        />
         <section className={s.body}>
           <div className={s.tabs}>
             {(
@@ -572,7 +559,10 @@ function Workbench({
                     </button>
                   )}
                   {draft.archived && (
-                    <p>Đã lưu trữ. Xuất bản lại để hiển thị cho học viên.</p>
+                    <p>
+                      Dùng nút ⋯ để khôi phục thành bản nháp hoặc xuất bản lại
+                      để hiển thị cho học viên.
+                    </p>
                   )}
                 </>
               )}

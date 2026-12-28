@@ -25,7 +25,8 @@ const labels: Record<string, string> = {
   CREATE: "Tạo nháp",
   SKIP: "Giữ nguyên",
   UPDATE: "Nháp cập nhật",
-  BLOCK: "Bị chặn",
+  REOPEN: "Khôi phục và nhập bản nháp",
+  REPLACE: "Thay thế bản nháp",
 };
 
 function explain(error: unknown) {
@@ -80,6 +81,7 @@ function TransferDialog({
     report: Report;
     bundle: Bundle;
   } | null>(null);
+  const [resolved, resolve] = useState<string[]>([]);
   const [accepted, accept] = useState(false);
   const [message, notify] = useState("");
   const [busy, wait] = useState(false);
@@ -101,6 +103,7 @@ function TransferDialog({
   }, []);
   function reset() {
     setReview(null);
+    resolve([]);
     accept(false);
     notify("");
     done(false);
@@ -164,13 +167,22 @@ function TransferDialog({
     }
   }
   async function apply() {
-    if (!review?.report.ticket || !accepted) return;
+    if (!review?.report.ticket || !accepted || !ready) return;
+    const params = new URLSearchParams();
+    resolved.forEach((slug) => params.append("resolve", slug));
     wait(true);
     notify("");
     try {
-      await api.post(root + "/confirm/" + review.report.ticket, review.bundle, {
-        timeoutMs,
-      });
+      await api.post(
+        root +
+          "/confirm/" +
+          review.report.ticket +
+          (resolved.length ? "?" + params.toString() : ""),
+        review.bundle,
+        {
+          timeoutMs,
+        },
+      );
       finish(true);
       await query.invalidateQueries({ queryKey: ["career-import-log"] });
     } catch (err) {
@@ -186,10 +198,15 @@ function TransferDialog({
     else close();
   }
   const summary = review?.report.summary;
-  const changes =
-    summary?.tracks.filter(
-      (t) => t.action === "CREATE" || t.action === "UPDATE",
-    ) ?? [];
+  const changes = summary?.tracks.filter((t) => t.action !== "SKIP") ?? [];
+  const pending = changes.filter(
+    (t) => t.action === "REOPEN" || t.action === "REPLACE",
+  );
+  const ready = pending.every((t) => resolved.includes(t.slug));
+  function authorize(slugs: string[]) {
+    accept(false);
+    resolve(slugs);
+  }
   return (
     <dialog
       aria-labelledby="transfer-title"
@@ -325,6 +342,30 @@ function TransferDialog({
                 {summary && (
                   <>
                     <h3>Kết quả đối chiếu</h3>
+                    {pending.length > 0 && review?.report.ticket && (
+                      <section className={css.resolve}>
+                        <strong>
+                          Cần xác nhận · {resolved.length}/{pending.length} lộ
+                          trình
+                        </strong>
+                        <p>
+                          Bản cũ được giữ trong Lịch sử. Lộ trình lưu trữ sẽ trở
+                          về bản nháp riêng tư. Bản đang công khai vẫn hiển thị
+                          cho đến khi bạn xuất bản lại.
+                        </p>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            authorize(ready ? [] : pending.map((t) => t.slug))
+                          }
+                        >
+                          {ready
+                            ? "Bỏ chọn tất cả"
+                            : "Áp dụng cho cả " + pending.length + " lộ trình"}
+                        </button>
+                      </section>
+                    )}
                     <ul>
                       {summary.tracks.map((t) => (
                         <li key={t.slug}>
@@ -334,7 +375,27 @@ function TransferDialog({
                               {t.slug} {t.revision > 0 && "· v" + t.revision}
                             </small>
                           </div>
-                          <span>{labels[t.action]}</span>
+                          {review?.report.ticket &&
+                          (t.action === "REOPEN" || t.action === "REPLACE") ? (
+                            <label className={css.resolveChoice}>
+                              <input
+                                disabled={busy}
+                                type="checkbox"
+                                aria-label={labels[t.action] + " · " + t.name}
+                                checked={resolved.includes(t.slug)}
+                                onChange={(e) =>
+                                  authorize(
+                                    e.target.checked
+                                      ? [...resolved, t.slug]
+                                      : resolved.filter((s) => s !== t.slug),
+                                  )
+                                }
+                              />
+                              {labels[t.action]}
+                            </label>
+                          ) : (
+                            <span>{labels[t.action]}</span>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -365,11 +426,17 @@ function TransferDialog({
                           Không ghi đè bài đã có hoặc thay đổi kết quả học tập.
                           Xác nhận trong 15 phút.
                         </p>
+                        {!ready && (
+                          <p className={css.warn}>
+                            Xác nhận từng mục còn lại hoặc chọn áp dụng cho tất
+                            cả. Gói được nhập trong một lần.
+                          </p>
+                        )}
                         <label className={css.confirm}>
                           <input
                             type="checkbox"
                             checked={accepted}
-                            disabled={busy}
+                            disabled={busy || !ready}
                             onChange={(e) => accept(e.target.checked)}
                           />
                           {summary.courses.length
@@ -379,7 +446,7 @@ function TransferDialog({
                         <button
                           className={css.primary}
                           onClick={apply}
-                          disabled={!accepted || busy}
+                          disabled={!ready || !accepted || busy}
                         >
                           Xác nhận nhập {changes.length} bản nháp
                         </button>

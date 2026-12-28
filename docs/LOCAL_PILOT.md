@@ -7,7 +7,7 @@
 
 ## Khởi động
 
-Làm theo [README](../README.md#chạy-local) với project Compose `edusky-demo`. Để chạy FE từ mã nguồn, cài bằng `npm ci` trong `frontend` trước khi chạy web. Khi dùng backend dưới dạng Java, chạy từ `backend` với profile `dev`, `DB_PORT=15432` và `REDIS_PORT=16379`. Chọn một cách chạy cho từng dịch vụ, tránh chiếm cùng cổng. PostgreSQL local cần hoàn tất migration đến V28. Nếu máy đã có đủ năm hướng nghề ở V26, V27 tự tạo phiên bản đầu tiên và bộ đề đầu vào. Không cần chạy lại seed trên máy này.
+Làm theo [README](../README.md#chạy-local) với project Compose `edusky-demo`. Để chạy FE từ mã nguồn, cài bằng `npm ci` trong `frontend` trước khi chạy web. Khi dùng backend dưới dạng Java, chạy từ `backend` với profile `dev`, `DB_PORT=15432` và `REDIS_PORT=16379`. Chọn một cách chạy cho từng dịch vụ, tránh chiếm cùng cổng. PostgreSQL local cần hoàn tất migration đến V29. Nếu máy đã có đủ năm hướng nghề ở V26, V27 tự tạo phiên bản đầu tiên và bộ đề đầu vào. Không cần chạy lại seed trên máy này.
 
 Chạy tại repo root khi web `http://127.0.0.1:3000` trỏ thẳng tới API **local**, không dùng tunnel, staging hay production. Dùng Node 24.15 trở lên và Chromium của Playwright.
 
@@ -55,18 +55,20 @@ Các thao tác ghi trong bộ kiểm thử tự động chạy trên database E2
 
 ### Chuyển lộ trình giữa hai môi trường
 
-Hai môi trường cần cùng phiên bản hỗ trợ gói v1 và migration [V28](../backend/src/main/resources/db/migration/V28__career_import.sql). Đăng nhập Admin trên cả hai. Không cần chia sẻ mật khẩu database, SSH hay tệp môi trường.
+Hai môi trường cần cùng phiên bản hỗ trợ gói v1 và đã chạy [V28](../backend/src/main/resources/db/migration/V28__career_import.sql) cùng [V29](../backend/src/main/resources/db/migration/V29__career_deletion_guard.sql). Gói v1 đã tải từ bản trước vẫn dùng được. Đăng nhập Admin trên cả hai. Không cần chia sẻ mật khẩu database, SSH hay tệp môi trường.
 
 1. **Máy nguồn** · Mở [Lộ trình nghề nghiệp](http://127.0.0.1:3000/admin/roadmaps). Lưu công việc đang sửa trước khi bấm **Nhập / Xuất → Xuất tệp**. Chọn toàn bộ hoặc một đường dẫn và tải JSON. Chỉ bản đang công khai được xuất. Bản nháp mới hơn vẫn ở máy nguồn.
 2. **Máy đích** · Sao lưu database trước đợt phát hành. Mở **Nhập / Xuất → Nhập tệp**, chọn tệp và bấm **Kiểm tra tệp**. Mở phần xem nội dung để rà bài học, câu hỏi và đề bài. Xác minh đúng hệ thống đích, phạm vi khóa học và số lượng thêm mới. Với thư viện mẫu chuyển sang DB trống, dự kiến 5 lộ trình, 5 khóa, 80 bài, 80 quiz và 20 bài lập trình.
-3. **Xác nhận** · Tài nguyên thuộc khóa mới sẽ công khai ngay khi nhập thành công. Lộ trình được lưu nháp. Tích ô đồng ý rồi nhấn xác nhận trong 15 phút. Mỗi lượt xem trước chỉ dùng một lần, gắn với tài khoản, nội dung tệp và trạng thái đích. Nếu quá hạn hoặc bị báo xung đột, đối chiếu lại. Khi mất kết nối hãy xem **Lịch sử nhập** trước khi thao tác lại.
-4. **Duyệt** · Kiểm tra các liên kết và bài đầu vào. Xuất bản từng bản nháp đã duyệt. Dùng cửa sổ khách để kiểm tra kết quả. Muốn quay lại phiên bản lộ trình trước, chọn **Lịch sử → Khôi phục**, kiểm tra rồi xuất bản. Khôi phục lộ trình không thu hồi tài nguyên đã công khai.
+3. **Xử lý trùng mã** · Nếu lộ trình ở đích đang lưu trữ, chọn **Khôi phục và nhập bản nháp** ngay trong kết quả đối chiếu. Nếu đã có bản nháp khác, chọn **Thay thế bản nháp**. Có thể chọn từng dòng hoặc **Áp dụng cho cả 5 lộ trình** khi cả năm đều cần xử lý. Mọi dòng cần xác nhận phải được chọn trước khi nhập. Muốn tách riêng, xuất từng nghề. Không cần xóa lộ trình, xuất bản bản cũ hoặc sửa file.
+4. **Xác nhận** · Tài nguyên thuộc khóa mới sẽ công khai ngay khi nhập thành công. Lộ trình được lưu nháp. Tích ô đồng ý rồi nhấn xác nhận trong 15 phút. Mỗi lượt xem trước chỉ dùng một lần, gắn với tài khoản, nội dung tệp và trạng thái đích. Nếu quá hạn hoặc bị báo xung đột, đối chiếu lại. Khi mất kết nối hãy xem **Lịch sử nhập** trước khi thao tác lại.
+5. **Duyệt** · Kiểm tra các liên kết và bài đầu vào. Xuất bản từng bản nháp đã duyệt. Dùng cửa sổ khách để kiểm tra kết quả. Muốn quay lại phiên bản lộ trình trước, chọn **Lịch sử → Khôi phục**, kiểm tra rồi xuất bản. Khôi phục lộ trình không thu hồi tài nguyên đã công khai.
 
 | Tình huống | Cách xử lý |
 |---|---|
 | Dữ liệu khớp | Dùng lại ID tại đích. Gói trùng hoàn toàn không tạo thêm phiên bản. |
 | Cùng slug nghề, khác mô tả hoặc kỹ năng | Tạo nháp cập nhật nếu bản đích đang công khai và không có chỉnh sửa dở. |
-| Bản nháp khác hoặc nghề đã lưu trữ | Chặn cả gói. Duyệt bản đang sửa hoặc chọn xuất riêng một nghề khác. |
+| Nghề đã lưu trữ | Sau khi xác nhận, tạo bản nháp mới và giữ phiên bản trước trong lịch sử. Nghề vẫn ẩn cho tới khi xuất bản. |
+| Bản nháp khác | Sau khi xác nhận, thay bản nháp và giữ lịch sử. Bản công khai cũ nếu có vẫn hiển thị. |
 | Khóa ở đích đã có nhưng nội dung, vị trí, quiz hoặc bộ test không khớp | Chặn cả gói. Đối chiếu theo slug. Không xóa bài cũ để ép đồng bộ. |
 | Có lỗi khi ghi | Transaction hoàn tác toàn bộ lượt nhập. Nhật ký hiển thị 20 lần thành công gần nhất. |
 
@@ -74,6 +76,14 @@ Hai môi trường cần cùng phiên bản hỗ trợ gói v1 và migration [V2
 - Không thay thế bài học, quiz, bài tập hay kết quả cũ. Sau khi xuất bản bản mới, tỷ lệ hoàn thành có thể thay đổi theo yêu cầu mới. Kết quả đầu vào gắn với phiên bản đã làm.
 - Tối đa 5 MiB, 30 lộ trình, 500 bài học và 250 bài lập trình Python chấm OUTPUT_MATCH. Nếu vượt giới hạn, xuất từng nghề. Tệp JSON chứa đáp án, test ẩn và có thể có lời giải. Tệp không mã hóa. SHA-256 giúp kiểm tra toàn vẹn, không xác nhận nguồn gốc. Chỉ nhập tệp tin cậy. Không đưa lên Git, gửi qua kênh công khai hoặc lưu lâu hơn cần thiết.
 - Xem [OpenAPI](api/openapi.yaml) tại nhóm `/api/v1/admin/careers/transfer`. Các thao tác ghi cần CSRF. Endpoint export trả `payload` và `sha256`. Gửi lại nguyên gói khi preview và confirm. Không ghi request body vào log.
+
+### Quản lý vòng đời lộ trình
+
+- Lưu công việc trước khi dùng nút **⋯** bên cạnh từng nghề. Bộ lọc có các trạng thái Đã xuất bản, Đang chỉnh sửa, Nháp và Đã lưu trữ.
+- **Lưu trữ lộ trình** ẩn nghề và giữ dữ liệu. **Khôi phục thành bản nháp** cho phép sửa lại trước khi xuất bản. Hai thao tác này độc lập với nhập tệp.
+- **Xóa vĩnh viễn** chỉ áp dụng với bản đã lưu trữ. Nhập chính xác slug. Thao tác xóa cấu trúc lộ trình và lịch sử phiên bản, không thể hoàn tác. Hệ thống giữ dấu vết xóa và số phiên bản để tab cũ không thể cập nhật nhầm khi tái sử dụng slug.
+- Hệ thống chặn xóa nếu có mục tiêu, lượt kiểm tra đầu vào, checklist hoặc hoạt động học tập liên quan đến tài nguyên trong lịch sử, kể cả tài nguyên dùng chung. Giữ lộ trình trong mục Đã lưu trữ nếu bị chặn. Khóa học, quiz, bài tập và dữ liệu học viên không bị xóa.
+- API confirm yêu cầu tham số query `resolve` lặp lại cho từng slug có hành động `REOPEN` hoặc `REPLACE`. Thiếu xác nhận, thay đổi phiên bản hoặc xung đột tài nguyên sẽ chặn toàn bộ lượt nhập.
 
 ### Dữ liệu nghề nghiệp
 

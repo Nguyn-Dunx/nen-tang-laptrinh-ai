@@ -41,6 +41,7 @@ class CareerEditor {
     enum Action {
         PUBLISH,
         ARCHIVE,
+        UNARCHIVE,
         RESTORE
     }
 
@@ -89,7 +90,7 @@ class CareerEditor {
                 json.readValue(r.getString("draft"), CareerDocument.class));
     }
 
-    private Draft lock(String slug, int revision) {
+    Draft lock(String slug, int revision) {
         var row =
                 jdbc.sql("SELECT * FROM career_track WHERE slug=? FOR UPDATE")
                         .param(slug)
@@ -113,12 +114,18 @@ class CareerEditor {
         long actor = admin();
         request.document().validateStructure();
         if (request.revision() == 0) {
-            if (jdbc.sql(
-                                    "INSERT INTO career_track(slug,revision,draft) VALUES (?,1,?::jsonb) ON CONFLICT DO NOTHING")
-                            .params(slug, json.writeValueAsString(request.document()))
-                            .update()
-                    != 1) throw conflict();
-            var created = new Draft(slug, 1, null, false, request.document());
+            int revision =
+                    jdbc.sql(
+                                    """
+                INSERT INTO career_track(slug,revision,draft)
+                SELECT ?, coalesce(max(revision),0)+1, ?::jsonb FROM career_deletion WHERE slug=?
+                ON CONFLICT DO NOTHING RETURNING revision
+                """)
+                            .params(slug, json.writeValueAsString(request.document()), slug)
+                            .query(Integer.class)
+                            .optional()
+                            .orElseThrow(CareerEditor::conflict);
+            var created = new Draft(slug, revision, null, false, request.document());
             record(created, "CREATE", actor);
             return created;
         }
@@ -130,6 +137,7 @@ class CareerEditor {
     Draft change(String slug, Command request) {
         long actor = admin();
         var row = lock(slug, request.revision());
+        if (request.action() == Action.UNARCHIVE && !row.archived()) throw conflict();
         var doc = row.document();
         if (request.action() == Action.RESTORE) {
             if (request.source() == null) throw CareerDocument.invalid();
@@ -148,10 +156,24 @@ class CareerEditor {
         return update(row, doc, request.action().name(), actor);
     }
 
+    @Transactional
+    void importDraft(String slug, int revision, CareerDocument doc) {
+        if (revision == 0) {
+            save(slug, new Save(0, doc));
+            return;
+        }
+        var actor = admin();
+        var row = lock(slug, revision);
+        update(row, doc, row.archived() ? "IMPORT_REOPEN" : "IMPORT_DRAFT", actor);
+    }
+
     private Draft update(Draft row, CareerDocument doc, String action, long actor) {
         boolean publish = action.equals("PUBLISH");
         Integer live = publish ? Integer.valueOf(row.revision() + 1) : row.live();
-        boolean archived = action.equals("ARCHIVE") || (!publish && row.archived());
+        // An archived release must stay private until an explicit publish.
+        boolean reopen = action.equals("UNARCHIVE") || action.equals("IMPORT_REOPEN");
+        if (reopen) live = null;
+        boolean archived = action.equals("ARCHIVE") || (!publish && !reopen && row.archived());
         var next = new Draft(row.slug(), row.revision() + 1, live, archived, doc);
         record(next, action, actor);
         jdbc.sql(

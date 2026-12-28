@@ -360,12 +360,178 @@ class CareerIntegrationTest {
         var ticket = submit("preview", data, 200).get("ticket").asString();
         jdbc.sql("UPDATE career_track SET revision=revision+1 WHERE slug='java'").update();
         var preview = submit("preview", data, 200);
-        assertThat(preview.get("summary").get("conflicts").size()).isOne();
+        assertThat(preview.get("summary").get("tracks").get(0).get("action").asString())
+                .isEqualTo("REPLACE");
         jdbc.sql(
                         "UPDATE lesson SET title='local edits' WHERE course_id=(SELECT id FROM course WHERE slug='nghe-java')")
                 .update();
         assertThat(submit("preview", data, 200).get("summary").get("conflicts").size())
                 .isGreaterThan(1);
         submit("confirm/" + ticket, data, 409);
+    }
+
+    @Test
+    void allArchivedNeedExplicitConsentAndRemainPrivateUntilPublication() throws Exception {
+        template();
+        String data = export("");
+        var uid = learner("goal@example.test");
+        jdbc.sql("INSERT INTO career_goal(user_id,slug,level) VALUES (?,'java','junior')")
+                .param(uid)
+                .update();
+        var before = repo.read(uid);
+        jdbc.sql("INSERT INTO career_check(user_id,stage_id,item) VALUES (?,?,0)")
+                .params(uid, before.getFirst().id())
+                .update();
+        jdbc.sql("UPDATE career_track SET archived=true").update();
+        var preview = submit("preview", data, 200);
+        var route = "confirm/" + preview.get("ticket").asString();
+        assertThat(preview.get("summary").get("tracks").size()).isEqualTo(5);
+        submit(route, data, 409);
+        submit(route + "?resolve=java", data, 409);
+        submit(
+                route + "?resolve=data&resolve=devops&resolve=frontend&resolve=java&resolve=python",
+                data,
+                200);
+        assertThat(repo.read(uid)).isEmpty();
+        assertArchivedImportHistory();
+        mvc.perform(
+                        post(ADMIN + "/java/actions")
+                                .with(user(BOSS).roles("ADMIN"))
+                                .with(csrf())
+                                .contentType("application/json")
+                                .content("{\"revision\":2,\"action\":\"PUBLISH\"}"))
+                .andExpect(status().isOk());
+        var stages = repo.read(uid);
+        assertThat(stages.getFirst().id()).isEqualTo(before.getFirst().id());
+        assertThat(stages.getFirst().checked().getFirst()).isTrue();
+        assertThat(stages.get(1).selected()).isTrue();
+    }
+
+    private void assertArchivedImportHistory() {
+        assertThat(
+                        jdbc.sql(
+                                        "SELECT count(*) FROM career_track WHERE live IS NULL AND NOT archived")
+                                .query(Integer.class)
+                                .single())
+                .isEqualTo(5);
+        assertThat(
+                        jdbc.sql("SELECT count(*) FROM career_version WHERE revision=1")
+                                .query(Integer.class)
+                                .single())
+                .isEqualTo(5);
+    }
+
+    @Test
+    void replaceDraftPreservesHistoryAndLive() throws Exception {
+        template();
+        var data = export("java");
+        var live = repo.read(null);
+        jdbc.sql(
+                        "UPDATE career_track SET draft=jsonb_set(draft,'{position}','123'),revision=2 WHERE slug='java'")
+                .update();
+        jdbc.sql(
+                        "INSERT INTO career_version(slug,revision,action,document) SELECT slug,revision,'SAVE',draft FROM career_track WHERE slug='java'")
+                .update();
+        var route = "confirm/" + submit("preview", data, 200).get("ticket").asString();
+        submit(route, data, 409);
+        submit(route + "?resolve=java", data, 200);
+        assertThat(repo.read(null)).isEqualTo(live);
+        assertThat(
+                        jdbc.sql(
+                                        "SELECT document->>'position' FROM career_version WHERE slug='java' AND revision=2")
+                                .query(String.class)
+                                .single())
+                .isEqualTo("123");
+        assertThat(
+                        submit("preview", data, 200)
+                                .get("summary")
+                                .get("tracks")
+                                .get(0)
+                                .get("action")
+                                .asString())
+                .isEqualTo("SKIP");
+    }
+
+    private void purge(int revision, String confirmation, int statusCode) throws Exception {
+        mvc.perform(
+                        post(ADMIN + "/mobile/purge")
+                                .with(user(BOSS).roles("ADMIN"))
+                                .with(csrf())
+                                .contentType("application/json")
+                                .content(
+                                        "{\"revision\":"
+                                                + revision
+                                                + ",\"confirmation\":\""
+                                                + confirmation
+                                                + "\"}"))
+                .andExpect(status().is(statusCode));
+    }
+
+    @Test
+    void onlyUnusedArchivedCanBePurged() throws Exception {
+        String doc = template();
+        save(doc, 0, 200);
+        action("PUBLISH", 1, 200);
+        purge(2, "mobile", 409);
+        action("ARCHIVE", 2, 200);
+        action("UNARCHIVE", 3, 200);
+        assertThat(repo.read(null)).hasSize(20);
+        action("ARCHIVE", 4, 200);
+        purge(4, "mobile", 409);
+        purge(5, "other", 400);
+        mvc.perform(
+                        post(ADMIN + "/mobile/purge")
+                                .with(user("author").roles("AUTHOR"))
+                                .with(csrf())
+                                .contentType("application/json")
+                                .content("{\"revision\":5,\"confirmation\":\"mobile\"}"))
+                .andExpect(status().isForbidden());
+        purge(5, "mobile", 204);
+        assertThat(
+                        jdbc.sql("SELECT count(*) FROM career_stage WHERE track='mobile'")
+                                .query(Integer.class)
+                                .single())
+                .isZero();
+        assertThat(repo.read(null)).hasSize(20);
+        save(doc, 0, 200);
+        action("PUBLISH", 1, 409);
+        action("PUBLISH", 6, 200);
+    }
+
+    @Test
+    void sharedProgressPreventsPurge() throws Exception {
+        save(template(), 0, 200);
+        action("ARCHIVE", 1, 200);
+        var uid = learner("studying@example.test");
+        jdbc.sql(
+                        "INSERT INTO lesson_progress SELECT ?,id,now(),now() FROM published_lesson WHERE course_slug='nghe-java'")
+                .param(uid)
+                .update();
+        purge(2, "mobile", 409);
+        assertThat(
+                        jdbc.sql("SELECT count(*) FROM lesson_progress WHERE user_id=?")
+                                .param(uid)
+                                .query(Integer.class)
+                                .single())
+                .isEqualTo(16);
+    }
+
+    @Test
+    void checklistPreventsPurge() throws Exception {
+        save(template(), 0, 200);
+        action("PUBLISH", 1, 200);
+        var uid = learner("checking@example.test");
+        jdbc.sql(
+                        "INSERT INTO career_check(user_id,stage_id,item) SELECT ?,id,0 FROM career_stage WHERE track='mobile'")
+                .param(uid)
+                .update();
+        action("ARCHIVE", 2, 200);
+        purge(3, "mobile", 409);
+        assertThat(
+                        jdbc.sql("SELECT count(*) FROM career_check WHERE user_id=?")
+                                .param(uid)
+                                .query(Integer.class)
+                                .single())
+                .isEqualTo(4);
     }
 }
