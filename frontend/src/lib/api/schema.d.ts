@@ -4,6 +4,166 @@
  */
 
 export interface paths {
+    "/api/v1/auth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSocialProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/authorize/{registrationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["startSocialLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/callback/{registrationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["completeSocialLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listBlog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/blog/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readBlog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/blog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["blogWorkspace"];
+        put?: never;
+        post: operations["createBlog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/blog/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["editBlog"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/blog/{id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitBlog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/author/blog/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["blogHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/blog/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["decideBlog"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/courses/{courseSlug}/practice": {
         parameters: {
             query?: never;
@@ -1244,6 +1404,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/careers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["career_drafts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/careers/resources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["career_resources"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/careers/{slug}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["career_versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/careers/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["career_save"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/careers/{slug}/actions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["career_change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning/careers/{slug}/goal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["career_goal"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning/careers/{slug}/placement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["career_questions"];
+        put?: never;
+        post: operations["career_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/careers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["careerCatalog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning/careers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["careerProgress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning/careers/{stage}/checks/{item}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["setCareerCheck"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/learning-paths": {
         parameters: {
             query?: never;
@@ -1342,6 +1662,38 @@ export interface paths {
         put?: never;
         /** Phát hành snapshot của revision đã kiểm tra */
         post: operations["publishLearningPath"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["resumeLearningPath"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/learning-paths/{id}/nodes/{node}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["markLearningPathNode"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1601,6 +1953,50 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        BlogArticle: {
+            title: string;
+            summary: string;
+            byline: string;
+            category: string;
+            tags: string[];
+            /** @description Empty on list summaries. */
+            markdown: string;
+        };
+        BlogCreate: {
+            slug: string;
+            article: components["schemas"]["BlogArticle"];
+        };
+        BlogVersion: {
+            /** Format: int64 */
+            revision: number;
+        };
+        BlogEdit: components["schemas"]["BlogVersion"] & {
+            article: components["schemas"]["BlogArticle"];
+        };
+        BlogDecision: components["schemas"]["BlogVersion"] & {
+            approve: boolean;
+            /** @description Required for rejection. */
+            reason?: string;
+        };
+        BlogEntry: components["schemas"]["BlogCreate"] & {
+            lessonLinks: string[];
+            /** Format: date-time */
+            publishedAt: string;
+            minutes: number;
+        };
+        BlogDraft: components["schemas"]["BlogCreate"] & components["schemas"]["BlogVersion"] & {
+            /** Format: int64 */
+            id: number;
+            /** @enum {string} */
+            state: "DRAFT" | "REVIEW" | "PUBLISHED";
+            owned: boolean;
+            reason?: string | null;
+        };
+        BlogDecisionRecord: components["schemas"]["BlogEdit"] & {
+            /** Format: date-time */
+            reviewedAt: string;
+            reason?: string | null;
+        };
         LessonExerciseSummary: {
             /** Format: int64 */
             id: number;
@@ -1903,6 +2299,8 @@ export interface components {
             traceId: string;
         };
         CourseSummary: {
+            /** @enum {string|null} */
+            studyLevel?: "BEGINNER" | "INTERMEDIATE" | "ADVANCED" | null;
             /** @example python-co-ban */
             slug: string;
             /** @example Python cơ bản */
@@ -1947,6 +2345,8 @@ export interface components {
             nextLessonSlug?: string | null;
         };
         ExerciseView: {
+            courseSlug?: string;
+            lessonSlug?: string;
             /**
              * Format: int64
              * @example 1
@@ -2327,6 +2727,110 @@ export interface components {
             /** Format: date-time */
             publishedAt: string;
         };
+        CareerSkillInput: {
+            title: string;
+            description: string;
+            lessonId: number | null;
+            exerciseId: number | null;
+            mandatory: boolean;
+            needsQuiz: boolean;
+        };
+        CareerStep: {
+            level: string;
+            label: string;
+            experience: string;
+            title: string;
+            goal: string;
+            project: string;
+            checks: string[];
+            labId: number | null;
+            skills: components["schemas"]["CareerSkillInput"][];
+        };
+        CareerQuestion: {
+            prompt: string;
+            choices: string[];
+        };
+        CareerDocument: {
+            name: string;
+            summary: string;
+            cover: string;
+            position: number;
+            stages: components["schemas"]["CareerStep"][];
+            questions: {
+                prompt: string;
+                choices: string[];
+                answer: number;
+            }[];
+        };
+        CareerDraft: {
+            slug: string;
+            revision: number;
+            live: number | null;
+            archived: boolean;
+            document: components["schemas"]["CareerDocument"];
+        };
+        CareerResource: {
+            id: number;
+            title: string;
+            course: string;
+            quiz: boolean;
+            exerciseId: number | null;
+            exercise: string | null;
+        };
+        CareerVersion: {
+            revision: number;
+            action: string;
+            actor: number | null;
+            createdAt: string;
+        };
+        CareerPlacement: {
+            revision: number;
+            questions: components["schemas"]["CareerQuestion"][];
+        };
+        CareerResult: {
+            score: number;
+            total: number;
+            level: string;
+        };
+        CareerStage: {
+            /** Format: int64 */
+            id: number;
+            track: string;
+            label: string;
+            experience: string;
+            summary: string;
+            cover: string;
+            selected: boolean;
+            score?: number | null;
+            total?: number | null;
+            recommended?: string | null;
+            name: string;
+            /** @enum {string} */
+            level: "fresher" | "junior" | "middle" | "senior";
+            title: string;
+            goal: string;
+            project: string;
+            checks: string[];
+            checked: boolean[];
+            /** Format: int64 */
+            exerciseId?: number | null;
+            exerciseTitle?: string | null;
+            accepted: boolean;
+            skills: {
+                title: string;
+                description: string;
+                courseSlug: string;
+                lessonSlug: string;
+                started: boolean;
+                completed: boolean;
+                quizAvailable: boolean;
+                quizPassed: boolean;
+                mandatory: boolean;
+                needsQuiz: boolean;
+                exerciseId?: number | null;
+                exerciseAccepted: boolean;
+            }[];
+        };
         LearningPathPage: {
             items: components["schemas"]["LearningPathItem"][];
             page: number;
@@ -2409,7 +2913,7 @@ export interface components {
                 nodeId: string;
                 percent: number;
                 /** @enum {string} */
-                status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "UNAVAILABLE";
+                status: "NOT_STARTED" | "IN_PROGRESS" | "COMPLETED" | "UNAVAILABLE" | "SKIPPED";
             }[];
         };
         /** @enum {string} */
@@ -3051,6 +3555,324 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    listSocialProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Providers with configured credentials */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": ("google" | "github")[];
+                };
+            };
+        };
+    };
+    startSocialLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                registrationId: "google" | "github";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect browser to configured provider */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    completeSocialLogin: {
+        parameters: {
+            query?: {
+                state?: string;
+                code?: string;
+                error?: string;
+            };
+            header?: never;
+            path: {
+                registrationId: "google" | "github";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Redirect to dashboard or login on failure */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listBlog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogEntry"][];
+                };
+            };
+            /** @description Invalid input, unauthorised, missing resource or stale revision. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readBlog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogEntry"];
+                };
+            };
+            /** @description Invalid input, unauthorised, missing resource or stale revision. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    blogWorkspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogDraft"][];
+                };
+            };
+            /** @description Invalid input, unauthorised, missing resource or stale revision. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createBlog: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlogCreate"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogDraft"];
+                };
+            };
+            /** @description Invalid input, unauthorised, missing resource or stale revision. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    editBlog: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlogEdit"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogDraft"];
+                };
+            };
+            /** @description Invalid input, unauthorised, missing resource or stale revision. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    submitBlog: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlogVersion"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogDraft"];
+                };
+            };
+            /** @description Invalid input, unauthorised, missing resource or stale revision. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    blogHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogDecisionRecord"][];
+                };
+            };
+            /** @description Invalid input, unauthorised, missing resource or stale revision. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    decideBlog: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlogDecision"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlogDraft"];
+                };
+            };
+            /** @description Invalid input, unauthorised, missing resource or stale revision. */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listCoursePractice: {
         parameters: {
             query?: never;
@@ -4095,6 +4917,8 @@ export interface operations {
         parameters: {
             query?: never;
             header: {
+                /** @description Set to 1 to receive UTF-8 newline-delimited JSON events (delta, then result or error). */
+                "X-Tutor-Stream"?: "1";
                 /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
                 "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
             };
@@ -4113,6 +4937,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+                    "application/x-ndjson": string;
                     "application/json": components["schemas"]["TutorHint"];
                 };
             };
@@ -5644,6 +6469,468 @@ export interface operations {
             404: components["responses"]["ResourceNotFound"];
         };
     };
+    career_drafts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerDraft"][];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Insufficient access or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale revision */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    career_resources: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerResource"][];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Insufficient access or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale revision */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    career_versions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerVersion"][];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Insufficient access or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale revision */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    career_save: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    revision: number;
+                    document: components["schemas"]["CareerDocument"];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerDraft"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Insufficient access or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale revision */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    career_change: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    revision: number;
+                    /** @enum {string} */
+                    action: "PUBLISH" | "ARCHIVE" | "RESTORE";
+                    source?: number | null;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerDraft"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Insufficient access or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale revision */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    career_goal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    level: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Insufficient access or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale revision */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    career_questions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerPlacement"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Insufficient access or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale revision */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    career_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    revision: number;
+                    answers: number[];
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerResult"];
+                };
+            };
+            /** @description Unauthenticated */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Insufficient access or CSRF failure */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stale revision */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    careerCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published skills grouped by career stage, with personal results only on the authenticated route */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerStage"][];
+                };
+            };
+        };
+    };
+    careerProgress: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Published skills grouped by career stage, with personal results only on the authenticated route */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CareerStage"][];
+                };
+            };
+        };
+    };
+    setCareerCheck: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stage: number;
+                item: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    checked: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Self-assessment saved without changing grades */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid check */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sign in required */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Stage unavailable */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listPublishedLearningPaths: {
         parameters: {
             query?: {
@@ -5871,6 +7158,72 @@ export interface operations {
             403: components["responses"]["AuthForbidden"];
             404: components["responses"]["ResourceNotFound"];
             409: components["responses"]["StateConflict"];
+        };
+    };
+    resumeLearningPath: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Most recent pinned node, if any */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        slug: string;
+                        nodeId: string;
+                        title: string;
+                    }[];
+                };
+            };
+        };
+    };
+    markLearningPathNode: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF token lấy từ GET /api/v1/auth/csrf, gửi cùng cookie phiên tương ứng. */
+                "X-CSRF-TOKEN": components["parameters"]["CsrfHeader"];
+            };
+            path: {
+                id: number;
+                node: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: int64 */
+                    version: number;
+                    /** @enum {string} */
+                    status: "AUTO" | "IN_PROGRESS" | "SKIPPED";
+                };
+            };
+        };
+        responses: {
+            /** @description Progress with personal labels, retaining actual completion */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LearningPathProgress"];
+                };
+            };
+            /** @description Outdated release */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     getLearningPathProgress: {

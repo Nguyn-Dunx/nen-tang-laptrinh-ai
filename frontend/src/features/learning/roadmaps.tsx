@@ -20,13 +20,31 @@ import { CourseArt } from "@/features/courses/course-art";
 import { SiteFooter } from "@/components/site-footer";
 import { RoadmapOverview } from "@/features/roadmaps/roadmap-overview";
 
-export function Roadmaps() {
+export function Roadmaps({
+  path,
+  node,
+  level,
+  skills,
+  pathPage,
+}: {
+  path?: string;
+  node?: string;
+  level?: string;
+  skills: boolean;
+  pathPage: number;
+}) {
   const [page, setPage] = useState(0);
   const courses = useQuery(catalogQueries.courses(page));
   return (
     <>
       <main id="main-content" className="page-container roadmap-index">
-        <RoadmapOverview />
+        <RoadmapOverview
+          initialSlug={path}
+          initialNode={node}
+          level={level}
+          skills={skills}
+          page={pathPage}
+        />
         <div className="section-heading">
           <div>
             <h2>Mục lục theo khóa</h2>

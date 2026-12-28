@@ -3,6 +3,7 @@
 import {
   ArrowUpRight,
   BookOpen,
+  Newspaper,
   Code2,
   LogOut,
   Menu,
@@ -70,6 +71,12 @@ export function SiteHeader() {
         isInArea(pathname, "/exercises") ||
         isInArea(pathname, "/playground"),
     },
+    {
+      href: "/blog",
+      label: "Blog",
+      icon: Newspaper,
+      active: isInArea(pathname, "/blog"),
+    },
     ...(role
       ? [
           {
@@ -101,6 +108,12 @@ export function SiteHeader() {
     roleLink && (authorDesk || adminDesk)
       ? [
           roleLink,
+          {
+            href: "/blog/editor",
+            label: "Biên tập Blog",
+            icon: Newspaper,
+            active: false,
+          },
           {
             href: "/courses",
             label: "Xem khu học",

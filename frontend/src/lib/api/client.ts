@@ -40,7 +40,11 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOptions = { signal?: AbortSignal; timeoutMs?: number };
+type RequestOptions = {
+  onDelta?: (text: string) => void;
+  signal?: AbortSignal;
+  timeoutMs?: number;
+};
 type RequestMethod = "GET" | "POST" | "PUT" | "DELETE";
 
 function readString(value: unknown): string | undefined {
@@ -56,16 +60,43 @@ async function responseError(response: Response): Promise<ApiError> {
     "traceId" in problem ? readString(problem.traceId) : undefined;
   const retryAfterValue = response.headers.get("Retry-After");
   const parsedRetryAfter = retryAfterValue ? Number(retryAfterValue) : NaN;
-  const retryAfterSeconds = Number.isSafeInteger(parsedRetryAfter)
-    && parsedRetryAfter > 0
-    ? parsedRetryAfter
-    : undefined;
+  const retryAfterSeconds =
+    Number.isSafeInteger(parsedRetryAfter) && parsedRetryAfter > 0
+      ? parsedRetryAfter
+      : undefined;
 
   return new ApiError(response.status, code ?? `HTTP_${response.status}`, {
     detail,
     traceId: traceId ?? response.headers.get("X-Request-Id") ?? undefined,
     retryAfterSeconds,
   });
+}
+
+async function readStream<T>(
+  response: Response,
+  onDelta: (text: string) => void,
+): Promise<T> {
+  const failure = new ApiError(502, "TUTOR_PROVIDER_UNAVAILABLE");
+  if (!response.body) throw failure;
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let pending = "";
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) throw failure;
+      pending += value;
+      const lines = pending.split("\n");
+      pending = lines.pop() ?? "";
+      for (const line of lines) {
+        const event = JSON.parse(line);
+        if (event.error) throw failure;
+        if (event.result) return event.result as T;
+        if (typeof event.delta === "string") onDelta(event.delta);
+      }
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+  }
 }
 
 async function request<T>(
@@ -87,6 +118,7 @@ async function request<T>(
   if (sessionSignal) signals.push(sessionSignal);
   const signal = AbortSignal.any(signals);
   const headers = new Headers({ Accept: "application/json" });
+  if (options.onDelta) headers.set("X-Tutor-Stream", "1");
 
   try {
     if (method !== "GET") {
@@ -112,6 +144,11 @@ async function request<T>(
     if (!response.ok) throw await responseError(response);
     if (response.status === 204) return undefined as T;
 
+    if (
+      options.onDelta &&
+      response.headers.get("content-type")?.includes("application/x-ndjson")
+    )
+      return await readStream<T>(response, options.onDelta);
     const responseBody = await response.text();
     return responseBody ? (JSON.parse(responseBody) as T) : (undefined as T);
   } catch (error) {
@@ -143,6 +180,13 @@ export const api = {
 };
 
 const errorMessages: Record<string, string> = {
+  TUTOR_CONFIG_SECRET_REQUIRED:
+    "Máy chủ chưa cấu hình khóa bảo vệ. Hãy dùng API key từ môi trường.",
+  BLOG_VERSION_CONFLICT: "Bài đã thay đổi. Tải lại để xem phiên bản mới nhất.",
+  BLOG_SLUG_EXISTS: "Đường dẫn đã tồn tại. Hãy chọn tên khác.",
+  BLOG_REASON_REQUIRED: "Nhập lý do trước khi trả bài.",
+  BLOG_INDEPENDENT_REVIEW_REQUIRED:
+    "Một quản trị viên khác cần duyệt bài của bạn.",
   QUIZ_VERSION_CONFLICT:
     "Quiz đã có phiên bản mới. Mở lại bài học hoặc tạo bản nháp mới.",
   QUIZ_INVALID_ANSWERS: "Hãy chọn một đáp án hợp lệ cho mỗi câu.",

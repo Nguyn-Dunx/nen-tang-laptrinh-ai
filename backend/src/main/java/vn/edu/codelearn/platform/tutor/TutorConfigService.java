@@ -174,6 +174,7 @@ class TutorConfigService {
                                     "Xác nhận kết nối tới nhà cung cấp AI.",
                                     null,
                                     null,
+                                    null,
                                     1),
                             "Trả lời OK.");
             long elapsedMs = (System.nanoTime() - started) / 1_000_000L;

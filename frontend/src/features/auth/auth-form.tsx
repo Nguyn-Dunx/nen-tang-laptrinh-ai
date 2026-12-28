@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Check, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -17,6 +17,12 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const queryClient = useQueryClient();
   const router = useRouter();
   const search = useSearchParams();
+  const providers = useQuery({
+    queryKey: ["auth-providers"],
+    queryFn: ({ signal }) => api.get<string[]>("/auth/providers", { signal }),
+    retry: false,
+    staleTime: 60000,
+  });
   const returnTo = safeReturnTo(search.get("returnTo"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -109,6 +115,22 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           </p>
         </div>
 
+        {search.get("social") === "failed" && (
+          <p role="alert">
+            Không thể đăng nhập bằng tài khoản ngoài. Kiểm tra email đã xác
+            minh. Nếu email đã đăng ký EduSky, hãy dùng cách đăng nhập ban đầu.
+          </p>
+        )}
+        {providers.data?.map((name) => (
+          <a
+            key={name}
+            className="button button-secondary"
+            style={{ width: "100%", marginBottom: 12 }}
+            href={"/api/v1/auth/authorize/" + encodeURIComponent(name)}
+          >
+            Tiếp tục với {name === "google" ? "Google" : "GitHub"}
+          </a>
+        ))}
         <form className="auth-form" onSubmit={handleSubmit}>
           {search.get("reset") === "success" && (
             <p className="success-message" role="status">

@@ -1,4 +1,5 @@
 "use client";
+import { ReadingLinks } from "@/features/blog/reading-links";
 
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -11,7 +12,10 @@ import {
   Terminal,
 } from "lucide-react";
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useSearchParams } from "next/navigation";
+import { api } from "@/lib/api/client";
+import type { components } from "@/lib/api/schema";
+import { useState, useEffect, type CSSProperties } from "react";
 import { ReaderTools } from "./reader-tools";
 import { ErrorState, LoadingState } from "@/components/feedback";
 import { Markdown } from "@/components/markdown";
@@ -41,10 +45,33 @@ export function LessonReader({
   const lesson = useQuery(catalogQueries.lesson(courseSlug, lessonSlug));
   const exercises = useQuery(catalogQueries.exercises(courseSlug, lessonSlug));
   const auth = useAuth();
+  const params = useSearchParams();
+  const track = params.get("career");
+  const level = params.get("level");
+  const careers = useQuery({
+    queryKey: ["careers", "guest"],
+    enabled: !!track && !!level,
+    queryFn: ({ signal }) =>
+      api.get<components["schemas"]["CareerStage"][]>("/careers", { signal }),
+  });
+  const from = careers.data?.find(
+    (row) =>
+      row.track === track &&
+      row.level === level &&
+      row.skills.some(
+        (skill) =>
+          skill.courseSlug === courseSlug && skill.lessonSlug === lessonSlug,
+      ),
+  );
   const progress = useQuery(learningQueries.course(auth.user?.id, courseSlug));
   const [outlineOpen, setOutlineOpen] = useState(false);
   const [focus, setFocus] = useState(false);
   const [size, setSize] = useState(16);
+  useEffect(() => {
+    if (lesson.data && location.hash === "#tinh-huong") {
+      document.querySelector("#bai-hoc #tinh-huong")?.scrollIntoView();
+    }
+  }, [lesson.data]);
   if (lesson.isPending)
     return (
       <main id="main-content" className="page-container content-page">
@@ -58,6 +85,13 @@ export function LessonReader({
       </main>
     );
   const data = lesson.data;
+  // The demo lessons include a fixed footer. Use the actual originating path for shared lessons.
+  const body = from
+    ? data.bodyMarkdown.replace(
+        /\[Trở về lộ trình [^\]\n]+\]\(\/roadmaps\?career=[a-z-]+&level=[a-z]+\)\s*$/,
+        "",
+      )
+    : data.bodyMarkdown;
 
   return (
     <main
@@ -164,10 +198,25 @@ export function LessonReader({
             />
           )}
           <Markdown tryWebExamples>
-            {data.bodyMarkdown.startsWith("## " + data.title + "\n")
-              ? data.bodyMarkdown.slice(data.title.length + 4)
-              : data.bodyMarkdown}
+            {body.startsWith("## " + data.title + "\n")
+              ? body.slice(data.title.length + 4)
+              : body}
           </Markdown>
+          {from && (
+            <Link
+              className="back-link"
+              href={
+                "/roadmaps?career=" +
+                encodeURIComponent(from.track) +
+                "&level=" +
+                encodeURIComponent(from.level)
+              }
+            >
+              <ArrowLeft size={16} />
+              Trở về lộ trình {from.name}
+            </Link>
+          )}
+          <ReadingLinks href={lessonPath(courseSlug, lessonSlug)} />
         </article>
         {auth.user && (
           <LessonQuiz

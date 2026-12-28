@@ -92,7 +92,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             href="/admin/roadmaps"
             aria-current={pathname === "/admin/roadmaps" ? "page" : undefined}
           >
-            <Route size={16} aria-hidden="true" /> Dựng lộ trình
+            <Route size={16} aria-hidden="true" /> Lộ trình nghề nghiệp
           </Link>
           <Link
             href="/admin/reviews"

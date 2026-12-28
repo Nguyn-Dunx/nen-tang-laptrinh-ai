@@ -10,6 +10,8 @@ RUN mkdir -p public && npm run build
 
 FROM node:24-bookworm-slim AS run
 WORKDIR /web
+ARG BACKEND_URL=http://127.0.0.1:8080
+ENV BACKEND_URL=${BACKEND_URL}
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 COPY --from=build --chown=node:node /web/.next/standalone ./
 COPY --from=build --chown=node:node /web/.next/static ./.next/static

@@ -1,0 +1,253 @@
+package vn.edu.codelearn.platform.learning;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.jdbc.Sql;
+import org.springframework.test.context.jdbc.SqlConfig;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+@SpringBootTest(
+        properties = {
+            "spring.datasource.url=${TEST_DB_URL}",
+            "spring.datasource.username=${TEST_DB_USER}",
+            "spring.datasource.password=${TEST_DB_PASSWORD}"
+        })
+@AutoConfigureMockMvc
+@ActiveProfiles("dev")
+@Transactional
+@EnabledIfEnvironmentVariable(named = "TEST_DB_URL", matches = "jdbc:postgresql:.+")
+@Sql(
+        scripts = "/db/careers/R__career_library.sql",
+        config = @SqlConfig(separator = "^^^ END OF SCRIPT ^^^"))
+class CareerIntegrationTest {
+    @Autowired private MockMvc mvc;
+    @Autowired private JdbcClient jdbc;
+    @Autowired private CareerRepository repo;
+    private static final String ME = "/api/v1/me/learning/careers";
+
+    private long learner(String email) {
+        return jdbc.sql(
+                        "INSERT INTO account(email,password_hash,role) VALUES (:email,'fixture','LEARNER') RETURNING id")
+                .param("email", email)
+                .query(Long.class)
+                .single();
+    }
+
+    @Test
+    void separatesSelfAssessmentFromActualProgress() throws Exception {
+        var uid = learner("one@example.test");
+        var other = learner("two@example.test");
+        var stages = repo.read(null);
+        assertThat(stages)
+                .hasSize(20)
+                .allSatisfy(
+                        s -> {
+                            assertThat(s.skills())
+                                    .hasSize(4)
+                                    .allMatch(CareerRepository.Skill::quizAvailable);
+                            assertThat(s.exerciseId()).isNotNull();
+                        });
+        var route = ME + "/" + stages.getFirst().id() + "/checks/";
+        mvc.perform(get("/api/v1/careers")).andExpect(status().isOk());
+        mvc.perform(get(ME)).andExpect(status().isUnauthorized());
+        mvc.perform(put(route + "0").with(user("one@example.test").roles("LEARNER")))
+                .andExpect(status().isForbidden());
+        set(route + "0", true, 204);
+        set(route + "0", true, 204);
+        set(route + "2", true, 400);
+        assertThat(repo.read(uid).getFirst().checked()).containsExactly(true, false);
+        assertThat(repo.read(other)).isEqualTo(repo.read(null));
+        assertThat(repo.read(uid).getFirst().skills()).isEqualTo(stages.getFirst().skills());
+        set(route + "0", false, 204);
+        assertThat(repo.read(uid)).isEqualTo(stages);
+    }
+
+    private void set(String path, boolean value, int expected) throws Exception {
+        mvc.perform(
+                        put(path)
+                                .with(user("one@example.test").roles("LEARNER"))
+                                .with(csrf())
+                                .contentType("application/json")
+                                .content("{\"checked\":" + value + "}"))
+                .andExpect(status().is(expected));
+    }
+
+    @Test
+    void latestQuizAndPublishedResourcesOnly() {
+        long uid = learner("student@example.test");
+        var stage = repo.read(null).getFirst();
+        long lesson =
+                jdbc.sql("SELECT lesson_id FROM career_skill WHERE stage_id=? AND position=1")
+                        .param(stage.id())
+                        .query(Long.class)
+                        .single();
+        jdbc.sql("INSERT INTO lesson_progress VALUES(?,?,now(),now())")
+                .params(uid, lesson)
+                .update();
+        jdbc.sql(
+                        "INSERT INTO lesson_quiz_result(user_id,quiz_id,answers,correct_count,best_count) SELECT ?,id,'[0]',0,1 FROM lesson_quiz WHERE lesson_id=?")
+                .params(uid, lesson)
+                .update();
+        jdbc.sql(
+                        "INSERT INTO submission(user_id,exercise_id,language,source_code,status,verdict,finished_at) VALUES (?,?,'python','fixture','DONE','ACCEPTED',now())")
+                .params(uid, stage.exerciseId())
+                .update();
+        var own = repo.read(uid).getFirst();
+        assertThat(own.accepted()).isTrue();
+        assertThat(own.skills().getFirst().completed()).isTrue();
+        assertThat(own.skills().getFirst().quizPassed()).isTrue();
+        assertThat(repo.read(null).getFirst()).isEqualTo(stage);
+        jdbc.sql(
+                        "INSERT INTO lesson_quiz(lesson_id,questions) SELECT lesson_id,questions FROM lesson_quiz WHERE lesson_id=?")
+                .param(lesson)
+                .update();
+        assertThat(repo.read(uid).getFirst().skills().getFirst().quizPassed()).isFalse();
+        jdbc.sql("UPDATE lesson SET published_at=NULL WHERE id=?").param(lesson).update();
+        assertThat(repo.read(null).getFirst().skills()).hasSize(3);
+        jdbc.sql("UPDATE course SET published_at=NULL WHERE slug=?")
+                .param(stage.skills().getFirst().courseSlug())
+                .update();
+        assertThat(repo.read(uid)).noneMatch(s -> s.track().equals(stage.track()));
+    }
+
+    private static final String ADMIN = "/api/v1/admin/careers";
+    private static final String BOSS = "career-admin@example.test";
+
+    private String template() throws Exception {
+        long id = learner(BOSS);
+        jdbc.sql("UPDATE account SET role='ADMIN' WHERE id=?").param(id).update();
+        var data =
+                mvc.perform(get(ADMIN).with(user(BOSS).roles("ADMIN")))
+                        .andExpect(status().isOk())
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsByteArray();
+        return LearningPathRepository.JSON.readTree(data).get(0).get("document").toString();
+    }
+
+    private void save(String doc, int revision, int expected) throws Exception {
+        mvc.perform(
+                        put(ADMIN + "/mobile")
+                                .with(user(BOSS).roles("ADMIN"))
+                                .with(csrf())
+                                .contentType("application/json")
+                                .content(
+                                        "{\"revision\":" + revision + ",\"document\":" + doc + "}"))
+                .andExpect(status().is(expected));
+    }
+
+    private void action(String command, int rev, int expected) throws Exception {
+        mvc.perform(
+                        post(ADMIN + "/mobile/actions")
+                                .with(user(BOSS).roles("ADMIN"))
+                                .with(csrf())
+                                .contentType("application/json")
+                                .content(
+                                        "{\"revision\":"
+                                                + rev
+                                                + ",\"source\":1,\"action\":\""
+                                                + command
+                                                + "\"}"))
+                .andExpect(status().is(expected));
+    }
+
+    @Test
+    void revisionHistoryAndRoleBoundary() throws Exception {
+        String doc = template();
+        mvc.perform(get(ADMIN).with(user("author").roles("AUTHOR")))
+                .andExpect(status().isForbidden());
+        mvc.perform(get(ADMIN + "/resources").with(user(BOSS).roles("ADMIN")))
+                .andExpect(status().isOk());
+        save(doc, 0, 200);
+        save(doc, 0, 409);
+        assertThat(repo.read(null)).hasSize(20);
+        action("PUBLISH", 1, 200);
+        var published = repo.read(null);
+        assertThat(published).hasSize(24);
+        save(doc.replace("Java Backend", "Edited"), 2, 200);
+        save(doc, 2, 409);
+        assertThat(repo.read(null)).isEqualTo(published);
+        action("RESTORE", 3, 200);
+        action("PUBLISH", 4, 200);
+        assertThat(repo.read(null)).isEqualTo(published);
+        action("ARCHIVE", 5, 200);
+        assertThat(repo.read(null)).hasSize(20);
+        action("PUBLISH", 6, 200);
+        assertThat(repo.read(null)).isEqualTo(published);
+    }
+
+    @Test
+    void publishingRechecksVisibility() throws Exception {
+        save(template(), 0, 200);
+        jdbc.sql("UPDATE course SET published_at=NULL WHERE slug='nghe-java'").update();
+        action("PUBLISH", 1, 400);
+        assertThat(repo.read(null)).noneMatch(s -> s.track().equals("mobile"));
+    }
+
+    @Test
+    void placementAndGoalArePrivateAndVersioned() throws Exception {
+        save(template(), 0, 200);
+        action("PUBLISH", 1, 200);
+        String email = "placement@example.test";
+        long uid = learner(email);
+        var auth = user(email).roles("LEARNER");
+        String test = ME + "/mobile/placement";
+        rejectInvalidPlacement(email, test);
+        mvc.perform(
+                        post(test)
+                                .with(auth)
+                                .with(csrf())
+                                .contentType("application/json")
+                                .content("{\"revision\":2,\"answers\":[0,1,0,1]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.score").value(4))
+                .andExpect(jsonPath("$.level").value("senior"));
+        mvc.perform(
+                        put(ME + "/mobile/goal")
+                                .with(auth)
+                                .with(csrf())
+                                .contentType("application/json")
+                                .content("{\"level\":\"senior\"}"))
+                .andExpect(status().isNoContent());
+        assertThat(repo.read(uid)).filteredOn(CareerRepository.Stage::selected).hasSize(1);
+        assertThat(repo.read(null)).allMatch(s -> s.score() == null && !s.selected());
+        action("PUBLISH", 2, 200);
+        assertThat(repo.read(uid)).allMatch(s -> s.score() == null);
+    }
+
+    private void rejectInvalidPlacement(String email, String test) throws Exception {
+        var auth = user(email).roles("LEARNER");
+        mvc.perform(get(test).with(auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.questions[0].answer").doesNotExist());
+        mvc.perform(
+                        post(test)
+                                .with(auth)
+                                .with(csrf())
+                                .contentType("application/json")
+                                .content("{\"revision\":1,\"answers\":[0,1,0,1]}"))
+                .andExpect(status().isConflict());
+        mvc.perform(
+                        post(test)
+                                .with(auth)
+                                .with(csrf())
+                                .contentType("application/json")
+                                .content("{\"revision\":2,\"answers\":[-1,1,0,1]}"))
+                .andExpect(status().isBadRequest());
+    }
+}

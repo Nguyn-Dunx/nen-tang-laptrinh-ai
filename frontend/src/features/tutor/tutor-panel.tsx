@@ -1,6 +1,7 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { catalogQueries, lessonPath } from "@/lib/catalog";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRight,
   ChevronDown,
@@ -44,6 +45,7 @@ type TutorPanelProps = {
   lessonSlug: string;
   exerciseId?: number;
   code?: string;
+  trialNote?: string;
   compact?: boolean;
 };
 
@@ -133,11 +135,14 @@ function TutorConversation({
   lessonSlug,
   exerciseId,
   code,
+  trialNote,
   loginHref,
 }: Omit<TutorPanelProps, "compact"> & { loginHref: string }) {
   const auth = useAuth();
   const availability = useAvailability(auth.user?.id);
   const offline = availability.data?.tutorConfigured === false;
+  const [stream, setStream] = useState("");
+  const lesson = useQuery(catalogQueries.lesson(courseSlug, lessonSlug));
   const [snippet, setSnippet] = useState("");
   const input = useRef<HTMLTextAreaElement>(null);
   const history = useRef<HTMLOListElement>(null);
@@ -178,6 +183,7 @@ function TutorConversation({
     const controller = new AbortController();
     request.current = controller;
     setError(null);
+    setStream("");
     setPending(true);
     const body: TutorHintRequest = {
       courseSlug,
@@ -188,6 +194,9 @@ function TutorConversation({
     try {
       const hint = await api.post<TutorHint>("/tutor/hints", body, {
         timeoutMs: 60_000,
+        onDelta: (chunk) => {
+          if (!controller.signal.aborted) setStream((text) => text + chunk);
+        },
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
@@ -335,6 +344,34 @@ function TutorConversation({
           </p>
         </div>
       )}
+      {pending && stream && (
+        <div className={styles.answer}>
+          <p>{stream}</p>
+        </div>
+      )}
+      {turns.length > 0 && lesson.data && (
+        <div className={styles.prompts}>
+          {lesson.data.previousLessonSlug && (
+            <Link
+              className="text-link"
+              href={lessonPath(courseSlug, lesson.data.previousLessonSlug)}
+            >
+              ← Bài trước
+            </Link>
+          )}
+          <Link className="text-link" href={lessonPath(courseSlug, lessonSlug)}>
+            Xem lại bài học
+          </Link>
+          {lesson.data.nextLessonSlug && (
+            <Link
+              className="text-link"
+              href={lessonPath(courseSlug, lesson.data.nextLessonSlug)}
+            >
+              Bài sau →
+            </Link>
+          )}
+        </div>
+      )}
       {offline && (
         <div className={styles.offline} role="status">
           Gia sư đang tạm nghỉ. Bạn có thể soạn câu hỏi ở đây và gửi khi dịch vụ
@@ -412,6 +449,18 @@ function TutorConversation({
             }
           }}
         />
+        {trialNote && !snippet && (
+          <button
+            type="button"
+            className="text-link"
+            disabled={pending}
+            onClick={() =>
+              setSnippet(snippetForTutor(trialNote + "\n" + (code ?? "")))
+            }
+          >
+            Đính kèm lỗi chạy thử và mã
+          </button>
+        )}
         {exerciseId && code?.trim() && !snippet && (
           <button
             type="button"
@@ -484,8 +533,9 @@ function TutorConversation({
         </button>
       </form>
       <p className={styles.contextNote}>
-        Ctrl + Enter để gửi. Mỗi câu hỏi được xử lý độc lập. Hãy đối chiếu gợi ý
-        AI với bài học.
+        Ctrl + Enter để gửi. Câu hỏi, nội dung đính kèm, trích bài, trình độ đầu
+        vào (nếu có) và kết quả chấm gần nhất (nếu có) được gửi tới nhà cung cấp
+        AI. Mỗi câu hỏi được xử lý độc lập. Hãy đối chiếu gợi ý AI với bài học.
       </p>
       <span className="sr-only" role="status">
         {pending
@@ -503,6 +553,7 @@ export function TutorPanel({
   lessonSlug,
   exerciseId,
   code,
+  trialNote,
   compact,
 }: TutorPanelProps) {
   const auth = useAuth();
@@ -530,6 +581,7 @@ export function TutorPanel({
           lessonSlug={lessonSlug}
           exerciseId={exerciseId}
           code={code}
+          trialNote={trialNote}
           loginHref={loginHref}
         />
       ) : (

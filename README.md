@@ -75,7 +75,8 @@ Mở **[EduSky trên máy bạn](http://127.0.0.1:3000)**. Dùng cùng địa ch
 
 > **Dịch vụ trong bản demo** · Compose dev chạy PostgreSQL, Redis và API. Web chạy riêng ở bước 3. Compose dev mặc định tắt nộp bài và chạy thử Python. Playground Web và quiz vẫn dùng được. Khi thiếu worker, tránh gửi yêu cầu kiểm tra lời giải của tác giả. Tutor và gửi email mặc định tắt.
 >
-> **Lộ trình mẫu** · Trên máy local có bộ dữ liệu mẫu, web ở `127.0.0.1:3000`, tài khoản Admin trong `.local/edusky-demo-accounts.json` và Playwright đã cài, chạy `node frontend/scripts/publish-local-path.mjs`. Script kiểm tra các bài học và bỏ qua nếu đã có lộ trình. Chỉ chạy khi web trỏ tới API và DB local.
+> **Lộ trình và Blog** · Sau khi nạp dữ liệu, xem [quy trình demo P1](docs/LOCAL_PILOT.md) để thử [biên tập lộ trình nghề nghiệp](http://127.0.0.1:3000/admin/roadmaps), bài kiểm tra đầu vào, mục tiêu học tập và năm bài Blog. Hai sơ đồ thực hành Web và Python nằm trong khóa học tương ứng.
+
 
 ### 4. Dừng và mở lại
 
@@ -123,7 +124,20 @@ Script chỉ kết nối container PostgreSQL của project `edusky-demo`. Mật
 | Tác giả | `author@edusky.example.test` | [Soạn bài và quiz](http://127.0.0.1:3000/author/assessments) |
 | Admin | `admin@edusky.example.test` | [Quản trị khóa học](http://127.0.0.1:3000/admin/courses) |
 
-Trên DB demo mới, bộ dữ liệu mở rộng có **4 khóa, 18 bài, 42 câu quiz**, 6 bài tập Python và 12 ví dụ Web tương tác. Script bỏ qua khóa đã có cùng slug và dừng nếu tài khoản trùng nhưng khác thông tin đăng nhập hoặc vai trò. Chạy lại không đặt lại mật khẩu, tiến độ hay bài đã sửa. Các tài khoản này chỉ dành cho local. Không dùng volume demo cho môi trường công khai.
+Sau migration V27 và seed đầy đủ, bộ dữ liệu local gồm **10 khóa, 132 bài học, 132 quiz (156 câu)** và **40 bài lập trình Python với 158 test case**. Hai khóa Web cơ bản và Python cơ bản có 20 bài mỗi khóa. [Năm lộ trình nghề nghiệp](http://127.0.0.1:3000/roadmaps) bổ sung 80 tình huống có quiz và 20 bài lập trình theo bậc. Xem [quy tắc tính tiến độ và cách thử](docs/LOCAL_PILOT.md#dữ-liệu-nghề-nghiệp). Script chỉ thêm dữ liệu còn thiếu, dừng khi có xung đột tài khoản hoặc vị trí bài pilot. Không dùng volume demo cho môi trường công khai.
+
+Khi cả giao diện cổng 3000 và API cổng 8080 đều chạy trên máy, cài dependency trong frontend và xuất bản mẫu tại repo root. Các lệnh này dùng tài khoản demo và dữ liệu local.
+
+~~~powershell
+npm ci --prefix frontend
+npx --prefix frontend playwright install chromium
+node frontend/scripts/publish-local-path.mjs
+node frontend/scripts/publish-local-blog.mjs
+node frontend/scripts/check-local-pilot.mjs
+~~~
+
+Xem [hướng dẫn kiểm tra P1](docs/LOCAL_PILOT.md) để thử biên tập Blog, kiểm tra lộ trình, bật streaming AI và cấu hình Google/GitHub.
+
 
 Thử đặt mục tiêu tuần trong [Góc học tập](http://127.0.0.1:3000/dashboard), sau đó mở [bài JavaScript](http://127.0.0.1:3000/courses/javascript-can-ban/lessons/su-kien#vi-du), bấm **Chạy thử** rồi tương tác với nút trong khung kết quả. Bấm **Hoàn thành bài học** để ghi nhận tiến độ. Mục **Quiz cần ôn** hiển thị tối đa 5 quiz hiện hành còn câu sai ở lần làm gần nhất, dù trước đó đã đạt điểm tối đa.
 

@@ -69,6 +69,16 @@ export function previewDocument(source: WebSource) {
       const style = document.createElement("style");
       style.textContent = inputs.css;
       document.head.append(style);
+      // Simulate local submit events for lessons. Keep allow-forms disabled:
+      // the preview can validate and render, but never navigate or send a form.
+      document.addEventListener("click", event => {
+        const button = event.target.closest?.("button,input");
+        if (event.defaultPrevented || button?.type !== "submit" || !button.form) return;
+        event.preventDefault();
+        const form = button.form;
+        if (!form.noValidate && !button.formNoValidate && !form.reportValidity()) return;
+        form.dispatchEvent(new SubmitEvent("submit", {bubbles:true, cancelable:true, submitter:button}));
+      });
       document.querySelector("#preview").innerHTML = inputs.html;
       const script = document.createElement("script");
       script.textContent = inputs.javascript;

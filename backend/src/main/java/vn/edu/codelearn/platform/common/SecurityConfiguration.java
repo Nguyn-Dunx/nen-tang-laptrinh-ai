@@ -88,10 +88,17 @@ class SecurityConfiguration {
                     pathPattern(ADMIN_USERS_API),
                     pathPattern(ADMIN_SETTINGS_API),
                     pathPattern(ADMIN_ANALYTICS_API),
+                    pathPattern("/api/v1/admin/blog/**"),
+                    pathPattern("/api/v1/admin/careers/**"),
                     pathPattern(ADMIN_PATHS_API));
     private static final OrRequestMatcher CORE_LEARNER =
             new OrRequestMatcher(
                     pathPattern(OWN_PATHS_API),
+                    pathPattern(HttpMethod.GET, LEARNING_API + "/careers"),
+                    pathPattern(HttpMethod.GET, LEARNING_API + "/careers/{slug}/placement"),
+                    pathPattern(HttpMethod.POST, LEARNING_API + "/careers/{slug}/placement"),
+                    pathPattern(HttpMethod.PUT, LEARNING_API + "/careers/{slug}/goal"),
+                    pathPattern(HttpMethod.PUT, LEARNING_API + "/careers/{stage}/checks/{item}"),
                     pathPattern(HttpMethod.GET, LEARNING_API + "/availability"),
                     pathPattern(HttpMethod.GET, LEARNING_API + "/study"),
                     pathPattern(HttpMethod.PUT, LEARNING_API + "/study"),
@@ -131,8 +138,10 @@ class SecurityConfiguration {
             @Value("${app.ops.metrics-token}") String metricsToken,
             CsrfTokenRepository csrfTokens,
             SecurityContextRepository contexts,
-            AccountSessions sessions)
+            AccountSessions sessions,
+            vn.edu.codelearn.platform.identity.SocialLogin social)
             throws Exception {
+        social.configure(http);
         return http.cors(cors -> cors.configurationSource(corsSource(allowedOrigins)))
                 .csrf(csrf -> csrf.csrfTokenRepository(csrfTokens))
                 .securityContext(context -> context.securityContextRepository(contexts))
@@ -213,18 +222,22 @@ class SecurityConfiguration {
                 .requestMatchers(
                         HttpMethod.GET,
                         "/api/v1/health",
+                        "/api/v1/blog",
+                        "/api/v1/blog/{slug}",
                         "/api/v1/courses",
                         "/api/v1/courses/{courseSlug}",
                         "/api/v1/courses/{courseSlug}/practice",
                         "/api/v1/courses/{courseSlug}/lessons/{lessonSlug}",
                         "/api/v1/courses/{courseSlug}/lessons/{lessonSlug}/exercises",
                         "/api/v1/roadmaps/{courseSlug}",
+                        "/api/v1/careers",
                         "/api/v1/learning-paths",
                         "/api/v1/learning-paths/{slug}",
                         "/api/v1/learning-paths/{slug}/placement",
                         "/api/v1/exercises/{exerciseId}",
                         "/actuator/health/liveness",
                         "/actuator/health/readiness",
+                        AUTH_API + "/providers",
                         AUTH_API + "/csrf")
                 .permitAll()
                 .requestMatchers(HttpMethod.POST, AUTH_API + "/register", AUTH_API + "/login")
@@ -317,11 +330,7 @@ class SecurityConfiguration {
         source.registerCorsConfiguration(ADMIN_EXERCISES, credentialedCors(config, List.of("GET")));
         source.registerCorsConfiguration(
                 ADMIN_USERS_API, credentialedCors(config, List.of("GET", "PUT")));
-        source.registerCorsConfiguration(ADMIN_SETTINGS_API, courseAdmin);
-        source.registerCorsConfiguration(
-                ADMIN_ANALYTICS_API, credentialedCors(config, List.of("GET")));
-        source.registerCorsConfiguration(ADMIN_PATHS_API, courseAdmin);
-        source.registerCorsConfiguration(OWN_PATHS_API, authenticated);
+        registerManagementCors(source, config, courseAdmin, authenticated);
         source.registerCorsConfiguration(EXERCISE_SOLUTION, authenticated);
         source.registerCorsConfiguration(LEARNING_API + "/courses/*/lessons/*/quiz", authenticated);
         source.registerCorsConfiguration(
@@ -337,10 +346,25 @@ class SecurityConfiguration {
         return source;
     }
 
+    private void registerManagementCors(
+            UrlBasedCorsConfigurationSource source,
+            CorsConfiguration config,
+            CorsConfiguration courseAdmin,
+            CorsConfiguration authenticated) {
+        source.registerCorsConfiguration(ADMIN_SETTINGS_API, courseAdmin);
+        source.registerCorsConfiguration(
+                ADMIN_ANALYTICS_API, credentialedCors(config, List.of("GET")));
+        source.registerCorsConfiguration("/api/v1/admin/blog/**", authenticated);
+        source.registerCorsConfiguration(ADMIN_PATHS_API, courseAdmin);
+        source.registerCorsConfiguration("/api/v1/admin/careers/**", courseAdmin);
+        source.registerCorsConfiguration(LEARNING_API + "/careers/**", courseAdmin);
+        source.registerCorsConfiguration(OWN_PATHS_API, courseAdmin);
+    }
+
     private CorsConfiguration credentialedCors(CorsConfiguration defaults, List<String> methods) {
         var config = new CorsConfiguration(defaults);
         config.setAllowedMethods(methods);
-        config.setAllowedHeaders(List.of("Content-Type", "X-CSRF-TOKEN"));
+        config.setAllowedHeaders(List.of("Content-Type", "X-CSRF-TOKEN", "X-Tutor-Stream"));
         config.setExposedHeaders(List.of(RequestIdFilter.HEADER, "Location"));
         config.setAllowCredentials(true);
         config.validateAllowCredentials();

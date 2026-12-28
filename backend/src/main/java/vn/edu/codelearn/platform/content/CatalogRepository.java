@@ -14,7 +14,8 @@ class CatalogRepository {
                     new CatalogViews.CourseSummary(
                             row.getString("slug"),
                             row.getString("title"),
-                            row.getString("summary"));
+                            row.getString("summary"),
+                            row.getString("study_level"));
 
     private final JdbcClient jdbc;
 
@@ -25,7 +26,7 @@ class CatalogRepository {
     List<CatalogViews.CourseSummary> findPublishedCourses(int size, long offset) {
         return jdbc.sql(
                         """
-                SELECT slug, title, summary
+                SELECT slug, title, summary,study_level
                 FROM course
                 WHERE published_at IS NOT NULL
                 ORDER BY slug
@@ -46,7 +47,7 @@ class CatalogRepository {
     Optional<CatalogViews.CourseSummary> findPublishedCourse(String slug) {
         return jdbc.sql(
                         """
-                SELECT slug, title, summary
+                SELECT slug, title, summary,study_level
                 FROM course
                 WHERE slug = :slug AND published_at IS NOT NULL
                 """)

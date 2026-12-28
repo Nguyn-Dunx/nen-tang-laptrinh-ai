@@ -42,6 +42,8 @@ class ExerciseService implements ExerciseCatalog {
         return new ExerciseViews.ExerciseView(
                 exercise.id(),
                 exercise.lessonId(),
+                exercise.courseSlug(),
+                exercise.lessonSlug(),
                 exercise.title(),
                 exercise.language(),
                 exercise.difficulty(),

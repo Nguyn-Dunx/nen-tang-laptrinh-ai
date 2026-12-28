@@ -17,6 +17,7 @@ export function SiteFooter() {
         </div>
         <nav aria-label="Điều hướng cuối trang">
           <Link href="/courses">Thư viện khóa học</Link>
+          <Link href="/blog">Blog lập trình</Link>
           <Link href="/roadmaps">Bản đồ lộ trình</Link>
           <Link href="/practice">Luyện tập lập trình</Link>
           <Link href="/playground">Playground Web</Link>

@@ -1,8 +1,5 @@
-import type { Metadata } from "next";
-import { RoadmapEditor } from "@/features/roadmaps/roadmap-editor";
-
-export const metadata: Metadata = { title: "Trình dựng lộ trình" };
-
-export default function AdminRoadmapsPage() {
-  return <RoadmapEditor />;
+import { CareerStudio } from "@/features/roadmaps/career-studio";
+export const metadata = { title: "Quản lý lộ trình nghề nghiệp" };
+export default function Page() {
+  return <CareerStudio />;
 }

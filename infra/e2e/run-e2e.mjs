@@ -27,6 +27,7 @@ const fixtureEnv = {
   SERVER_PORT: "18089",
   FRONTEND_ORIGINS: "http://127.0.0.1:13000",
   E2E_BACKEND_IMAGE: `${project}:qa`,
+  APP_TUTOR_CONFIG_SECRET: randomUUID(),
   E2E_METRICS_TOKEN: randomUUID(),
   E2E_ADMIN_EMAIL: adminEmail,
   E2E_ADMIN_PASSWORD: password,

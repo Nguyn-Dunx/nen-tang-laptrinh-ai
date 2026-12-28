@@ -18,7 +18,7 @@ test("the public roadmap shows a branching graph, prerequisites and a usable mob
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/roadmaps");
+  await page.goto("/roadmaps?view=skills");
   const graph = page.getByRole("region", { name: "Sơ đồ lộ trình" });
   await expect(
     graph.getByRole("region", { name: "Senior", exact: true }),
@@ -43,7 +43,7 @@ test("the public roadmap shows a branching graph, prerequisites and a usable mob
 test("admin creates and moves roadmap nodes, rejects a cycle and restores the local draft", async ({
   page,
 }) => {
-  await staffLogin(page, "ADMIN", "/admin/roadmaps");
+  await staffLogin(page, "ADMIN", "/admin/roadmaps/practice");
   await page.getByLabel("Tên lộ trình").fill("Lộ trình kiểm thử");
   const graph = page.getByRole("region", { name: "Sơ đồ lộ trình" });
   const editor = page.getByRole("complementary", { name: "Chỉnh sửa nút" });

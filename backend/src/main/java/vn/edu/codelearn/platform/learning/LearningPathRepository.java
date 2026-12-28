@@ -143,6 +143,50 @@ class LearningPathRepository {
                 .optional();
     }
 
+    void mark(long user, long path, String node, LearningPathViews.ChoiceStatus status) {
+        if (status == LearningPathViews.ChoiceStatus.AUTO) {
+            jdbc.sql("DELETE FROM learning_path_choice WHERE user_id=? AND path_id=? AND node_id=?")
+                    .params(user, path, node)
+                    .update();
+            return;
+        }
+        jdbc.sql(
+                        """
+        INSERT INTO learning_path_choice(user_id,path_id,node_id,status) VALUES(?,?,?,?)
+        ON CONFLICT(user_id,path_id,node_id) DO UPDATE SET status=excluded.status,updated_at=clock_timestamp()
+        """)
+                .params(user, path, node, status.name())
+                .update();
+    }
+
+    java.util.Map<String, LearningPathViews.ProgressStatus> choices(long user, long path) {
+        var status = new java.util.HashMap<String, LearningPathViews.ProgressStatus>();
+        jdbc.sql("SELECT node_id,status FROM learning_path_choice WHERE user_id=? AND path_id=?")
+                .params(user, path)
+                .query(
+                        (rs, i) ->
+                                status.put(
+                                        rs.getString(1),
+                                        LearningPathViews.ProgressStatus.valueOf(rs.getString(2))))
+                .list();
+        return status;
+    }
+
+    java.util.List<LearningPathViews.Resume> resume(long user) {
+        return jdbc.sql(
+                        """
+        SELECT p.slug,c.node_id,n->>'title' AS title
+        FROM learning_path_choice c JOIN learning_path p ON c.path_id=p.id
+        JOIN learning_path_release r ON r.path_id=p.id AND r.revision=p.published_revision
+        CROSS JOIN LATERAL jsonb_array_elements(r.document->'nodes') n
+        WHERE c.user_id=? AND c.status='IN_PROGRESS' AND n->>'id'=c.node_id
+        ORDER BY c.updated_at DESC LIMIT 1
+        """)
+                .param(user)
+                .query(LearningPathViews.Resume.class)
+                .list();
+    }
+
     void lockPlacementVersion(long id) {
         jdbc.sql("SELECT id FROM learning_path WHERE id = :id FOR SHARE")
                 .param("id", id)

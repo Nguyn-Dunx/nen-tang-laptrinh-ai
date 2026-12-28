@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  verifyLearner,
   fillCredentials,
   fixtureSql,
   pilotLesson,
@@ -268,7 +269,7 @@ test("admin publishes a saved learning path and a learner takes its placement te
   const slug = "pilot-path-" + randomUUID().slice(0, 8);
   const title = "Lộ trình " + slug;
   try {
-    await enter(admin, "E2E_ADMIN_EMAIL", "/admin/roadmaps");
+    await enter(admin, "E2E_ADMIN_EMAIL", "/admin/roadmaps/practice");
     await admin.getByLabel("Tên lộ trình").fill(title);
     await admin.getByLabel("Mô tả lộ trình").fill("Lộ trình cho học viên mới.");
     await admin.getByLabel("Đường dẫn lộ trình").fill(slug);
@@ -322,7 +323,7 @@ test("admin publishes a saved learning path and a learner takes its placement te
     ).toBeVisible();
 
     await registerLearner(learner);
-    await learner.goto("/roadmaps");
+    await learner.goto("/roadmaps?view=skills");
     await learner
       .getByLabel("Lộ trình công khai")
       .selectOption({ label: title });
@@ -351,6 +352,18 @@ test("admin publishes a saved learning path and a learner takes its placement te
     await expect(
       learner.getByRole("link", { name: "Mở bài học", exact: true }),
     ).toHaveAttribute("href", pilotLesson);
+    await learner.getByRole("button", { name: "Bỏ qua", exact: true }).click();
+    await expect(learner.getByText(/Đã bỏ qua ·/)).toBeVisible();
+    await learner.reload();
+    await expect(learner.getByText(/Đã bỏ qua ·/)).toBeVisible();
+    await learner.getByRole("button", { name: "Học tiếp từ đây" }).click();
+    await expect(
+      learner.getByText("Đang học", { exact: true }).first(),
+    ).toBeVisible();
+    const resume = await learner.request.get(
+      "/api/v1/me/learning-paths/resume",
+    );
+    expect((await resume.json())[0].slug).toBe(slug);
     const completed = await writeApi(
       learner.request,
       "/me/learning" + pilotLesson,
@@ -497,7 +510,7 @@ test("admin attaches an exercise node without numeric IDs, sees early unpublishe
     );
     expect(createdLesson.status()).toBe(201);
 
-    await admin.goto("/admin/roadmaps");
+    await admin.goto("/admin/roadmaps/practice");
     await admin.getByLabel("Tên lộ trình").fill(title);
     await admin
       .getByLabel("Mô tả lộ trình")
@@ -672,7 +685,7 @@ test("admin attaches an exercise node without numeric IDs, sees early unpublishe
       admin.getByText("Đã xuất bản lộ trình.", { exact: true }),
     ).toBeVisible();
 
-    await guest.goto("/roadmaps");
+    await guest.goto("/roadmaps?view=skills");
     await guest.getByLabel("Lộ trình công khai").selectOption({ label: title });
     const guestGraph = guest.getByRole("region", { name: "Sơ đồ lộ trình" });
     await guestGraph
@@ -848,19 +861,13 @@ test("admin configures NVIDIA NIM & Sandbox limits via /admin/settings and views
       "nvidia/nemotron-3-ultra-550b-a55b",
     );
 
-    await admin
-      .getByLabel("Bật Gia sư AI cho học viên")
-      .setChecked(true);
-    await admin
-      .getByLabel(/API Key mới/)
-      .fill("nvapi-e2e-integration-9988");
+    await admin.getByLabel("Bật Gia sư AI cho học viên").setChecked(true);
+    await admin.getByLabel(/API Key mới/).fill("nvapi-e2e-integration-9988");
     await admin
       .getByRole("button", { name: "Lưu cấu hình AI Tutor", exact: true })
       .click();
     await expect(
-      admin
-        .getByRole("status")
-        .filter({ hasText: "Đã lưu cấu hình AI Tutor" }),
+      admin.getByRole("status").filter({ hasText: "Đã lưu cấu hình AI Tutor" }),
     ).toBeVisible();
 
     await admin.reload();
@@ -902,5 +909,76 @@ test("admin configures NVIDIA NIM & Sandbox limits via /admin/settings and views
     fixtureSql(
       "UPDATE tutor_config SET enabled = NULL, provider = NULL, api_base_url = NULL, model = NULL, api_key = NULL, system_prompt = NULL, max_per_minute = NULL, max_per_user_day = NULL, max_total_per_day = NULL, max_output_tokens = NULL, request_timeout_seconds = NULL, tier2_threshold = NULL, tier3_threshold = NULL, solution_unlock_threshold = NULL, updated_by = NULL WHERE id = 1; UPDATE sandbox_limit_config SET value_int = 2000 WHERE key = 'time_limit_ms';",
     );
+  }
+});
+
+test("Blog editorial workflow keeps drafts private and publishes a searchable article", async ({
+  page: author,
+  browser,
+  baseURL,
+}) => {
+  const admin = await browser.newPage({ baseURL });
+  const guest = await browser.newPage({ baseURL });
+  const slug = "editorial-" + randomUUID().slice(0, 8);
+  const title = "Nhật ký " + slug;
+  try {
+    for (const [page, role] of [
+      [author, "AUTHOR"],
+      [admin, "ADMIN"],
+    ] as const) {
+      const login = await writeApi(page.request, "/auth/login", {
+        email: process.env["E2E_" + role + "_EMAIL"],
+        password: testPassword,
+      });
+      expect(login.ok()).toBeTruthy();
+      const me = await (await page.request.get("/api/v1/auth/me")).json();
+      if (!me.emailVerified) await verifyLearner(page.request, me.email);
+    }
+    await author.goto("/blog/editor");
+    for (const [name, value] of [
+      ["Đường dẫn", slug],
+      ["Tiêu đề", title],
+      ["Bút danh công khai", "Tác giả"],
+      ["Chuyên mục", "Python"],
+      ["Thẻ (tối đa", "Python, Debug"],
+      ["Mô tả SEO", "Thử điều kiện"],
+      [
+        "Nội dung Markdown",
+        "## Cùng kiểm tra\n\nĐiều kiện biên\n\n## Bài tập\n\nThử thêm một giá trị",
+      ],
+    ]) {
+      await author.getByLabel(name).fill(value);
+    }
+    await author.getByRole("button", { name: "Lưu nháp" }).click();
+    await expect(author.getByText(/Đã cập nhật · Nháp/)).toBeVisible();
+    await author.getByRole("button", { name: "Gửi duyệt" }).click();
+    await expect(author.getByText(/Đã cập nhật · Chờ duyệt/)).toBeVisible();
+    expect((await guest.request.get("/api/v1/blog/" + slug)).status()).toBe(
+      404,
+    );
+    await admin.goto("/blog/editor");
+    await admin.getByRole("button", { name: new RegExp(slug) }).click();
+    await admin.getByRole("button", { name: "Duyệt và xuất bản" }).click();
+    await expect(admin.getByText(/Đã cập nhật · Đã xuất bản/)).toBeVisible();
+    await guest.goto("/blog");
+    await guest.getByLabel("Tìm bài viết").fill(slug);
+    await guest.getByRole("link", { name: new RegExp(slug) }).click();
+    await expect(
+      guest.getByRole("heading", { name: "Cùng kiểm tra" }),
+    ).toBeVisible();
+    await expect(guest).toHaveTitle(new RegExp(slug));
+    await guest.setViewportSize({ width: 1440, height: 900 });
+    const toc = guest.getByRole("navigation", { name: "Mục lục bài viết" });
+    await toc.getByRole("link", { name: "Bài tập" }).click();
+    await expect(guest).toHaveURL(/#muc-2$/);
+    for (const width of [390, 1024, 1366, 1920]) {
+      await guest.setViewportSize({ width, height: 840 });
+      await expect
+        .poll(() => guest.evaluate(() => document.documentElement.scrollWidth))
+        .toBe(width);
+    }
+  } finally {
+    await admin.close();
+    await guest.close();
   }
 });

@@ -37,6 +37,10 @@ class TutorService {
     }
 
     TutorViews.Hint hint(TutorViews.Request request) {
+        return hint(request, null);
+    }
+
+    TutorViews.Hint hint(TutorViews.Request request, java.util.function.Consumer<String> sink) {
         long userId = currentUser.idForRestrictedAction();
         var provider = activeProvider();
         var context = contexts.read(userId, request);
@@ -45,7 +49,10 @@ class TutorService {
         long started = System.nanoTime();
         try {
             String question = TutorText.redact(request.question());
-            var result = provider.generate(context, question);
+            var result =
+                    sink == null
+                            ? provider.generate(context, question)
+                            : provider.stream(context, question, sink);
             int latencyMs = elapsedMillis(started);
             metrics.counter("codelearn.tutor.tokens", "kind", "input")
                     .increment(result.inputTokens());

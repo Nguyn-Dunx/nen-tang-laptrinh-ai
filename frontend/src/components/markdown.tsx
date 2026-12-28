@@ -29,6 +29,17 @@ export const Markdown = memo(function Markdown({
         disallowedElements={allowImages ? undefined : ["img"]}
         components={{
           h1: ({ children }) => <h2>{children}</h2>,
+          h3: ({ children }) => (
+            <h3
+              id={
+                tryWebExamples && children === "Tình huống"
+                  ? "tinh-huong"
+                  : undefined
+              }
+            >
+              {children}
+            </h3>
+          ),
           pre: ({ children, node }) => {
             if (!tryWebExamples) return <pre>{children}</pre>;
             const code = node?.children.find(
@@ -44,6 +55,63 @@ export const Markdown = memo(function Markdown({
             const text = code.children
               .map((item) => (item.type === "text" ? item.value : ""))
               .join("");
+            if (Array.isArray(classes) && classes.includes("language-flow")) {
+              const steps = text
+                .trim()
+                .split("\n")
+                .map((s) => s.trim());
+              if (
+                steps.length >= 2 &&
+                steps.length <= 8 &&
+                steps.every((step) => step.length > 0 && step.length <= 28)
+              ) {
+                return (
+                  <figure style={{ margin: "1.25rem 0", overflowX: "auto" }}>
+                    <svg
+                      role="img"
+                      aria-label={steps.join(" → ")}
+                      width="100%"
+                      style={{ minWidth: 240 }}
+                      height={steps.length * 65 - 20}
+                      viewBox={`0 0 320 ${steps.length * 65 - 20}`}
+                    >
+                      {steps.map((step, i) => (
+                        <g key={i} transform={`translate(0 ${i * 65})`}>
+                          {i > 0 && (
+                            <path
+                              d="M160 -20 V-3 M154 -9 L160 -3 L166 -9"
+                              fill="none"
+                              stroke="#406697"
+                              strokeWidth="2"
+                            />
+                          )}
+                          <rect
+                            x="1"
+                            y="1"
+                            width="318"
+                            height="42"
+                            rx="8"
+                            fill={
+                              i === steps.length - 1 ? "#d9f4e5" : "#e8f1ff"
+                            }
+                            stroke="#7496b8"
+                          />
+                          <text
+                            x="160"
+                            y="27"
+                            textAnchor="middle"
+                            fontSize="14"
+                            fill="#123153"
+                          >
+                            {step}
+                          </text>
+                        </g>
+                      ))}
+                    </svg>
+                  </figure>
+                );
+              }
+            }
             return (
               <>
                 <LessonCode

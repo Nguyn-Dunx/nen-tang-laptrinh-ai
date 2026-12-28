@@ -21,6 +21,11 @@ export function CourseCover({
 }) {
   return <CourseArt course={course} />;
 }
+const levels = {
+  BEGINNER: "Nhập môn",
+  INTERMEDIATE: "Trung cấp",
+  ADVANCED: "Nâng cao",
+};
 export function CatalogItem({ course }: { course: CourseSummary }) {
   const info = useQuery(catalogQueries.course(course.slug));
   return (
@@ -30,6 +35,7 @@ export function CatalogItem({ course }: { course: CourseSummary }) {
       <p>{course.summary}</p>
       <span>
         <BookOpen size={16} aria-hidden />
+        {course.studyLevel && levels[course.studyLevel] + " · "}
         {info.data ? info.data.lessons.length + " bài học" : "Xem mục lục"}
         <ArrowUpRight size={18} aria-hidden />
       </span>
@@ -50,6 +56,7 @@ function matchesTopic(course: CourseSummary, topic: string) {
 export function CourseCatalog() {
   const [page, setPage] = useState(0);
   const [search, setSearch] = useState("");
+  const [level, setLevel] = useState("");
   const [topic, setTopic] = useState("all");
   const { user } = useAuth();
   const courses = useQuery(catalogQueries.courses(page));
@@ -57,7 +64,11 @@ export function CourseCatalog() {
   const data = courses.data;
   const query = searchText(search);
   const featured =
-    !query && topic === "all" && !page && (data?.items.length ?? 0) > 0;
+    !level &&
+    !query &&
+    topic === "all" &&
+    !page &&
+    (data?.items.length ?? 0) > 0;
   const selected = featured
     ? (latest.data?.item?.courseSlug ??
       data?.items.find((c) => c.slug === "python-co-ban")?.slug ??
@@ -68,13 +79,31 @@ export function CourseCatalog() {
       (c) =>
         c.slug !== selected &&
         searchText(c.title + " " + c.summary).includes(query) &&
-        matchesTopic(c, topic),
+        matchesTopic(c, topic) &&
+        (!level || c.studyLevel === level),
     ) ?? [];
   return (
     <>
       <main className="page-container study-library" id="main-content">
         <div className="study-heading">
           <h1>Thư viện khóa học</h1>
+          <select
+            className="input"
+            style={{ width: "auto" }}
+            aria-label="Lọc theo trình độ"
+            value={level}
+            onChange={(e) => {
+              setLevel(e.target.value);
+              setPage(0);
+            }}
+          >
+            <option value="">Mọi trình độ</option>
+            {Object.entries(levels).map(([key, label]) => (
+              <option key={key} value={key}>
+                {label}
+              </option>
+            ))}
+          </select>
           <label className="search-field">
             <Search size={18} />
             <input
@@ -137,6 +166,7 @@ export function CourseCatalog() {
               onClick={() => {
                 setSearch("");
                 setTopic("all");
+                setLevel("");
               }}
             >
               Xóa bộ lọc

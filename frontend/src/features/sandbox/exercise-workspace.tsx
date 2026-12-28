@@ -127,6 +127,7 @@ function WorkspaceBody({
     trial.pending;
   const sourceChanged =
     grading.active?.source !== undefined && grading.active.source !== code;
+  const failedTrial = trial.trialRun.data?.tests.find((t) => !t.passed);
   const trialSourceChanged =
     trial.active?.source !== undefined && trial.active.source !== code;
 
@@ -341,6 +342,11 @@ function WorkspaceBody({
             lessonSlug={lessonSlug}
             exerciseId={exercise.id}
             code={code}
+            trialNote={
+              failedTrial && !trialSourceChanged
+                ? `Test công khai ${failedTrial.position} · ${failedTrial.verdict}\nĐầu vào: ${failedTrial.stdin}\nMong đợi: ${failedTrial.expected_output}\nThực tế: ${failedTrial.actual_output ?? "không có đầu ra"}`
+                : undefined
+            }
             compact
           />
         )}
@@ -549,6 +555,8 @@ export function ExerciseWorkspace({
     queryFn: ({ signal }) =>
       api.get<ExerciseView>(`/exercises/${exerciseId}`, { signal }),
   });
+  courseSlug ??= exercise.data?.courseSlug;
+  lessonSlug ??= exercise.data?.lessonSlug;
   const lessonExercises = useQuery({
     ...catalogQueries.exercises(courseSlug ?? "", lessonSlug ?? ""),
     enabled: Boolean(courseSlug && lessonSlug && exercise.data),

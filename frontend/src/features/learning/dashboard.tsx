@@ -1,4 +1,5 @@
 "use client";
+import { CareerResume } from "@/features/roadmaps/career-plan";
 
 import {
   useMutation,
@@ -253,7 +254,7 @@ function Workspace({ id }: { id: number }) {
         <h1>Góc học tập</h1>
         <nav aria-label="Hoạt động học tập">
           <Link href="/roadmaps">
-            <Route size={17} /> Lộ trình học
+            <Route size={17} /> Lộ trình nghề nghiệp
           </Link>
           <Link href="/practice">
             <Terminal size={17} /> Thư viện thực hành
@@ -263,6 +264,7 @@ function Workspace({ id }: { id: number }) {
       <VerificationNotice />
       <div className="study-columns">
         <div>
+          <CareerResume id={id} />
           <ContinueLearning
             showEmpty
             preferred={study.data?.plan?.preferences.courseSlug}

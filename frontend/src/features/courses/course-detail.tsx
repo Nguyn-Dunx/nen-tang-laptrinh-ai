@@ -1,4 +1,5 @@
 "use client";
+import { api as mapApi } from "@/lib/api/client";
 
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -80,6 +81,7 @@ export function CourseDetail({ courseSlug }: { courseSlug: string }) {
                       Xem mục lục bài học <ArrowRight size={16} />
                     </Link>
                   </div>
+                  <PracticeMap slug={courseSlug} />
                   <CourseProgress courseSlug={courseSlug} />
                 </div>
                 <CourseCover course={data} large />
@@ -203,4 +205,25 @@ export function CourseDetail({ courseSlug }: { courseSlug: string }) {
       <SiteFooter />
     </>
   );
+}
+
+function PracticeMap({ slug }: { slug: string }) {
+  const path =
+    slug === "python-co-ban"
+      ? "python-thuc-hanh"
+      : slug === "web-co-ban"
+        ? "web-nhat-ky"
+        : null;
+  const { data } = useQuery({
+    queryKey: ["practice-map", path],
+    enabled: !!path,
+    retry: false,
+    queryFn: ({ signal }) =>
+      mapApi.get<{ title: string }>("/learning-paths/" + path, { signal }),
+  });
+  return data ? (
+    <Link className="text-link" href={"/roadmaps?path=" + path}>
+      Sơ đồ thực hành · {data.title} <ArrowRight size={15} />
+    </Link>
+  ) : null;
 }

@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.codelearn.platform.common.ApiException;
 import vn.edu.codelearn.platform.content.PublishedCatalog;
+import vn.edu.codelearn.platform.learning.PlacementContext;
 import vn.edu.codelearn.platform.sandbox.ExerciseCatalog;
 import vn.edu.codelearn.platform.submission.GradingHistory;
 
@@ -16,12 +17,15 @@ class TutorContextReader {
     private final ExerciseCatalog exercises;
     private final GradingHistory history;
     private final TutorConfigService configs;
+    private final PlacementContext placements;
 
     TutorContextReader(
             PublishedCatalog courses,
             ExerciseCatalog exercises,
             GradingHistory history,
-            TutorConfigService configs) {
+            TutorConfigService configs,
+            PlacementContext placements) {
+        this.placements = placements;
         this.courses = courses;
         this.exercises = exercises;
         this.history = history;
@@ -36,8 +40,9 @@ class TutorContextReader {
                                 () -> new ApiException(HttpStatus.NOT_FOUND, "LESSON_NOT_FOUND"));
         String lessonTitle = TutorText.redact(lesson.title());
         String lessonExcerpt = TutorText.excerpt(lesson.bodyMarkdown());
+        String level = placements.latestLevel(userId, request.courseSlug()).orElse(null);
         if (request.exerciseId() == null) {
-            return new Context(lessonTitle, lessonExcerpt, null, null, 1);
+            return new Context(lessonTitle, lessonExcerpt, level, null, null, 1);
         }
         var exercise =
                 exercises
@@ -49,6 +54,7 @@ class TutorContextReader {
         return new Context(
                 lessonTitle,
                 lessonExcerpt,
+                level,
                 new ExerciseCatalog.PromptExercise(
                         TutorText.redact(exercise.title()),
                         exercise.language(),
@@ -85,6 +91,7 @@ class TutorContextReader {
     record Context(
             String lessonTitle,
             String lessonExcerpt,
+            String placementLevel,
             ExerciseCatalog.PromptExercise exercise,
             String latestVerdict,
             int hintLevel) {}

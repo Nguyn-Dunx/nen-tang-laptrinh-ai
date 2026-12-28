@@ -75,6 +75,19 @@ class LearningPathController {
         return learningPaths.publish(id, input.revision());
     }
 
+    @GetMapping("/me/learning-paths/resume")
+    java.util.List<LearningPathViews.Resume> resume() {
+        return learningPaths.resume();
+    }
+
+    @PutMapping("/me/learning-paths/{id}/nodes/{node}")
+    LearningPathViews.Progress mark(
+            @PathVariable @Positive long id,
+            @PathVariable String node,
+            @Valid @RequestBody LearningPathViews.Mark input) {
+        return learningPaths.mark(id, node, input);
+    }
+
     @GetMapping("/me/learning-paths/{id}/progress")
     LearningPathViews.Progress progress(@PathVariable @Positive long id) {
         return learningPaths.progress(id);

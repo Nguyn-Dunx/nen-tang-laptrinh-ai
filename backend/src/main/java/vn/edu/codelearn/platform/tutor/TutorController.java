@@ -38,6 +38,20 @@ class TutorController {
         return tutor.hint(request);
     }
 
+    @PostMapping(value = "/api/v1/tutor/hints", headers = "X-Tutor-Stream=1")
+    void stream(
+            @Valid @RequestBody TutorViews.Request request,
+            jakarta.servlet.http.HttpServletResponse response) {
+        var output = new TutorStream(response);
+        try {
+            var hint = tutor.hint(request, output::delta);
+            output.send(java.util.Map.of("result", hint));
+        } catch (vn.edu.codelearn.platform.common.ApiException failure) {
+            if (!response.isCommitted()) throw failure;
+            output.send(java.util.Map.of("error", "TUTOR_PROVIDER_UNAVAILABLE"));
+        }
+    }
+
     @PutMapping("/api/v1/tutor/interactions/{interactionId}/feedback")
     TutorViews.FeedbackResponse feedback(
             @PathVariable @Positive long interactionId,

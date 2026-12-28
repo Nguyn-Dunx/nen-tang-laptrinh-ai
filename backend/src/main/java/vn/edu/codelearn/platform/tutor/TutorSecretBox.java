@@ -26,7 +26,11 @@ final class TutorSecretBox {
 
     String encrypt(String plaintext) {
         String cleaned = plaintext == null ? "" : plaintext.strip();
-        if (cleaned.isEmpty() || key == null) {
+        if (!cleaned.isEmpty() && key == null)
+            throw new vn.edu.codelearn.platform.common.ApiException(
+                    org.springframework.http.HttpStatus.BAD_REQUEST,
+                    "TUTOR_CONFIG_SECRET_REQUIRED");
+        if (cleaned.isEmpty()) {
             return cleaned;
         }
         try {

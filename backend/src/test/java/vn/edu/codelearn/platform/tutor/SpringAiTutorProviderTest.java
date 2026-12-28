@@ -23,7 +23,7 @@ class SpringAiTutorProviderTest {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final TutorContextReader.Context CONTEXT =
             new TutorContextReader.Context(
-                    "Python lesson", "So sánh hai giá trị.", null, "WRONG_ANSWER", 2);
+                    "Python lesson", "So sánh hai giá trị.", "BEGINNER", null, "WRONG_ANSWER", 2);
 
     private final AtomicReference<Request> request = new AtomicReference<>();
     private final AtomicInteger calls = new AtomicInteger();
@@ -66,6 +66,7 @@ class SpringAiTutorProviderTest {
         assertThat(body.path("messages").path(1).path("role").asString()).isEqualTo("user");
         String payload = body.path("messages").path(1).path("content").asString();
         var user = JSON.readTree(payload);
+        assertThat(user.path("placementLevel").asString()).isEqualTo("BEGINNER");
         assertThat(user.path("question").asString()).isEqualTo("Explain the {threshold}.");
         assertThat(user.path("hintLevel").asInt()).isEqualTo(2);
         assertThat(user.path("lessonExcerpt").asString()).isEqualTo("So sánh hai giá trị.");
@@ -205,6 +206,32 @@ class SpringAiTutorProviderTest {
         assertThat(provider.generate(CONTEXT, "A question").text()).hasSize(2500);
     }
 
+    @Test
+    void streamsTextWithoutTreatingPartialResponsesAsComplete() {
+        reply =
+                """
+                data: {"id":"chatcmpl-test","created":1,"object":"chat.completion.chunk","model":"test-model","choices":[{"index":0,"delta":{"role":"assistant","content":"Thử "},"finish_reason":null}]}
+
+                data: {"id":"chatcmpl-test","created":1,"object":"chat.completion.chunk","model":"test-model","choices":[{"index":0,"delta":{"content":"lại"},"finish_reason":"stop"}]}
+
+                data: [DONE]
+
+                """;
+        var chunks = new java.util.ArrayList<String>();
+        var hint = provider.stream(CONTEXT, "Test", chunks::add);
+        assertThat(chunks).containsExactly("Thử ", "lại");
+        assertThat(hint.text()).isEqualTo("Thử lại");
+        reply = reply.replace("stop", "length");
+        assertThatThrownBy(() -> provider.stream(CONTEXT, "Test", chunks::add))
+                .isInstanceOf(TutorProvider.Unavailable.class);
+    }
+
+    @Test
+    void refusesUnprotectedStorage() {
+        assertThatThrownBy(() -> new TutorSecretBox("").encrypt("fixture"))
+                .isInstanceOf(vn.edu.codelearn.platform.common.ApiException.class);
+    }
+
     private void respond(HttpExchange exchange) throws IOException {
         try (exchange) {
             calls.incrementAndGet();
@@ -214,7 +241,10 @@ class SpringAiTutorProviderTest {
                             exchange.getRequestHeaders().getFirst("Authorization"),
                             JSON.readTree(exchange.getRequestBody().readAllBytes())));
             byte[] bytes = reply.getBytes(StandardCharsets.UTF_8);
-            exchange.getResponseHeaders().set("Content-Type", "application/json");
+            exchange.getResponseHeaders()
+                    .set(
+                            "Content-Type",
+                            reply.startsWith("data:") ? "text/event-stream" : "application/json");
             exchange.sendResponseHeaders(status, bytes.length);
             exchange.getResponseBody().write(bytes);
         }

@@ -28,6 +28,189 @@ tags:
   - name: Admin Settings & Analytics
     description: Cấu hình AI Tutor, Sandbox Runner và thống kê vận hành cho quản trị viên.
 paths:
+  /api/v1/auth/providers:
+    get:
+      tags: [Identity]
+      operationId: listSocialProviders
+      responses:
+        '200':
+          description: Providers with configured credentials
+          content:
+            application/json:
+              schema: { type: array, items: { type: string, enum: [google, github] } }
+  /api/v1/auth/authorize/{registrationId}:
+    get:
+      tags: [Identity]
+      operationId: startSocialLogin
+      parameters:
+        - { name: registrationId, in: path, required: true, schema: { type: string, enum: [google, github] } }
+      responses:
+        '302': { description: Redirect browser to configured provider }
+  /api/v1/auth/callback/{registrationId}:
+    get:
+      tags: [Identity]
+      operationId: completeSocialLogin
+      parameters:
+        - { name: registrationId, in: path, required: true, schema: { type: string, enum: [google, github] } }
+        - { name: state, in: query, schema: { type: string } }
+        - { name: code, in: query, schema: { type: string } }
+        - { name: error, in: query, schema: { type: string } }
+      responses:
+        '302': { description: Redirect to dashboard or login on failure }
+  /api/v1/blog:
+    get:
+      tags: [Content]
+      operationId: listBlog
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BlogEntry'
+        default:
+          description: Invalid input, unauthorised, missing resource or stale revision.
+  /api/v1/blog/{slug}:
+    get:
+      tags: [Content]
+      operationId: readBlog
+      parameters:
+        - { name: slug, in: path, required: true, schema: { type: string } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogEntry'
+        default:
+          description: Invalid input, unauthorised, missing resource or stale revision.
+  /api/v1/author/blog:
+    get:
+      tags: [Content]
+      operationId: blogWorkspace
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BlogDraft'
+        default:
+          description: Invalid input, unauthorised, missing resource or stale revision.
+    post:
+      tags: [Content]
+      operationId: createBlog
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlogCreate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogDraft'
+        default:
+          description: Invalid input, unauthorised, missing resource or stale revision.
+  /api/v1/author/blog/{id}:
+    put:
+      tags: [Content]
+      operationId: editBlog
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlogEdit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogDraft'
+        default:
+          description: Invalid input, unauthorised, missing resource or stale revision.
+  /api/v1/author/blog/{id}/submit:
+    post:
+      tags: [Content]
+      operationId: submitBlog
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlogVersion'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogDraft'
+        default:
+          description: Invalid input, unauthorised, missing resource or stale revision.
+  /api/v1/author/blog/{id}/history:
+    get:
+      tags: [Content]
+      operationId: blogHistory
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BlogDecisionRecord'
+        default:
+          description: Invalid input, unauthorised, missing resource or stale revision.
+  /api/v1/admin/blog/{id}/decision:
+    post:
+      tags: [Content]
+      operationId: decideBlog
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlogDecision'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlogDraft'
+        default:
+          description: Invalid input, unauthorised, missing resource or stale revision.
   /api/v1/courses/{courseSlug}/practice:
     get:
       tags: [Learning]
@@ -956,6 +1139,10 @@ paths:
       security:
         - SessionCookie: []
       parameters:
+        - name: X-Tutor-Stream
+          in: header
+          description: Set to 1 to receive UTF-8 newline-delimited JSON events (delta, then result or error).
+          schema: { type: string, enum: ['1'] }
         - $ref: '#/components/parameters/CsrfHeader'
       requestBody:
         required: true
@@ -967,6 +1154,8 @@ paths:
         '200':
           description: Gợi ý và bậc xác định từ dữ liệu backend.
           content:
+            application/x-ndjson:
+              schema: { type: string }
             application/json:
               schema:
                 $ref: '#/components/schemas/TutorHint'
@@ -2528,6 +2717,72 @@ paths:
           $ref: '#/components/responses/AuthForbidden'
         '404':
           $ref: '#/components/responses/ResourceNotFound'
+  /api/v1/admin/careers:
+    get: {"operationId":"career_drafts","tags":["Learning Paths"],"security":[{"SessionCookie":[]}],"parameters":[],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/CareerDraft"}}}}},"401":{"description":"Unauthenticated"},"403":{"description":"Insufficient access or CSRF failure"},"409":{"description":"Stale revision"}}}
+  /api/v1/admin/careers/resources:
+    get: {"operationId":"career_resources","tags":["Learning Paths"],"security":[{"SessionCookie":[]}],"parameters":[],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/CareerResource"}}}}},"401":{"description":"Unauthenticated"},"403":{"description":"Insufficient access or CSRF failure"},"409":{"description":"Stale revision"}}}
+  /api/v1/admin/careers/{slug}/history:
+    get: {"operationId":"career_versions","tags":["Learning Paths"],"security":[{"SessionCookie":[]}],"parameters":[{"in":"path","name":"slug","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/CareerVersion"}}}}},"401":{"description":"Unauthenticated"},"403":{"description":"Insufficient access or CSRF failure"},"409":{"description":"Stale revision"}}}
+  /api/v1/admin/careers/{slug}:
+    put: {"operationId":"career_save","tags":["Learning Paths"],"security":[{"SessionCookie":[]}],"parameters":[{"in":"path","name":"slug","required":true,"schema":{"type":"string"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["revision","document"],"properties":{"revision":{"type":"integer"},"document":{"$ref":"#/components/schemas/CareerDocument"}}}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CareerDraft"}}}},"401":{"description":"Unauthenticated"},"403":{"description":"Insufficient access or CSRF failure"},"409":{"description":"Stale revision"}}}
+  /api/v1/admin/careers/{slug}/actions:
+    post: {"operationId":"career_change","tags":["Learning Paths"],"security":[{"SessionCookie":[]}],"parameters":[{"in":"path","name":"slug","required":true,"schema":{"type":"string"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["revision","action"],"properties":{"revision":{"type":"integer"},"action":{"type":"string","enum":["PUBLISH","ARCHIVE","RESTORE"]},"source":{"type":"integer","nullable":true}}}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CareerDraft"}}}},"401":{"description":"Unauthenticated"},"403":{"description":"Insufficient access or CSRF failure"},"409":{"description":"Stale revision"}}}
+  /api/v1/me/learning/careers/{slug}/goal:
+    put: {"operationId":"career_goal","tags":["Learning Paths"],"security":[{"SessionCookie":[]}],"parameters":[{"in":"path","name":"slug","required":true,"schema":{"type":"string"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["level"],"properties":{"level":{"type":"string"}}}}}},"responses":{"204":{"description":"Success"},"401":{"description":"Unauthenticated"},"403":{"description":"Insufficient access or CSRF failure"},"409":{"description":"Stale revision"}}}
+  /api/v1/me/learning/careers/{slug}/placement:
+    get: {"operationId":"career_questions","tags":["Learning Paths"],"security":[{"SessionCookie":[]}],"parameters":[{"in":"path","name":"slug","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CareerPlacement"}}}},"401":{"description":"Unauthenticated"},"403":{"description":"Insufficient access or CSRF failure"},"409":{"description":"Stale revision"}}}
+    post: {"operationId":"career_submit","tags":["Learning Paths"],"security":[{"SessionCookie":[]}],"parameters":[{"in":"path","name":"slug","required":true,"schema":{"type":"string"}}],"requestBody":{"required":true,"content":{"application/json":{"schema":{"type":"object","required":["revision","answers"],"properties":{"revision":{"type":"integer"},"answers":{"type":"array","items":{"type":"integer"}}}}}}},"responses":{"200":{"description":"Success","content":{"application/json":{"schema":{"$ref":"#/components/schemas/CareerResult"}}}},"401":{"description":"Unauthenticated"},"403":{"description":"Insufficient access or CSRF failure"},"409":{"description":"Stale revision"}}}
+  /api/v1/careers:
+    get:
+      operationId: careerCatalog
+      tags: [Learning Paths]
+      security: []
+      responses:
+        '200':
+          description: Published skills grouped by career stage, with personal results only on the authenticated route
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CareerStage'
+  /api/v1/me/learning/careers:
+    get:
+      operationId: careerProgress
+      tags: [Learning Paths]
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200':
+          description: Published skills grouped by career stage, with personal results only on the authenticated route
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CareerStage'
+  /api/v1/me/learning/careers/{stage}/checks/{item}:
+    put:
+      operationId: setCareerCheck
+      tags: [Learning Paths]
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { in: path, name: stage, required: true, schema: { type: integer, format: int64, minimum: 1 } }
+        - { in: path, name: item, required: true, schema: { type: integer, minimum: 0, maximum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [checked]
+              properties:
+                checked: { type: boolean }
+      responses:
+        '204': { description: Self-assessment saved without changing grades }
+        '400': { description: Invalid check }
+        '401': { description: Sign in required }
+        '403': { description: Invalid CSRF token }
+        '404': { description: Stage unavailable }
   /api/v1/learning-paths:
     get:
       tags: [Learning Paths]
@@ -2765,6 +3020,52 @@ paths:
           $ref: '#/components/responses/ResourceNotFound'
         '409':
           $ref: '#/components/responses/StateConflict'
+  /api/v1/me/learning-paths/resume:
+    get:
+      operationId: resumeLearningPath
+      tags: [Learning Paths]
+      security: [{ SessionCookie: [] }]
+      responses:
+        '200':
+          description: Most recent pinned node, if any
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 1
+                items:
+                  type: object
+                  required: [slug, nodeId, title]
+                  properties:
+                    slug: { type: string }
+                    nodeId: { type: string }
+                    title: { type: string }
+  /api/v1/me/learning-paths/{id}/nodes/{node}:
+    put:
+      operationId: markLearningPathNode
+      tags: [Learning Paths]
+      security: [{ SessionCookie: [] }]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+        - { name: node, in: path, required: true, schema: { type: string } }
+        - $ref: '#/components/parameters/CsrfHeader'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [version, status]
+              properties:
+                version: {type: integer, format: int64, minimum: 1}
+                status: {type: string, enum: [AUTO, IN_PROGRESS, SKIPPED]}
+      responses:
+        '200':
+          description: Progress with personal labels, retaining actual completion
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LearningPathProgress' }
+        '409': { description: Outdated release }
   /api/v1/me/learning-paths/{id}/progress:
     get:
       tags: [Learning Paths]
@@ -3576,6 +3877,70 @@ components:
           schema:
             $ref: '#/components/schemas/HealthStatus'
   schemas:
+    BlogArticle:
+      type: object
+      required: [title, summary, byline, category, tags, markdown]
+      properties:
+        title: { type: string, maxLength: 160 }
+        summary: { type: string, maxLength: 320 }
+        byline: { type: string, maxLength: 60 }
+        category: { type: string, maxLength: 60 }
+        tags: { type: array, minItems: 1, maxItems: 6, items: { type: string, maxLength: 32 } }
+        markdown: { type: string, maxLength: 40000, description: Empty on list summaries. }
+    BlogCreate:
+      type: object
+      required: [slug, article]
+      properties:
+        slug: { type: string, pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$', maxLength: 100 }
+        article: { $ref: '#/components/schemas/BlogArticle' }
+    BlogVersion:
+      type: object
+      required: [revision]
+      properties:
+        revision: { type: integer, format: int64, minimum: 1 }
+    BlogEdit:
+      allOf:
+        - $ref: '#/components/schemas/BlogVersion'
+        - type: object
+          required: [article]
+          properties:
+            article: { $ref: '#/components/schemas/BlogArticle' }
+    BlogDecision:
+      allOf:
+        - $ref: '#/components/schemas/BlogVersion'
+        - type: object
+          required: [approve]
+          properties:
+            approve: { type: boolean }
+            reason: { type: string, maxLength: 500, description: Required for rejection. }
+    BlogEntry:
+      allOf:
+        - $ref: '#/components/schemas/BlogCreate'
+        - type: object
+          required: [publishedAt, minutes, lessonLinks]
+          properties:
+            lessonLinks: { type: array, maxItems: 20, items: {type: string} }
+            publishedAt: { type: string, format: date-time }
+            minutes: { type: integer }
+    BlogDraft:
+      allOf:
+        - $ref: '#/components/schemas/BlogCreate'
+        - $ref: '#/components/schemas/BlogVersion'
+        - type: object
+          required: [id, state, owned]
+          properties:
+            id: { type: integer, format: int64 }
+            state: { type: string, enum: [DRAFT, REVIEW, PUBLISHED] }
+            owned: { type: boolean }
+            reason: { type: string, nullable: true }
+    BlogDecisionRecord:
+      allOf:
+        - $ref: '#/components/schemas/BlogEdit'
+        - type: object
+          required: [reviewedAt]
+          properties:
+            reviewedAt: { type: string, format: date-time }
+            reason: { type: string, nullable: true }
     LessonExerciseSummary:
       type: object
       required: [id, title, language]
@@ -4016,6 +4381,7 @@ components:
       type: object
       required: [slug, title, summary]
       properties:
+        studyLevel: { type: string, nullable: true, enum: [BEGINNER, INTERMEDIATE, ADVANCED] }
         slug:
           type: string
           example: python-co-ban
@@ -4096,6 +4462,8 @@ components:
       type: object
       required: [id, lessonId, title, language, difficulty, statementMarkdown, starterCode, maxScore, publicTests]
       properties:
+        courseSlug: { type: string }
+        lessonSlug: { type: string }
         id:
           type: integer
           format: int64
@@ -4924,6 +5292,57 @@ components:
         publishedAt:
           type: string
           format: date-time
+    CareerSkillInput: {"type":"object","required":["title","description","lessonId","exerciseId","mandatory","needsQuiz"],"properties":{"title":{"type":"string"},"description":{"type":"string"},"lessonId":{"type":"integer","nullable":true},"exerciseId":{"type":"integer","nullable":true},"mandatory":{"type":"boolean"},"needsQuiz":{"type":"boolean"}}}
+    CareerStep: {"type":"object","required":["level","label","experience","title","goal","project","checks","labId","skills"],"properties":{"level":{"type":"string"},"label":{"type":"string"},"experience":{"type":"string"},"title":{"type":"string"},"goal":{"type":"string"},"project":{"type":"string"},"checks":{"type":"array","items":{"type":"string"}},"labId":{"type":"integer","nullable":true},"skills":{"type":"array","items":{"$ref":"#/components/schemas/CareerSkillInput"}}}}
+    CareerQuestion: {"type":"object","required":["prompt","choices"],"properties":{"prompt":{"type":"string"},"choices":{"type":"array","items":{"type":"string"}}}}
+    CareerDocument: {"type":"object","required":["name","summary","cover","position","stages","questions"],"properties":{"name":{"type":"string"},"summary":{"type":"string"},"cover":{"type":"string"},"position":{"type":"integer"},"stages":{"type":"array","items":{"$ref":"#/components/schemas/CareerStep"}},"questions":{"type":"array","items":{"type":"object","required":["prompt","choices","answer"],"properties":{"prompt":{"type":"string"},"choices":{"type":"array","items":{"type":"string"}},"answer":{"type":"integer"}}}}}}
+    CareerDraft: {"type":"object","required":["slug","revision","live","archived","document"],"properties":{"slug":{"type":"string"},"revision":{"type":"integer"},"live":{"type":"integer","nullable":true},"archived":{"type":"boolean"},"document":{"$ref":"#/components/schemas/CareerDocument"}}}
+    CareerResource: {"type":"object","required":["id","title","course","quiz","exerciseId","exercise"],"properties":{"id":{"type":"integer"},"title":{"type":"string"},"course":{"type":"string"},"quiz":{"type":"boolean"},"exerciseId":{"type":"integer","nullable":true},"exercise":{"type":"string","nullable":true}}}
+    CareerVersion: {"type":"object","required":["revision","action","actor","createdAt"],"properties":{"revision":{"type":"integer"},"action":{"type":"string"},"actor":{"type":"integer","nullable":true},"createdAt":{"type":"string"}}}
+    CareerPlacement: {"type":"object","required":["revision","questions"],"properties":{"revision":{"type":"integer"},"questions":{"type":"array","items":{"$ref":"#/components/schemas/CareerQuestion"}}}}
+    CareerResult: {"type":"object","required":["score","total","level"],"properties":{"score":{"type":"integer"},"total":{"type":"integer"},"level":{"type":"string"}}}
+    CareerStage:
+      type: object
+      required: [id, track, name, level, label, experience, summary, cover, selected, title, goal, project, checks, checked, accepted, skills]
+      properties:
+        id: { type: integer, format: int64 }
+        track: { type: string }
+        label: { type: string }
+        experience: { type: string }
+        summary: { type: string }
+        cover: { type: string }
+        selected: { type: boolean }
+        score: { type: integer, nullable: true }
+        total: { type: integer, nullable: true }
+        recommended: { type: string, nullable: true }
+        name: { type: string }
+        level: { type: string, enum: [fresher, junior, middle, senior] }
+        title: { type: string }
+        goal: { type: string }
+        project: { type: string }
+        checks: { type: array, items: { type: string } }
+        checked: { type: array, items: { type: boolean } }
+        exerciseId: { type: integer, format: int64, nullable: true }
+        exerciseTitle: { type: string, nullable: true }
+        accepted: { type: boolean }
+        skills:
+          type: array
+          items:
+            type: object
+            required: [title, description, courseSlug, lessonSlug, started, completed, quizAvailable, quizPassed, mandatory, needsQuiz, exerciseAccepted]
+            properties:
+              title: { type: string }
+              description: { type: string }
+              courseSlug: { type: string }
+              lessonSlug: { type: string }
+              started: { type: boolean }
+              completed: { type: boolean }
+              quizAvailable: { type: boolean }
+              quizPassed: { type: boolean }
+              mandatory: { type: boolean }
+              needsQuiz: { type: boolean }
+              exerciseId: { type: integer, nullable: true }
+              exerciseAccepted: { type: boolean }
     LearningPathPage:
       type: object
       required: [items, page, size, totalElements]
@@ -5157,7 +5576,7 @@ components:
                 maximum: 100
               status:
                 type: string
-                enum: [NOT_STARTED, IN_PROGRESS, COMPLETED, UNAVAILABLE]
+                enum: [NOT_STARTED, IN_PROGRESS, COMPLETED, UNAVAILABLE, SKIPPED]
     ProposalState:
       type: string
       enum: [DRAFT, CHECKING, CHECK_FAILED, VERIFIED, IN_REVIEW, CHANGES_REQUESTED, APPROVED, PUBLISHED]

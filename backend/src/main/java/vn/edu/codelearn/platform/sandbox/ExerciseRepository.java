@@ -14,6 +14,8 @@ class ExerciseRepository {
                     new ExerciseViews.ExerciseRow(
                             row.getLong("id"),
                             row.getLong("lesson_id"),
+                            row.getString("course_slug"),
+                            row.getString("lesson_slug"),
                             row.getString("title"),
                             row.getString("language"),
                             row.getString("difficulty"),
@@ -30,7 +32,7 @@ class ExerciseRepository {
     Optional<ExerciseViews.ExerciseRow> findPublishedExercise(long exerciseId) {
         return jdbc.sql(
                         """
-                SELECT exercise.id, exercise.lesson_id, exercise.title, exercise.language,
+                SELECT exercise.id, exercise.lesson_id, lesson.course_slug,lesson.slug AS lesson_slug, exercise.title, exercise.language,
                        exercise.difficulty, exercise.statement_md, exercise.starter_code,
                        exercise.max_score
                 FROM exercise

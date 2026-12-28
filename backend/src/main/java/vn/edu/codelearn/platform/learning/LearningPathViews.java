@@ -34,6 +34,7 @@ final class LearningPathViews {
     }
 
     enum ProgressStatus {
+        SKIPPED,
         NOT_STARTED,
         IN_PROGRESS,
         COMPLETED,
@@ -194,6 +195,16 @@ final class LearningPathViews {
     record Page<T>(List<T> items, int page, int size, long totalElements) {}
 
     record Placement(long pathId, long version, List<Question> questions) {}
+
+    enum ChoiceStatus {
+        AUTO,
+        SKIPPED,
+        IN_PROGRESS
+    }
+
+    record Mark(@NotNull @Positive Long version, @NotNull ChoiceStatus status) {}
+
+    record Resume(String slug, String nodeId, String title) {}
 
     record NodeProgress(String nodeId, int percent, ProgressStatus status) {}
 

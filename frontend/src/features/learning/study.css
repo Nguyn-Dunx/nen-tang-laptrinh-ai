@@ -547,3 +547,33 @@ body:has(.study-library, .study-dashboard, .reading-desk, .study-detail) {
     transform: none;
   }
 }
+
+.level-jumps,
+.node-choice div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 10px 0 16px;
+}
+.level-jumps button,
+.node-choice button {
+  color: #224678;
+  background: white;
+  border: 1px solid #c9d8ec;
+  border-radius: 7px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.level-jumps button[aria-pressed="true"],
+.level-jumps button:hover,
+.node-choice button:hover {
+  background: #19499d;
+  color: white;
+}
+.node-choice {
+  margin-top: 14px;
+  font-size: 0.86rem;
+}

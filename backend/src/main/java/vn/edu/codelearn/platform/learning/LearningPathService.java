@@ -169,10 +169,12 @@ class LearningPathService {
         long learner = currentUser.id();
         var release = published(id);
         var state = resources.states(release.document().nodes(), learner);
+        var choices = paths.choices(learner, id);
         var nodes =
                 release.document().nodes().stream()
                         .sorted(NODE_ORDER)
                         .map(node -> state.get(node.id()))
+                        .map(n -> applyChoice(n, choices.get(n.nodeId())))
                         .toList();
         int percent =
                 (int)
@@ -182,6 +184,29 @@ class LearningPathService {
                                 .average()
                                 .orElse(0);
         return new LearningPathViews.Progress(id, release.version(), percent, nodes);
+    }
+
+    private NodeProgress applyChoice(NodeProgress node, ProgressStatus choice) {
+        if (choice == null
+                || node.status() == ProgressStatus.COMPLETED
+                || node.status() == ProgressStatus.UNAVAILABLE) return node;
+        return new NodeProgress(node.nodeId(), node.percent(), choice);
+    }
+
+    @Transactional
+    LearningPathViews.Progress mark(long id, String node, LearningPathViews.Mark input) {
+        long learner = currentUser.id();
+        paths.lockPlacementVersion(id);
+        var release = published(id);
+        requireVersion(release.version(), input.version());
+        if (release.document().nodes().stream().noneMatch(n -> n.id().equals(node)))
+            throw notFound();
+        paths.mark(learner, id, node, input.status());
+        return progress(id);
+    }
+
+    java.util.List<LearningPathViews.Resume> resume() {
+        return paths.resume(currentUser.id());
     }
 
     private LearningPathViews.Path publicView(Release release) {

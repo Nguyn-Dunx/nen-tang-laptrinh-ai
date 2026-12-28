@@ -23,6 +23,16 @@ final class DynamicTutorProvider implements TutorProvider {
         return clientFor(config).generate(context, question);
     }
 
+    @Override
+    public Hint stream(
+            TutorContextReader.Context context,
+            String question,
+            java.util.function.Consumer<String> sink) {
+        var config = configs.resolve();
+        if (!config.enabled() || !config.isClientConfigured()) throw new Unavailable();
+        return clientFor(config).stream(context, question, sink);
+    }
+
     private TutorProvider clientFor(TutorConfigService.ResolvedConfig config) {
         var fingerprint = config.fingerprint();
         var current = cache;

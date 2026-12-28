@@ -18,6 +18,9 @@ const subjects = [
 ] as const;
 type CourseIdentity = Pick<CourseSummary, "title" | "slug">;
 export function subject(course: CourseIdentity) {
+  if (course.slug === "nghe-frontend") return "javascript";
+  if (course.slug === "nghe-devops") return "linux";
+  if (course.slug === "web-co-ban") return "html";
   const text = course.slug + " " + course.title;
   if (/thuat-toan|thuật toán/i.test(text)) return "algorithm";
   if (/xu-ly-du-lieu|xử lý dữ liệu/i.test(text)) return "data";

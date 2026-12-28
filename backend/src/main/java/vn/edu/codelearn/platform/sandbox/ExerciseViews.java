@@ -9,6 +9,8 @@ final class ExerciseViews {
     record ExerciseView(
             long id,
             long lessonId,
+            String courseSlug,
+            String lessonSlug,
             String title,
             String language,
             String difficulty,
@@ -22,6 +24,8 @@ final class ExerciseViews {
     record ExerciseRow(
             long id,
             long lessonId,
+            String courseSlug,
+            String lessonSlug,
             String title,
             String language,
             String difficulty,

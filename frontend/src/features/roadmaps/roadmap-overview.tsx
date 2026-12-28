@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, BookOpen } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { CareerGuide } from "./career-guide";
 import { useState } from "react";
 import { ErrorState, LoadingState } from "@/components/feedback";
 import { PageNavigation } from "@/components/page-navigation";
@@ -16,44 +18,111 @@ import { roadmapExample } from "./roadmap-example";
 import { RoadmapExplorer } from "./roadmap-explorer";
 import styles from "./roadmap.module.css";
 
-export function RoadmapOverview() {
-  const [page, setPage] = useState(0);
-  const [slug, setSlug] = useState("");
+export function RoadmapOverview({
+  initialSlug,
+  initialNode,
+  level,
+  skills,
+  page,
+}: {
+  initialSlug?: string;
+  initialNode?: string;
+  level?: string;
+  skills: boolean;
+  page: number;
+}) {
+  if (!initialSlug && !skills)
+    return (
+      <>
+        <header className={styles.pilotHeader}>
+          <h1>Lộ trình nghề nghiệp</h1>
+        </header>
+        <CareerGuide
+          level={level}
+          empty={<p>Chưa có lộ trình được xuất bản.</p>}
+        />
+      </>
+    );
+  return (
+    <CourseMaps
+      initialSlug={initialSlug}
+      initialNode={initialNode}
+      page={page}
+    />
+  );
+}
+function CourseMaps({
+  initialSlug,
+  initialNode,
+  page,
+}: {
+  initialSlug?: string;
+  initialNode?: string;
+  page: number;
+}) {
+  const router = useRouter();
   const paths = useQuery({
     queryKey: ["learning-path-public", "list", page],
     queryFn: ({ signal }) =>
       api.get<LearningPathPage>("/learning-paths?page=" + page, { signal }),
   });
-  if (paths.isPending)
-    return <LoadingState label="Đang tải các lộ trình học…" />;
-  if (paths.isError)
-    return (
-      <ErrorState error={paths.error} retry={() => void paths.refetch()} />
-    );
-  if (!paths.data.items.length && page === 0) return <DemoRoadmap />;
-  const selected =
-    paths.data.items.find((item) => item.slug === slug) ?? paths.data.items[0];
+  const items = paths.data?.items ?? [];
+  const selected = initialSlug || items[0]?.slug;
+  const sample = !selected && paths.isSuccess;
+  const href = (slug: string) =>
+    "/roadmaps?path=" +
+    encodeURIComponent(slug) +
+    (page ? "&page=" + page : "");
   return (
     <>
-      <header className={styles.headline}>
-        <h1>Lộ trình học</h1>
+      <header className={styles.pilotHeader}>
+        <h1>Sơ đồ thực hành</h1>
+        <label>
+          <span>Chọn lộ trình</span>
+          <select
+            aria-label="Lộ trình công khai"
+            className="input"
+            value={
+              selected
+                ? href(selected)
+                : sample
+                  ? "/roadmaps?view=skills"
+                  : "/roadmaps"
+            }
+            onChange={({ target }) => router.push(target.value)}
+          >
+            <option value="/roadmaps">Theo nghề nghiệp</option>
+            {items.map((item) => (
+              <option key={item.slug} value={href(item.slug)}>
+                {item.title}
+              </option>
+            ))}
+            {paths.isSuccess && !items.length && (
+              <option value="/roadmaps?view=skills">Sơ đồ kỹ năng mẫu</option>
+            )}
+          </select>
+        </label>
       </header>
-      <label className="form-field">
-        <span>Lộ trình công khai</span>
-        <select
-          className="input"
-          value={selected?.slug ?? ""}
-          onChange={({ target }) => setSlug(target.value)}
-        >
-          {paths.data.items.map((item) => (
-            <option key={item.slug} value={item.slug}>
-              {item.title}
-            </option>
-          ))}
-        </select>
-      </label>
-      <PageNavigation {...paths.data} onPage={setPage} />
-      {selected && <PublishedRoadmap slug={selected.slug} />}
+      {paths.isError && (
+        <ErrorState error={paths.error} retry={() => void paths.refetch()} />
+      )}
+      {paths.data && (
+        <PageNavigation
+          {...paths.data}
+          onPage={(p) => router.push("/roadmaps?view=skills&page=" + p)}
+        />
+      )}
+      {selected ? (
+        <PublishedRoadmap
+          key={selected}
+          slug={selected}
+          initialNode={initialNode}
+        />
+      ) : sample ? (
+        <DemoRoadmap />
+      ) : (
+        <LoadingState label="Đang tải sơ đồ…" />
+      )}
     </>
   );
 }

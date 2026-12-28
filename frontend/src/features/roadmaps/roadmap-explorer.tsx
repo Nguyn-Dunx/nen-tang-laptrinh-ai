@@ -90,10 +90,9 @@ export function RoadmapExplorer({
     <>
       <header className={s.explorerHeader}>
         <div>
-          {example ? <h1>Lộ trình học</h1> : <h2>{draft.title}</h2>}
+          <h2>{draft.title}</h2>
           {draft.description && <p>{draft.description}</p>}
           <div className={s.summary}>
-            {example && <span>{draft.title}</span>}
             <span>{levels.length} cấp độ</span>
             <span>{draft.nodes.length} kỹ năng</span>
             {example && <span>Sơ đồ minh họa</span>}
@@ -117,6 +116,23 @@ export function RoadmapExplorer({
           </button>
         </div>
       </header>
+      {!example && (
+        <nav className="level-jumps" aria-label="Đến cấp độ">
+          {levels.map((level) => (
+            <button
+              type="button"
+              key={level}
+              aria-pressed={node.level === level}
+              onClick={() => {
+                const first = draft.nodes.find((n) => n.level === level);
+                if (first) follow(first.id);
+              }}
+            >
+              {level}
+            </button>
+          ))}
+        </nav>
+      )}
       <div className={s.explorer}>
         <div ref={map} className={s.map}>
           <RoadmapGraph
