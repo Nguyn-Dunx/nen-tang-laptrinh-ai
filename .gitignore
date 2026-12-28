@@ -9,6 +9,8 @@ application-local.yml
 application-local.properties
 /.local/
 edusky-demo-accounts.json
+# Admin exports can include hidden grading cases and reference solutions
+edusky-transfer-*.json
 
 # Build outputs and logs
 target/

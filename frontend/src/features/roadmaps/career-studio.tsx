@@ -38,6 +38,7 @@ import {
   Order,
 } from "./studio-fields";
 import s from "./studio.module.css";
+import { CareerTransfer } from "./career-transfer";
 
 const root = "/admin/careers";
 const actions: Record<string, string> = {
@@ -250,6 +251,7 @@ function Workbench({
       <header className={s.top}>
         <h1>Lộ trình nghề nghiệp</h1>
         <div className={s.actions}>
+          <CareerTransfer drafts={drafts} disabled={dirty || save.isPending} />
           <button
             onClick={() => choose(fresh(drafts.length + 1))}
             disabled={save.isPending}

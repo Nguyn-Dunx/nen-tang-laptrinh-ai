@@ -250,4 +250,122 @@ class CareerIntegrationTest {
                                 .content("{\"revision\":2,\"answers\":[-1,1,0,1]}"))
                 .andExpect(status().isBadRequest());
     }
+
+    private static final String TRANSFER = ADMIN + "/transfer/";
+
+    private String export(String slug) throws Exception {
+        return mvc.perform(
+                        get(TRANSFER + "export")
+                                .param("slug", slug)
+                                .with(user(BOSS).roles("ADMIN")))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    private tools.jackson.databind.JsonNode submit(String route, String data, int expected)
+            throws Exception {
+        var raw =
+                mvc.perform(
+                                post(TRANSFER + route)
+                                        .contentType("application/json")
+                                        .content(data)
+                                        .with(csrf())
+                                        .with(user(BOSS).roles("ADMIN")))
+                        .andExpect(status().is(expected))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsByteArray();
+        return LearningPathRepository.JSON.readTree(raw);
+    }
+
+    private void removeDataFixture() {
+        jdbc.sql("UPDATE course SET slug='previous-data' WHERE slug='nghe-data'").update();
+        jdbc.sql("UPDATE career_track SET live=NULL WHERE slug='data'").update();
+        jdbc.sql("DELETE FROM career_version WHERE slug='data'").update();
+        jdbc.sql("DELETE FROM career_track WHERE slug='data'").update();
+    }
+
+    @Test
+    void bundleRoundTripRebindsAndReusesWithoutTouchingProgress() throws Exception {
+        template();
+        long uid = learner("keep-progress@example.test");
+        jdbc.sql(
+                        "INSERT INTO lesson_progress SELECT ?,id,now(),now() FROM published_lesson WHERE course_slug='nghe-java'")
+                .param(uid)
+                .update();
+        jdbc.sql("INSERT INTO career_goal(user_id,slug,level) VALUES (?,'java','fresher')")
+                .param(uid)
+                .update();
+        var before = repo.read(uid);
+        var data = export("");
+        var payload = LearningPathRepository.JSON.readTree(data).get("payload").asString();
+        assertThat(payload)
+                .doesNotContain(
+                        BOSS,
+                        "keep-progress@example.test",
+                        "password_hash",
+                        "\"user_id\":",
+                        "\"career_goal\":");
+        assertThat(submit("preview", data, 200).get("summary").get("reused").asInt()).isEqualTo(80);
+        removeDataFixture();
+        var preview = submit("preview", data, 200);
+        assertThat(preview.get("summary").get("lessons").asInt()).isEqualTo(16);
+        var route = "confirm/" + preview.get("ticket").asString();
+        submit(route, data, 200);
+        assertThat(repo.read(uid)).noneMatch(stage -> stage.track().equals("data"));
+        publishData();
+        assertThat(repo.read(uid).stream().filter(s -> s.track().equals("java")).toList())
+                .isEqualTo(before.stream().filter(s -> s.track().equals("java")).toList());
+        var after = submit("preview", data, 200).get("summary");
+        assertThat(after.get("conflicts").size()).isZero();
+        assertThat(after.get("reused").asInt()).isEqualTo(80);
+        submit(route, data, 409);
+    }
+
+    private void publishData() throws Exception {
+        mvc.perform(
+                        post(ADMIN + "/data/actions")
+                                .contentType("application/json")
+                                .content("{\"revision\":1,\"action\":\"PUBLISH\"}")
+                                .with(user(BOSS).roles("ADMIN"))
+                                .with(csrf()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void bundleRejectsTamperingAndUnauthorizedAccess() throws Exception {
+        template();
+        mvc.perform(get(TRANSFER + "export").with(user("author").roles("AUTHOR")))
+                .andExpect(status().isForbidden());
+        mvc.perform(
+                        post(TRANSFER + "preview")
+                                .with(user(BOSS).roles("ADMIN"))
+                                .contentType("application/json")
+                                .content("{}"))
+                .andExpect(status().isForbidden());
+        var data = export("java");
+        assertThat(data).contains("Java Backend").doesNotContain("Python Backend");
+        submit("preview", data.replace("Java Backend", "Broken"), 400);
+    }
+
+    @Test
+    void transferConflictsAndStalePreviewNeverOverwrite() throws Exception {
+        template();
+        var data = export("java");
+        jdbc.sql(
+                        "UPDATE career_track SET draft=jsonb_set(draft,'{position}','123') WHERE slug='java'")
+                .update();
+        var ticket = submit("preview", data, 200).get("ticket").asString();
+        jdbc.sql("UPDATE career_track SET revision=revision+1 WHERE slug='java'").update();
+        var preview = submit("preview", data, 200);
+        assertThat(preview.get("summary").get("conflicts").size()).isOne();
+        jdbc.sql(
+                        "UPDATE lesson SET title='local edits' WHERE course_id=(SELECT id FROM course WHERE slug='nghe-java')")
+                .update();
+        assertThat(submit("preview", data, 200).get("summary").get("conflicts").size())
+                .isGreaterThan(1);
+        submit("confirm/" + ticket, data, 409);
+    }
 }

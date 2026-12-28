@@ -124,7 +124,7 @@ Script chỉ kết nối container PostgreSQL của project `edusky-demo`. Mật
 | Tác giả | `author@edusky.example.test` | [Soạn bài và quiz](http://127.0.0.1:3000/author/assessments) |
 | Admin | `admin@edusky.example.test` | [Quản trị khóa học](http://127.0.0.1:3000/admin/courses) |
 
-Sau migration V27 và seed đầy đủ, bộ dữ liệu local gồm **10 khóa, 132 bài học, 132 quiz (156 câu)** và **40 bài lập trình Python với 158 test case**. Hai khóa Web cơ bản và Python cơ bản có 20 bài mỗi khóa. [Năm lộ trình nghề nghiệp](http://127.0.0.1:3000/roadmaps) bổ sung 80 tình huống có quiz và 20 bài lập trình theo bậc. Xem [quy tắc tính tiến độ và cách thử](docs/LOCAL_PILOT.md#dữ-liệu-nghề-nghiệp). Script chỉ thêm dữ liệu còn thiếu, dừng khi có xung đột tài khoản hoặc vị trí bài pilot. Không dùng volume demo cho môi trường công khai.
+Sau migration V28 và seed đầy đủ, bộ dữ liệu local gồm **10 khóa, 132 bài học, 132 quiz (156 câu)** và **40 bài lập trình Python với 158 test case**. Hai khóa Web cơ bản và Python cơ bản có 20 bài mỗi khóa. [Năm lộ trình nghề nghiệp](http://127.0.0.1:3000/roadmaps) bổ sung 80 tình huống có quiz và 20 bài lập trình theo bậc. Admin có thể [chuyển lộ trình giữa hai môi trường](docs/LOCAL_PILOT.md#chuyển-lộ-trình-giữa-hai-môi-trường) bằng tệp JSON. Xem [quy tắc tính tiến độ và cách thử](docs/LOCAL_PILOT.md#dữ-liệu-nghề-nghiệp). Script chỉ thêm dữ liệu còn thiếu, dừng khi có xung đột tài khoản hoặc vị trí bài pilot. Không dùng volume demo cho môi trường công khai.
 
 Khi cả giao diện cổng 3000 và API cổng 8080 đều chạy trên máy, cài dependency trong frontend và xuất bản mẫu tại repo root. Các lệnh này dùng tài khoản demo và dữ liệu local.
 

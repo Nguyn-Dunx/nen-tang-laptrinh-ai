@@ -36,7 +36,6 @@ import { LoadingState, ErrorState } from "@/components/feedback";
 import s from "./career.module.css";
 
 type Stage = components["schemas"]["CareerStage"];
-type Skill = Stage["skills"][number];
 const icons: Record<string, typeof Coffee> = {
   java: Coffee,
   frontend: PanelsTopLeft,
