@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { QueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { ApiError, api, cancelSessionWrites } from "@/lib/api/client";
 import type { Account } from "@/lib/api/types";
 import { clearSessionDrafts } from "./session-drafts";
@@ -36,6 +37,7 @@ export async function updateSessionCache(
 
 export function useAuth() {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const profile = useQuery({
     queryKey: authQueryKey,
     queryFn: async ({ signal }) => {
@@ -69,7 +71,8 @@ export function useAuth() {
       } catch (error) {
         if (!(error instanceof ApiError && error.status === 401)) throw error;
       }
-      await updateSessionCache(queryClient, null, revision);
+      const cleared = await updateSessionCache(queryClient, null, revision);
+      if (cleared) router.replace("/");
     },
   });
 
