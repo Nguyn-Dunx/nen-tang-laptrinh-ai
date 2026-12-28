@@ -41,6 +41,16 @@ test("learner registration opens the learning space and author drafts stay outsi
   await expect(
     page.getByRole("textbox", { name: "Nội dung Markdown" }),
   ).toHaveCount(0);
+
+  await page.goto("/account");
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Đăng xuất" })
+    .click();
+  await expect(page).toHaveURL("/");
+  await expect(
+    page.getByRole("banner").getByRole("link", { name: "Đăng nhập" }),
+  ).toBeVisible();
 });
 
 test("author opens a dedicated workspace, saves and exports a draft, and stays outside admin", async ({
@@ -110,9 +120,7 @@ test("author opens a dedicated workspace, saves and exports a draft, and stays o
     .getByRole("banner")
     .getByRole("button", { name: "Đăng xuất" })
     .click();
-  await expect(
-    page.getByRole("heading", { name: "Bàn biên soạn dành cho tác giả" }),
-  ).toBeVisible();
+  await expect(page).toHaveURL("/");
   expect(
     await page.evaluate(() =>
       Object.keys(sessionStorage).filter((key) =>

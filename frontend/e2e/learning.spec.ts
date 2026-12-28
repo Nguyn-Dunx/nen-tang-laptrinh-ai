@@ -93,6 +93,7 @@ test("switching accounts within the app clears the previous learner's progress a
     .getByRole("button", { name: "Đăng xuất", exact: true })
     .first()
     .click();
+  await expect(page).toHaveURL("/");
   await page
     .getByRole("link", { name: "Đăng nhập", exact: true })
     .first()
