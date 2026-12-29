@@ -244,7 +244,7 @@ Dừng hai tiến trình bằng `Ctrl+C`. Dừng hai container dữ liệu bằn
 | Tính năng | Cách bật |
 | --- | --- |
 | Python | Sau khi API migrate xong, chạy thêm profile `worker`. Đặt `SANDBOX_SUBMISSIONS_ENABLED=true` trên API sau khi kiểm tra worker. Truyền `DB_URL`, thông tin DB và Redis, `JUDGE0_BASE_URL`, `JUDGE0_PYTHON_LANGUAGE_ID` và token nếu cần. [Cấu hình worker](docs/ENVIRONMENT_SETUP.md#sandbox-nộp-bài-và-worker) |
-| Tutor | Truyền cho API `TUTOR_ENABLED=true`, `TUTOR_PROVIDER`, `TUTOR_MODEL`, `TUTOR_API_KEY` và `TUTOR_API_BASE_URL` nếu cần. Hỗ trợ `openai`, `azure-openai` và `openai-compatible`. [Cấu hình từng provider](docs/AZURE_DEPLOYMENT.md#4-đổi-nhà-cung-cấp-ai) |
+| Tutor | Admin có thể nhập API key trong Cấu hình → AI Tutor với Compose dev, staging và VPS. [Khóa tự sinh và sao lưu](docs/VPS_DEPLOYMENT.md#khóa-bảo-vệ-ai-tutor). Nếu dùng biến môi trường, truyền cho API `TUTOR_ENABLED=true`, `TUTOR_PROVIDER`, `TUTOR_MODEL`, `TUTOR_API_KEY` và `TUTOR_API_BASE_URL` nếu cần. Hỗ trợ `openai`, `azure-openai` và `openai-compatible`. [Cấu hình từng provider](docs/AZURE_DEPLOYMENT.md#4-đổi-nhà-cung-cấp-ai) |
 | Email | Cấu hình SMTP, `AUTH_MAIL_ENABLED`, `AUTH_MAIL_FROM` và `AUTH_LINK_ORIGIN` trước khi yêu cầu xác minh. [Mẫu staging](infra/staging.env.example) |
 
 Profile `dev` chạy bằng Maven đọc `../.env` từ thư mục `backend/`. [Compose dev](infra/docker-compose.dev.yml) chỉ truyền các biến được khai báo vào API. Khi thay đổi cấu hình Tutor hoặc máy chấm trong `.env`, chạy lại `docker compose @dc up -d --build --wait` ở bước 2 để cập nhật API. Trạng thái UI phản ánh cấu hình, không kiểm tra kết nối với nhà cung cấp hoặc worker. Giữ secret ở phía server, ngoài Git và ngoài các biến `NEXT_PUBLIC_*`.

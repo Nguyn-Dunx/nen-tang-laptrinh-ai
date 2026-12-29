@@ -26,3 +26,7 @@ test-results/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Local AI Tutor protection key and recovery copies
+tutor.key
+tutor.key.*

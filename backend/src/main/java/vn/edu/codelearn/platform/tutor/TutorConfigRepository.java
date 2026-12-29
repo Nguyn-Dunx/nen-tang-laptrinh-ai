@@ -17,6 +17,10 @@ class TutorConfigRepository {
         this.jdbc = jdbc;
     }
 
+    void lockForUpdate() {
+        jdbc.sql("SELECT id FROM tutor_config WHERE id=1 FOR UPDATE").query(Integer.class).single();
+    }
+
     Optional<StoredRow> load() {
         return jdbc.sql(
                         """

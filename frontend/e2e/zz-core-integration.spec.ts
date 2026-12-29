@@ -875,6 +875,32 @@ test("admin configures NVIDIA NIM & Sandbox limits via /admin/settings and views
       admin.getByText(/API Key: Lưu trong DB \(nvapi-••••9988\)/),
     ).toBeVisible();
 
+    await expect(admin.getByText("API key đã được mã hóa.")).toBeVisible();
+    const save = admin.getByRole("button", { name: "Lưu cấu hình AI Tutor" });
+    const probe = admin.getByRole("button", { name: "Kiểm tra kết nối" });
+    const key = admin.getByLabel(/API Key mới/);
+    await key.fill("temporary-input");
+    await admin
+      .getByRole("button", { name: "Z.ai (Standard API)", exact: true })
+      .click();
+    await expect(key).toHaveValue("");
+    await expect(probe).toBeDisabled();
+    await expect(save).toBeDisabled();
+    await admin
+      .getByLabel("API Base URL")
+      .fill("https://integrate.api.nvidia.com/v1");
+    await expect(probe).toBeEnabled();
+    await admin.getByLabel(/Xóa key trong DB/).check();
+    await expect(probe).toBeDisabled();
+    admin.once("dialog", (dialog) => dialog.dismiss());
+    await save.click();
+    await admin.reload();
+    await expect(admin.getByText("API key đã được mã hóa.")).toBeVisible();
+    await admin.getByLabel(/Xóa key trong DB/).check();
+    admin.once("dialog", (dialog) => dialog.accept());
+    await save.click();
+    await expect(admin.getByText(/API Key: Chưa cấu hình/)).toBeVisible();
+
     await admin
       .getByRole("tab", { name: "Giới hạn Sandbox Runner", exact: true })
       .click();

@@ -79,6 +79,8 @@ app:
   ops:
     metrics-token: ${OPS_METRICS_TOKEN:}
   tutor:
+    config-secret: ${APP_TUTOR_CONFIG_SECRET:}
+    key-file: ${TUTOR_KEY_FILE:}
     enabled: ${TUTOR_ENABLED:false}
     provider: ${TUTOR_PROVIDER:openai}
     api-base-url: ${TUTOR_API_BASE_URL:}

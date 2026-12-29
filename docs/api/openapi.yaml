@@ -3574,6 +3574,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/AuthForbidden'
+        '409':
+          description: Khóa bảo vệ không đọc được API key. Khôi phục khóa gốc trước khi tiếp tục.
   /api/v1/admin/settings/tutor/test:
     post:
       tags: [Admin Settings & Analytics]
@@ -3602,6 +3604,8 @@ paths:
           $ref: '#/components/responses/Unauthenticated'
         '403':
           $ref: '#/components/responses/AuthForbidden'
+        '409':
+          description: Khóa bảo vệ không đọc được API key. Khôi phục khóa gốc trước khi tiếp tục.
   /api/v1/admin/settings/sandbox:
     get:
       tags: [Admin Settings & Analytics]
@@ -5882,6 +5886,7 @@ components:
         - hasApiKey
         - apiKeyMasked
         - apiKeySource
+        - keyProtection
         - systemPrompt
         - defaultSystemPrompt
         - maxPerMinute
@@ -5901,6 +5906,7 @@ components:
         hasApiKey: {type: boolean}
         apiKeyMasked: {type: string}
         apiKeySource: {type: string, enum: [DATABASE, ENV, NONE]}
+        keyProtection: {type: string, enum: [READY, ENCRYPTED, LEGACY, UNAVAILABLE, RECOVERY_REQUIRED]}
         systemPrompt: {type: string}
         defaultSystemPrompt: {type: string}
         maxPerMinute: {type: integer}

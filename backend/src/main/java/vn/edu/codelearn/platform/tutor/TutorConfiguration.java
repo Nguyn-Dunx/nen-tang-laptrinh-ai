@@ -7,15 +7,32 @@ import java.util.Set;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.OpenAiChatOptions;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.sql.init.dependency.DependsOnDatabaseInitialization;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.env.Environment;
 
 @Configuration(proxyBeanMethods = false)
 class TutorConfiguration {
 
     static final String OPENAI_BASE_URL = "https://api.openai.com/v1";
     private static final Set<String> LOOPBACK_HOSTS = Set.of("localhost", "127.0.0.1", "[::1]");
+
+    @Bean
+    @DependsOnDatabaseInitialization
+    TutorSecretBox tutorSecretBox(
+            @Value("${app.tutor.config-secret:}") String configured,
+            @Value("${app.tutor.key-file:}") String location,
+            Environment env,
+            TutorConfigRepository repository) {
+        if (env.matchesProfiles("worker")) return new TutorSecretBox("");
+        return TutorKeyFile.open(
+                configured,
+                location,
+                repository.load().map(TutorConfigRepository.StoredRow::apiKey).orElse(null));
+    }
 
     @Bean
     @Profile("!e2e")

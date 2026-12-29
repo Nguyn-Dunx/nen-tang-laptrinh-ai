@@ -22,6 +22,7 @@ COPY --from=build /workspace/extracted/dependencies/ ./
 COPY --from=build /workspace/extracted/spring-boot-loader/ ./
 COPY --from=build /workspace/extracted/snapshot-dependencies/ ./
 COPY --from=build /workspace/extracted/application/ ./
+RUN install -d -m 0700 -o codelearn -g codelearn /var/lib/edusky/tutor
 USER codelearn
 
 EXPOSE 8080

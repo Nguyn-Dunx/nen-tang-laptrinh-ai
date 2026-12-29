@@ -24,6 +24,7 @@ RUN groupadd --system codelearn && useradd --system --gid codelearn codelearn
 COPY --from=build --chown=codelearn:codelearn /e2e/app/BOOT-INF/classes/ classes/
 COPY --from=build --chown=codelearn:codelearn /e2e/app/BOOT-INF/lib/ lib/
 COPY --from=build --chown=codelearn:codelearn /e2e/provider/ provider/
+RUN install -d -m 0700 -o codelearn -g codelearn /var/lib/edusky/tutor
 USER codelearn
 EXPOSE 8080
 ENTRYPOINT ["java", "-cp", "/app/provider:/app/classes:/app/lib/*", "vn.edu.codelearn.platform.CodeLearnApplication"]

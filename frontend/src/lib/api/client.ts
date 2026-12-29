@@ -181,7 +181,11 @@ export const api = {
 
 const errorMessages: Record<string, string> = {
   TUTOR_CONFIG_SECRET_REQUIRED:
-    "Máy chủ chưa cấu hình khóa bảo vệ. Hãy dùng API key từ môi trường.",
+    "Chưa thể lưu API key. Hãy kiểm tra vùng lưu khóa bảo vệ trên máy chủ.",
+  TUTOR_KEY_RECOVERY_REQUIRED:
+    "Không đọc được API key đã lưu. Cần khôi phục khóa bảo vệ gốc.",
+  TUTOR_NEW_KEY_REQUIRED:
+    "Nhập API key mới cho nhà cung cấp hoặc địa chỉ API vừa chọn.",
   BLOG_VERSION_CONFLICT: "Bài đã thay đổi. Tải lại để xem phiên bản mới nhất.",
   BLOG_SLUG_EXISTS: "Đường dẫn đã tồn tại. Hãy chọn tên khác.",
   BLOG_REASON_REQUIRED: "Nhập lý do trước khi trả bài.",

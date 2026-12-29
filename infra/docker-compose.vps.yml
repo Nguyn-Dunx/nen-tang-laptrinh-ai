@@ -55,6 +55,8 @@ services:
     networks: [edge]
 
   backend:
+    volumes:
+      - tutor_keys:/var/lib/edusky/tutor
     <<: *service
     image: ${IMAGE_PREFIX:-edusky}/backend:${TAG:?Set TAG}
     build:
@@ -84,6 +86,7 @@ services:
       SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-587}
       SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      TUTOR_KEY_FILE: /var/lib/edusky/tutor/tutor.key
       TUTOR_ENABLED: ${TUTOR_ENABLED:-false}
       TUTOR_PROVIDER: ${TUTOR_PROVIDER:-openai}
       TUTOR_API_BASE_URL: ${TUTOR_API_BASE_URL:-}
@@ -201,6 +204,7 @@ networks:
   data: {}
 
 volumes:
+  tutor_keys:
   caddy_data:
   postgres_data:
   redis_data:

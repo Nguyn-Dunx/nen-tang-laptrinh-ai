@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { mkdir, writeFile } from "node:fs/promises";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
-import { api, password, register } from "./api-session.mjs";
+import { api, ApiSession, password, register } from "./api-session.mjs";
 import { checkSandbox } from "./sandbox-checks.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -27,7 +27,6 @@ const fixtureEnv = {
   SERVER_PORT: "18089",
   FRONTEND_ORIGINS: "http://127.0.0.1:13000",
   E2E_BACKEND_IMAGE: `${project}:qa`,
-  APP_TUTOR_CONFIG_SECRET: randomUUID(),
   E2E_METRICS_TOKEN: randomUUID(),
   E2E_ADMIN_EMAIL: adminEmail,
   E2E_ADMIN_PASSWORD: password,
@@ -76,6 +75,57 @@ async function waitForApi(baseUrl = api) {
   throw new Error("API readiness timed out");
 }
 
+async function checkTutorKeyPersistence() {
+  const session = new ApiSession();
+  const endpoint = "/api/v1/admin/settings/tutor";
+  const login = await session.write("/api/v1/auth/login", {
+    email: adminEmail,
+    password,
+  });
+  assert.equal(login.status, 204);
+  const current = await session.request(endpoint);
+  assert.equal(current.status, 200);
+  assert.equal(current.value.keyProtection, "READY");
+  const update = {
+    enabled: false,
+    provider: "OPENAI",
+    apiBaseUrl: "https://api.openai.com/v1",
+    model: "fixture",
+    systemPrompt: "Test only",
+    maxPerMinute: 2,
+    maxPerUserDay: 3,
+    maxTotalPerDay: 200,
+    maxOutputTokens: 512,
+    requestTimeoutSeconds: 15,
+    tier2Threshold: 2,
+    tier3Threshold: 4,
+    solutionUnlockThreshold: 6,
+  };
+  const saved = await session.write(
+    endpoint,
+    { ...update, apiKey: randomUUID() },
+    "PUT",
+  );
+  assert.equal(saved.status, 200, saved.value?.code);
+  assert.equal(saved.value.keyProtection, "ENCRYPTED");
+  await compose("up", "-d", "--no-deps", "--force-recreate", "backend");
+  await waitForApi();
+  const loaded = await session.request(endpoint);
+  assert.equal(loaded.status, 200);
+  assert.equal(loaded.value.keyProtection, "ENCRYPTED");
+  assert.equal(loaded.value.apiKeyMasked, saved.value.apiKeyMasked);
+  const cleared = await session.write(
+    endpoint,
+    { ...update, clearApiKey: true },
+    "PUT",
+  );
+  assert.equal(cleared.status, 200, cleared.value?.code);
+  assert.equal(cleared.value.hasApiKey, false);
+  console.log(
+    "Tutor: encrypted credential survived backend replacement and was cleared.",
+  );
+}
+
 try {
   await compose(
     "up",
@@ -122,6 +172,7 @@ try {
       frontend,
     );
     await checkSandbox(compose, env.E2E_METRICS_TOKEN);
+    if (!keepRunning) await checkTutorKeyPersistence();
   }
 } catch (error) {
   await compose("logs", "--tail", "20", "backend", "worker").catch(() => {});

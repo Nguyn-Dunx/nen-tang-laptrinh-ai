@@ -24,6 +24,14 @@ final class TutorSecretBox {
         this.key = secret == null || secret.isBlank() ? null : deriveKey(secret.strip());
     }
 
+    boolean available() {
+        return key != null;
+    }
+
+    static boolean protectedValue(String stored) {
+        return stored != null && stored.startsWith("enc:");
+    }
+
     String encrypt(String plaintext) {
         String cleaned = plaintext == null ? "" : plaintext.strip();
         if (!cleaned.isEmpty() && key == null)
@@ -52,14 +60,15 @@ final class TutorSecretBox {
         if (stored == null || stored.isBlank()) {
             return "";
         }
-        if (!stored.startsWith(PREFIX)) {
+        if (!protectedValue(stored)) {
             return stored.strip();
         }
-        if (key == null) {
+        if (!stored.startsWith(PREFIX) || key == null) {
             return "";
         }
         try {
             byte[] payload = Base64.getDecoder().decode(stored.substring(PREFIX.length()));
+            if (payload.length <= IV_BYTES + TAG_BITS / 8) return "";
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
             cipher.init(
                     Cipher.DECRYPT_MODE, key, new GCMParameterSpec(TAG_BITS, payload, 0, IV_BYTES));
@@ -75,7 +84,7 @@ final class TutorSecretBox {
             return "";
         }
         String trimmed = apiKey.strip();
-        if (trimmed.length() <= 8) {
+        if (trimmed.length() <= 12) {
             return "••••••••";
         }
         int prefixLength = Math.min(6, trimmed.length() - 4);

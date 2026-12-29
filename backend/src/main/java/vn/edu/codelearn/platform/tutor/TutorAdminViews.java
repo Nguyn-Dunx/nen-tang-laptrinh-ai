@@ -22,6 +22,7 @@ final class TutorAdminViews {
             boolean hasApiKey,
             String apiKeyMasked,
             String apiKeySource,
+            String keyProtection,
             String systemPrompt,
             String defaultSystemPrompt,
             int maxPerMinute,
@@ -42,7 +43,7 @@ final class TutorAdminViews {
             @Size(max = 500) String apiBaseUrl,
             @Size(max = 200) String model,
             @Size(max = 500) String apiKey,
-            boolean clearApiKey,
+            Boolean clearApiKey,
             @NotBlank @CodePointLength(max = 4000) String systemPrompt,
             @Min(1) @Max(120) int maxPerMinute,
             @Min(1) @Max(10000) int maxPerUserDay,
@@ -52,6 +53,10 @@ final class TutorAdminViews {
             @Min(1) @Max(50) int tier2Threshold,
             @Min(1) @Max(50) int tier3Threshold,
             @Min(1) @Max(100) int solutionUnlockThreshold) {
+
+        UpdateSettings {
+            clearApiKey = Boolean.TRUE.equals(clearApiKey);
+        }
 
         @Override
         public String toString() {

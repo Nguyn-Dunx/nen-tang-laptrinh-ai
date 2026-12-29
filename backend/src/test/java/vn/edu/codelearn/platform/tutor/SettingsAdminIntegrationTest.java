@@ -170,6 +170,125 @@ class SettingsAdminIntegrationTest {
                 .update();
     }
 
+    private org.springframework.test.web.servlet.ResultActions save(
+            String url, String key, boolean clear, boolean enabled) throws Exception {
+        return mvc.perform(
+                put("/api/v1/admin/settings/tutor")
+                        .with(user(adminEmail).roles("ADMIN"))
+                        .with(csrf())
+                        .contentType("application/json")
+                        .content(
+                                tutorPayload(
+                                        enabled,
+                                        "OPENAI_COMPATIBLE",
+                                        url,
+                                        "demo",
+                                        key,
+                                        clear,
+                                        2,
+                                        4,
+                                        6)));
+    }
+
+    @Test
+    void bindsStoredCredentialsToProviderAndEndpoint() throws Exception {
+        String original = "https://example.test/v1";
+        String other = "https://other.example.test/v1";
+        String key = UUID.randomUUID().toString();
+        String response =
+                save(original, key, false, true)
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.keyProtection").value("ENCRYPTED"))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        assertThat(response).doesNotContain(key);
+        save(other, "", false, true)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("TUTOR_NEW_KEY_REQUIRED"));
+        save(other, "", false, false).andExpect(status().isBadRequest());
+        for (String pair : new String[] {"OPENAI_COMPATIBLE " + other, "OPENAI " + original}) {
+            String[] target = pair.split(" ");
+            mvc.perform(
+                            post("/api/v1/admin/settings/tutor/test")
+                                    .with(user(adminEmail).roles("ADMIN"))
+                                    .with(csrf())
+                                    .contentType("application/json")
+                                    .content(
+                                            JSON.writeValueAsString(
+                                                    new TutorAdminViews.TestConnectionRequest(
+                                                            target[0], target[1], "demo", ""))))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("TUTOR_NEW_KEY_REQUIRED"));
+        }
+        save(original + "/", "", false, true)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.apiKeyMasked").value(TutorSecretBox.mask(key)));
+        save(other, UUID.randomUUID().toString(), false, true).andExpect(status().isOk());
+        save(other, "", true, false)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hasApiKey").value(false));
+    }
+
+    @Test
+    void cannotOverwriteAnUnreadableKey() throws Exception {
+        jdbc.sql("UPDATE tutor_config SET api_key='enc:v1:AA==' WHERE id=1").update();
+        mvc.perform(get("/api/v1/admin/settings/tutor").with(user(adminEmail).roles("ADMIN")))
+                .andExpect(jsonPath("$.keyProtection").value("RECOVERY_REQUIRED"))
+                .andExpect(jsonPath("$.hasApiKey").value(false));
+        save("https://example.test/v1", "replacement", false, true)
+                .andExpect(status().isConflict());
+        save("https://example.test/v1", "", true, false).andExpect(status().isConflict());
+        assertThat(
+                        jdbc.sql("SELECT api_key FROM tutor_config WHERE id=1")
+                                .query(String.class)
+                                .single())
+                .isEqualTo("enc:v1:AA==");
+    }
+
+    @Test
+    void upgradesLegacyKeyOnSave() throws Exception {
+        String key = UUID.randomUUID().toString();
+        jdbc.sql(
+                        "UPDATE tutor_config SET api_key=?, provider='OPENAI_COMPATIBLE', api_base_url='https://example.test/v1' WHERE id=1")
+                .param(key)
+                .update();
+        save("https://example.test/v1", "", false, true)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keyProtection").value("ENCRYPTED"));
+        assertThat(
+                        jdbc.sql("SELECT api_key FROM tutor_config WHERE id=1")
+                                .query(String.class)
+                                .single())
+                .startsWith("enc:v1:");
+    }
+
+    @Test
+    void optionalClearFlagDefaultsToFalse() throws Exception {
+        String body =
+                tutorPayload(
+                                false,
+                                "OPENAI",
+                                "https://api.openai.com/v1",
+                                "fixture",
+                                UUID.randomUUID().toString(),
+                                false,
+                                2,
+                                4,
+                                6)
+                        .replace("\"clearApiKey\": false,", "");
+        assertThat(body).doesNotContain("clearApiKey");
+        mvc.perform(
+                        put("/api/v1/admin/settings/tutor")
+                                .with(user(adminEmail).roles("ADMIN"))
+                                .with(csrf())
+                                .contentType("application/json")
+                                .content(body))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.keyProtection").value("ENCRYPTED"));
+        save("", UUID.randomUUID().toString(), false, false).andExpect(status().isBadRequest());
+    }
+
     @Test
     void readsAndValidatesSandboxLimitUpdates() throws Exception {
         mvc.perform(get("/api/v1/admin/settings/sandbox").with(user(adminEmail).roles("ADMIN")))

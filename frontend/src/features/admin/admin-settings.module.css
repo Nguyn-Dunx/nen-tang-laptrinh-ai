@@ -40,7 +40,47 @@
   color: var(--teal);
 }
 
+.protection {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 0.8125rem;
+  color: var(--success);
+  line-height: 1.6;
+}
+.protection svg {
+  flex: none;
+  margin-top: 1px;
+}
+.protection[data-warning="true"],
+.blocked {
+  color: var(--warning);
+}
+.sectionGrid select {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+  padding: 0 12px;
+  font: inherit;
+  font-size: 0.875rem;
+}
+.sectionGrid :global(.form-field) {
+  min-width: 0;
+  justify-content: flex-end;
+}
+.sectionGrid :global(.form-field) > label {
+  line-height: 1.5;
+}
 .sectionGrid {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(18.125rem, 1fr);
   gap: 22px;
@@ -108,7 +148,7 @@
   min-height: 36px;
   padding: 6px 12px;
   border: 1px solid var(--line);
-  border-radius: 999px;
+  border-radius: 8px;
   background: var(--canvas);
   color: var(--ink);
   font-size: 0.75rem;
@@ -132,7 +172,7 @@
 
 .presetActive:hover {
   color: #ffffff;
-  background: #0a625b;
+  background: #143eac;
 }
 
 .presetHelp {
@@ -140,7 +180,7 @@
   padding: 10px 12px;
   border-radius: 9px;
   background: var(--teal-soft);
-  color: #204c47;
+  color: var(--sky-ink);
   font-size: 0.75rem;
   line-height: 1.7;
 }

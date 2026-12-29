@@ -152,6 +152,30 @@ Diễn tập khôi phục theo [hướng dẫn restore](DEPLOYMENT.md#diễn-t�
 
 **Khi nào cần nâng cấp:** API thường xuyên trên 900 MB, swap tăng liên tục, hoặc p95 vượt 1 giây trong giờ học.
 
+## Khóa bảo vệ AI Tutor
+
+Sau khi triển khai, Admin mở **Cấu hình → AI Tutor**. Chọn nhà cung cấp, nhập URL, model và API key, kiểm tra kết nối rồi lưu. Kiểm tra chỉ gửi một yêu cầu thử, không lưu thay đổi. Nếu chuyển URL hoặc chuẩn API, nhập lại key. Khi xóa key trên giao diện, Gia sư AI cũng bị tắt. Bật lại với key mới hoặc cấu hình môi trường cùng đích.
+
+- Backend ưu tiên `APP_TUTOR_CONFIG_SECRET` đã cấp. Nếu đang dùng biến này, giữ nguyên và sao lưu riêng bằng trình quản lý secret. Script không sao chép giá trị này.
+- Nếu chưa có secret, backend tự tạo khóa 32 byte trong volume `tutor_keys` tại `/var/lib/edusky/tutor/tutor.key`. Chỉ API gắn volume. Giữ volume khi cập nhật container.
+- Khi khởi động với bản ghi đã mã hóa, backend không tự tạo khóa thay thế nếu file mất. Sai khóa, mất khóa hoặc dữ liệu mã hóa hỏng sẽ chặn thay đổi cấu hình và không chuyển ngầm sang key từ môi trường.
+- Với key cũ dạng văn bản, Admin lưu lại cấu hình cùng đích để mã hóa. Không bật log request body. Xử lý các bản sao DB cũ như dữ liệu nhạy cảm.
+
+### Sao lưu và khôi phục
+
+Sau mỗi lần phát hành qua GitHub Actions, script kiểm tra bản sao tại `$HOME/.config/edusky/tutor.key` (quyền 600). File nằm ngoài thư mục chứa bản dump. Nếu bản sao khác khóa hiện tại, script giữ bản cũ và cảnh báo. Bản sao trên cùng máy không bảo vệ khi mất cả VPS. Lưu thêm một bản mã hóa bên ngoài VPS, tách khỏi bản dump và gắn nhãn theo môi trường.
+
+Chạy dưới cùng user deploy tại VPS. Lệnh đầu kiểm tra hoặc tạo bản sao. Chỉ chạy lệnh thứ hai nếu thiếu file khóa trong volume và đã xác nhận bản sao đúng với DB. Không chạy đồng thời với deploy.
+
+```bash
+cd "$HOME/edusky"
+bash vps/bin/tutor-key.sh backup
+# Chỉ khi cần khôi phục khóa tự sinh đã mất
+bash vps/bin/tutor-key.sh restore
+```
+
+Khôi phục từ chối ghi đè file hiện có. Nếu sai khóa, giữ file hiện tại để điều tra, kiểm tra đúng volume và biến môi trường trước. Khi dùng secret do vận hành cấp, khôi phục chính biến gốc rồi tạo lại container backend. Sau khi phục hồi, kiểm tra trạng thái **API key đã được mã hóa** và thử kết nối trong Admin. Không dán khóa vào log hoặc ticket.
+
 ## Checklist
 
 - [ ] Workflow `Deploy to VPS` chạy xanh và rollback đã diễn tập một lần.

@@ -3266,6 +3266,8 @@ export interface components {
             apiKeyMasked: string;
             /** @enum {string} */
             apiKeySource: "DATABASE" | "ENV" | "NONE";
+            /** @enum {string} */
+            keyProtection: "READY" | "ENCRYPTED" | "LEGACY" | "UNAVAILABLE" | "RECOVERY_REQUIRED";
             systemPrompt: string;
             defaultSystemPrompt: string;
             maxPerMinute: number;
@@ -8159,6 +8161,13 @@ export interface operations {
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["AuthForbidden"];
+            /** @description Khóa bảo vệ không đọc được API key. Khôi phục khóa gốc trước khi tiếp tục. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     testAdminTutorConnection: {
@@ -8189,6 +8198,13 @@ export interface operations {
             400: components["responses"]["ValidationError"];
             401: components["responses"]["Unauthenticated"];
             403: components["responses"]["AuthForbidden"];
+            /** @description Khóa bảo vệ không đọc được API key. Khôi phục khóa gốc trước khi tiếp tục. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     getAdminSandboxSettings: {

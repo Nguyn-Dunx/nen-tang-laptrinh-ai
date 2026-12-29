@@ -41,6 +41,8 @@ services:
       retries: 12
 
   backend:
+    volumes:
+      - tutor_keys:/var/lib/edusky/tutor
     image: ${BACKEND_IMAGE:?Set the tested backend image digest}
     restart: unless-stopped
     environment:
@@ -69,6 +71,8 @@ services:
       SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
       SMTP_AUTH: ${SMTP_AUTH:-true}
       SMTP_STARTTLS: ${SMTP_STARTTLS:-true}
+      TUTOR_KEY_FILE: /var/lib/edusky/tutor/tutor.key
+      APP_TUTOR_CONFIG_SECRET: ${APP_TUTOR_CONFIG_SECRET:-}
       TUTOR_ENABLED: ${TUTOR_ENABLED:-false}
       TUTOR_MAX_PER_MINUTE: ${TUTOR_MAX_PER_MINUTE:-4}
       TUTOR_MAX_PER_USER_DAY: ${TUTOR_MAX_PER_USER_DAY:-30}
@@ -109,5 +113,6 @@ networks:
   outbound: {}
 
 volumes:
+  tutor_keys:
   postgres_data:
   redis_data:

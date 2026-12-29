@@ -31,7 +31,8 @@ services:
       SPRING_MAIL_PORT: "1025"
       SMTP_AUTH: "false"
       SMTP_STARTTLS: "false"
-      APP_TUTOR_CONFIG_SECRET: ${APP_TUTOR_CONFIG_SECRET:?Missing test configuration}
+      APP_TUTOR_CONFIG_SECRET: ""
+      TUTOR_API_KEY: ""
       TUTOR_MAX_PER_MINUTE: "2"
       TUTOR_MAX_PER_USER_DAY: "3"
       TUTOR_MAX_TOTAL_PER_DAY: "200"
@@ -40,11 +41,14 @@ services:
         condition: service_started
 
   backend-limited:
+    volumes:
+      - tutor_keys:/var/lib/edusky/tutor
     image: ${E2E_BACKEND_IMAGE}
     profiles: [e2e]
     environment:
       <<: *qa-database
       SPRING_PROFILES_ACTIVE: dev
+      TUTOR_KEY_FILE: /var/lib/edusky/tutor/tutor.key
       SPRING_FLYWAY_LOCATIONS: classpath:db/migration,classpath:db/demo,classpath:db/careers
       SERVER_ADDRESS: 0.0.0.0
       SERVER_PORT: "8080"

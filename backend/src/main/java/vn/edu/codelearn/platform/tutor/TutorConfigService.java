@@ -38,11 +38,11 @@ class TutorConfigService {
             @Value("${app.tutor.max-per-minute:4}") int envMaxPerMinute,
             @Value("${app.tutor.max-per-user-day:30}") int envMaxPerUserDay,
             @Value("${app.tutor.max-total-per-day:150}") int envMaxTotalPerDay,
-            @Value("${app.tutor.config-secret:}") String configSecret) {
+            TutorSecretBox secrets) {
         this.repository = repository;
         this.audits = audits;
         this.currentUser = currentUser;
-        this.secrets = new TutorSecretBox(configSecret);
+        this.secrets = secrets;
         this.defaults =
                 new EnvDefaults(
                         envEnabled,
@@ -67,7 +67,7 @@ class TutorConfigService {
         String baseUrl = resolveBaseUrl(dialect, row == null ? null : row.apiBaseUrl());
         String model =
                 row != null && row.model() != null ? cleanText(row.model()) : defaults.model();
-        ResolvedKey key = resolveKey(row == null ? null : row.apiKey());
+        ResolvedKey key = resolveKey(row == null ? null : row.apiKey(), dialect, baseUrl);
         String prompt =
                 row != null && row.systemPrompt() != null && !row.systemPrompt().isBlank()
                         ? row.systemPrompt().strip()
@@ -88,10 +88,11 @@ class TutorConfigService {
         String model = cleanText(input.model());
         validateNumericBounds(input);
 
-        var existing = repository.load().orElse(null);
-        String storedKey = nextStoredKey(input, existing);
+        repository.lockForUpdate();
+        var existing = repository.load().orElseThrow();
+        String storedKey = nextStoredKey(input, existing, dialect, baseUrl);
         if (Boolean.TRUE.equals(input.enabled())) {
-            requireEnabledCredentials(model, resolveKey(storedKey).value());
+            requireEnabledCredentials(model, resolveKey(storedKey, dialect, baseUrl).value());
         }
         persistAndAudit(input, dialect, baseUrl, model, storedKey);
         return toView(resolve());
@@ -121,18 +122,20 @@ class TutorConfigService {
                         input.tier3Threshold(),
                         input.solutionUnlockThreshold(),
                         actorId));
-        audits.record("TUTOR", actorId, auditSummary(input, dialect, model));
+        audits.record("TUTOR", actorId, auditSummary(input, dialect));
     }
 
     private static String auditSummary(
-            TutorAdminViews.UpdateSettings input,
-            TutorConfiguration.Dialect dialect,
-            String model) {
+            TutorAdminViews.UpdateSettings input, TutorConfiguration.Dialect dialect) {
+        String action =
+                input.clearApiKey()
+                        ? "đã xóa"
+                        : cleanText(input.apiKey()).isEmpty() ? "giữ nguyên" : "đã cập nhật";
         return String.format(
-                "enabled=%s, provider=%s, model=%s, quota=%d/%d/%d, tiers=%d/%d/%d",
-                input.enabled(),
+                "AI %s · %s · API key %s · Hạn mức %d/%d/%d · Gợi ý %d/%d/%d",
+                input.enabled() ? "bật" : "tắt",
                 dialect.name(),
-                model.isEmpty() ? "-" : model,
+                action,
                 input.maxPerMinute(),
                 input.maxPerUserDay(),
                 input.maxTotalPerDay(),
@@ -146,10 +149,13 @@ class TutorConfigService {
         var dialect = parseDialect(input.provider());
         String baseUrl = normalizeAndValidateUrl(dialect, input.apiBaseUrl(), true);
         String model = cleanText(input.model());
-        String apiKey =
-                cleanText(input.apiKey()).isEmpty()
-                        ? resolve().apiKey()
-                        : cleanText(input.apiKey());
+        String apiKey = cleanText(input.apiKey());
+        if (apiKey.isEmpty()) {
+            var current = resolve();
+            requireSameTarget(current.dialect(), current.apiBaseUrl(), dialect, baseUrl);
+            if (current.keyProtection().equals("RECOVERY_REQUIRED")) throw recoveryRequired();
+            apiKey = current.apiKey();
+        }
         requireEnabledCredentials(model, apiKey);
         return runProbe(apiKey, model, dialect.name(), baseUrl);
     }
@@ -179,7 +185,11 @@ class TutorConfigService {
                             "Trả lời OK.");
             long elapsedMs = (System.nanoTime() - started) / 1_000_000L;
             return new TutorAdminViews.TestConnectionResult(
-                    true, elapsedMs, model, trimPreview(probe.text()), null);
+                    true,
+                    elapsedMs,
+                    model,
+                    "OK".equalsIgnoreCase(probe.text().strip()) ? "OK" : null,
+                    null);
         } catch (TutorProvider.Unavailable exception) {
             long elapsedMs = (System.nanoTime() - started) / 1_000_000L;
             return new TutorAdminViews.TestConnectionResult(
@@ -208,6 +218,7 @@ class TutorConfigService {
                 model,
                 key.value(),
                 key.source(),
+                key.protection(),
                 prompt,
                 pick(row == null ? null : row.maxPerMinute(), defaults.maxPerMinute()),
                 pick(row == null ? null : row.maxPerUserDay(), defaults.maxPerUserDay()),
@@ -231,27 +242,74 @@ class TutorConfigService {
         return raw.replaceFirst("/+$", "");
     }
 
-    private ResolvedKey resolveKey(String dbStored) {
-        String decrypted = secrets.decrypt(dbStored);
-        if (!decrypted.isEmpty()) {
-            return new ResolvedKey(decrypted, "DATABASE");
+    private ResolvedKey resolveKey(String stored, TutorConfiguration.Dialect dialect, String url) {
+        String protection = secrets.available() ? "READY" : "UNAVAILABLE";
+        if (TutorSecretBox.protectedValue(stored)) {
+            String decrypted = secrets.decrypt(stored);
+            return new ResolvedKey(
+                    decrypted, "DATABASE", decrypted.isEmpty() ? "RECOVERY_REQUIRED" : "ENCRYPTED");
         }
-        if (!defaults.apiKey().isEmpty()) {
-            return new ResolvedKey(defaults.apiKey(), "ENV");
+        if (!cleanText(stored).isEmpty()) {
+            return new ResolvedKey(
+                    cleanText(stored), "DATABASE", secrets.available() ? "LEGACY" : "UNAVAILABLE");
         }
-        return new ResolvedKey("", "NONE");
+        if (!defaults.apiKey().isEmpty()
+                && defaults.dialect() == dialect
+                && resolveBaseUrl(defaults.dialect(), null).equals(url)) {
+            return new ResolvedKey(defaults.apiKey(), "ENV", protection);
+        }
+        return new ResolvedKey("", "NONE", protection);
+    }
+
+    private static ApiException recoveryRequired() {
+        return new ApiException(HttpStatus.CONFLICT, "TUTOR_KEY_RECOVERY_REQUIRED");
+    }
+
+    private static void requireSameTarget(
+            TutorConfiguration.Dialect current,
+            String url,
+            TutorConfiguration.Dialect next,
+            String nextUrl) {
+        if (current != next || !url.equals(nextUrl)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "TUTOR_NEW_KEY_REQUIRED");
+        }
     }
 
     private String nextStoredKey(
-            TutorAdminViews.UpdateSettings input, TutorConfigRepository.StoredRow existing) {
+            TutorAdminViews.UpdateSettings input,
+            TutorConfigRepository.StoredRow existing,
+            TutorConfiguration.Dialect dialect,
+            String baseUrl) {
+        String stored = existing.apiKey();
+        if (TutorSecretBox.protectedValue(stored) && secrets.decrypt(stored).isEmpty())
+            throw recoveryRequired();
+        String candidate = cleanText(input.apiKey());
         if (input.clearApiKey()) {
+            if (!candidate.isEmpty()) throw invalid("AMBIGUOUS_KEY_ACTION");
+            if (Boolean.TRUE.equals(input.enabled())) {
+                requireSameTarget(
+                        defaults.dialect(),
+                        resolveBaseUrl(defaults.dialect(), null),
+                        dialect,
+                        baseUrl);
+            }
             return null;
         }
-        String candidate = cleanText(input.apiKey());
         if (!candidate.isEmpty()) {
+            if (baseUrl.isBlank()) throw invalid("INVALID_API_BASE_URL");
             return secrets.encrypt(candidate);
         }
-        return existing == null ? null : existing.apiKey();
+        var previous =
+                existing.provider() == null
+                        ? defaults.dialect()
+                        : parseDialect(existing.provider());
+        String previousUrl = resolveBaseUrl(previous, existing.apiBaseUrl());
+        if (!cleanText(stored).isEmpty() || Boolean.TRUE.equals(input.enabled())) {
+            requireSameTarget(previous, previousUrl, dialect, baseUrl);
+        }
+        if (!cleanText(stored).isEmpty() && !TutorSecretBox.protectedValue(stored))
+            return secrets.encrypt(stored);
+        return stored;
     }
 
     private TutorConfiguration.Dialect parseDialect(String provider) {
@@ -308,6 +366,7 @@ class TutorConfigService {
                 !resolved.apiKey().isEmpty(),
                 TutorSecretBox.mask(resolved.apiKey()),
                 resolved.apiKeySource(),
+                resolved.keyProtection(),
                 resolved.systemPrompt(),
                 SpringAiTutorProvider.DEFAULT_INSTRUCTIONS,
                 resolved.maxPerMinute(),
@@ -331,13 +390,6 @@ class TutorConfigService {
         return value == null ? "" : value.strip();
     }
 
-    private static String trimPreview(String text) {
-        if (text == null) {
-            return "";
-        }
-        return text.length() <= 160 ? text : text.substring(0, 160) + "…";
-    }
-
     private record EnvDefaults(
             boolean enabled,
             TutorConfiguration.Dialect dialect,
@@ -348,7 +400,7 @@ class TutorConfigService {
             int maxPerUserDay,
             int maxTotalPerDay) {}
 
-    private record ResolvedKey(String value, String source) {}
+    private record ResolvedKey(String value, String source, String protection) {}
 
     record ResolvedConfig(
             boolean enabled,
@@ -358,6 +410,7 @@ class TutorConfigService {
             String model,
             String apiKey,
             String apiKeySource,
+            String keyProtection,
             String systemPrompt,
             int maxPerMinute,
             int maxPerUserDay,

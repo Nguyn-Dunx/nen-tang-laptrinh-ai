@@ -94,6 +94,9 @@ if ! release "$image_prefix" "$tag"; then
 fi
 save_setting IMAGE_PREFIX "$image_prefix"
 save_setting TAG "$tag"
+if ! bash vps/bin/tutor-key.sh backup; then
+    echo "::warning::Check Tutor key storage and backup before changing credentials." >&2
+fi
 if $caddy_changed; then
     reload_caddy
 fi

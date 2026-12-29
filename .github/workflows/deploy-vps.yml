@@ -106,7 +106,7 @@ jobs:
         run: |
           ssh vps 'mkdir -p edusky/incoming edusky/vps/bin'
           scp infra/docker-compose.vps.yml infra/vps/Caddyfile vps:edusky/incoming/
-          scp infra/vps/deploy.sh vps:edusky/vps/bin/deploy.sh
+          scp infra/vps/deploy.sh infra/vps/tutor-key.sh vps:edusky/vps/bin/
       - name: Release
         env:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
