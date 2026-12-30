@@ -37,6 +37,7 @@
 }
 .page header a,
 .controls button,
+.coursePages button,
 .picker select,
 .controls select,
 .controls label {
@@ -69,6 +70,22 @@
 .picker select {
   width: 100%;
   font-size: 1rem;
+}
+.picker .coursePages {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+  padding-top: 16px;
+}
+.coursePages span {
+  align-self: center;
+}
+.coursePages button {
+  padding: 4px 8px;
+}
+.coursePages button:disabled {
+  cursor: not-allowed;
 }
 .summary,
 .list {
@@ -139,10 +156,12 @@
   outline: 2px solid var(--sky-action);
 }
 .controls button,
+.coursePages button,
 .clear {
   color: var(--sky-action);
 }
 .controls button:hover,
+.coursePages button:hover:not(:disabled),
 .list .row:hover {
   background: var(--sky-pale);
 }

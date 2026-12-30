@@ -293,8 +293,15 @@ export function PracticeCatalog() {
               ))}
             </select>
             {courses.data.totalElements > courses.data.size && (
-              <div className="pagination">
-                <button disabled={page === 0} onClick={() => setPage(page - 1)}>
+              <nav
+                className={`pagination ${styles.coursePages}`}
+                aria-label="Phân trang khóa thực hành"
+              >
+                <button
+                  type="button"
+                  disabled={page === 0}
+                  onClick={() => setPage(page - 1)}
+                >
                   Khóa trước
                 </button>
                 <span>
@@ -302,6 +309,7 @@ export function PracticeCatalog() {
                   {Math.ceil(courses.data.totalElements / courses.data.size)}
                 </span>
                 <button
+                  type="button"
                   disabled={
                     (page + 1) * courses.data.size >= courses.data.totalElements
                   }
@@ -309,7 +317,7 @@ export function PracticeCatalog() {
                 >
                   Khóa tiếp theo
                 </button>
-              </div>
+              </nav>
             )}
           </div>
           <CourseExercises course={selected} key={selected.slug} />
