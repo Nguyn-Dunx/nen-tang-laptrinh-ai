@@ -177,7 +177,9 @@ export function CourseCatalog() {
             Mở thư viện bài tập <ArrowUpRight size={17} />
           </Link>
         )}
-        {data && <PageNavigation {...data} onPage={setPage} />}
+        {data && (
+          <PageNavigation {...data} onPage={setPage} className="pagination" />
+        )}
       </main>
       <SiteFooter />
     </>

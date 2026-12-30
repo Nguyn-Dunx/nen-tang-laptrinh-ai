@@ -3,16 +3,18 @@ export function PageNavigation({
   size,
   totalElements,
   onPage,
+  className = "admin-markdown-actions",
 }: {
   page: number;
   size: number;
   totalElements: number;
   onPage: (page: number) => void;
+  className?: string;
 }) {
   const totalPages = Math.ceil(totalElements / size);
   if (totalPages < 2 && page === 0) return null;
   return (
-    <nav className="admin-markdown-actions" aria-label="Phân trang">
+    <nav className={className} aria-label="Phân trang">
       <button
         className="button button-secondary"
         type="button"
