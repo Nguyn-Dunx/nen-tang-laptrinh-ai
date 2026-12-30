@@ -1,19 +1,30 @@
-- **Mục đích** Chạy EduSky trên máy cá nhân, thử các vai trò và chọn cấu hình triển khai.
-- **Đối tượng đọc** Thành viên dự án, người đánh giá và người vận hành.
-- **Cập nhật lần cuối** 2026-12-23
-- **Owner** Nhóm EduSky
-
 # EduSky · Nền tảng học lập trình tích hợp AI
 
-EduSky giúp người mới học lập trình đi từ một bài học ngắn đến bài tập có phản hồi. Trong Góc học tập, học viên đặt mục tiêu tuần, tiếp tục bài đang học và ôn lại quiz còn sai. Họ có thể thử HTML, CSS và JavaScript ngay trong trình duyệt, chạy Python qua Judge0 và hỏi gia sư AI khi đã kết nối dịch vụ. Tác giả soạn nội dung theo khóa được giao. Admin kiểm duyệt trước khi phát hành.
+*Dành cho thành viên, người đánh giá và người vận hành · Nhóm EduSky · Cập nhật 30/12/2026*
 
-**[Chạy local](#chạy-local) · [Tài khoản và bài học mẫu](#nạp-bộ-demo-mở-rộng) · [Thử các vai trò](#thử-các-vai-trò) · [Phát triển](#phát-triển) · [Kiểm thử](#kiểm-thử) · [Triển khai](#triển-khai)**
+**[Chạy local](#chạy-local) · [Thử ba vai trò](#nạp-bộ-demo-mở-rộng) · [Đặc tả dự án](docs/REPO_SPEC.md) · [API](docs/api/openapi.yaml) · [Kiểm thử](#kiểm-thử) · [Vận hành](#triển-khai)**
 
-| Chế độ | Dùng được | Cần chuẩn bị |
+EduSky giúp người học trả lời ba câu hỏi trong cùng một bài học. **Học gì tiếp theo? Vì sao chương trình sai? Khi nào đã đạt kỹ năng?** Người học chọn một nghề, đọc bài, làm quiz và nộp chương trình. Hệ thống kết hợp kết quả thực hành với tiến độ học để đề xuất bước tiếp theo. Gia sư AI nhận ngữ cảnh bài đang học và gợi ý theo lịch sử chấm.
+
+Ví dụ, một chương trình phải in `PASS` khi điểm **từ 5 trở lên**. Cả `score > 5` và `score >= 5` đều cho cùng kết quả ở 4 và 6. Thử đúng **5** giúp học viên phát hiện lỗi. Trong EduSky, học viên có thể quay lại bài rẽ nhánh, xin gợi ý rồi nộp lại để kiểm chứng.
+
+| Bạn muốn làm gì? | Bắt đầu từ đâu? |
+| --- | --- |
+| Xem sản phẩm | [Trang web của nhóm](https://edusky.duckdns.org/) hoặc chạy bản local bên dưới. Dữ liệu giữa hai nơi độc lập. |
+| Hiểu cách hệ thống hoạt động | [Kiến trúc và quyết định thiết kế](docs/REPO_SPEC.md#kien-truc) · [Các luồng nghiệp vụ](docs/REPO_SPEC.md#nghiep-vu) |
+| Sửa một tính năng | [Bản đồ module](docs/REPO_SPEC.md#module) · [Cách tìm file backend](docs/REPO_SPEC.md#sap-xep-be) · [Tra cứu API](docs/REPO_SPEC.md#danh-muc-api) |
+| Chuẩn bị demo hoặc bàn giao | [Kịch bản local](docs/LOCAL_PILOT.md) · [Giới hạn của bản hiện tại](docs/REPO_SPEC.md#gioi-han) · [Triển khai VPS](docs/VPS_DEPLOYMENT.md) |
+
+## Chọn cách chạy
+
+| Mục tiêu | Cần có | Kết quả mong đợi |
 | --- | --- | --- |
-| Demo local | Khóa Python, roadmap, tài khoản, quiz, tiến độ, sổ tay, Playground HTML/CSS/JS và biên tập | Docker Desktop và mã nguồn |
-| Kiểm thử tích hợp | Email, Tutor, quy trình duyệt và chấm bài với dịch vụ giả lập | Docker, Node.js 24 và Chromium của Playwright |
-| Kết nối dịch vụ thật | Chạy Python, chấm bài, kiểm tra lời giải tác giả, Tutor và email | Worker, Judge0 cô lập, API của nhà cung cấp AI và SMTP tùy tính năng |
+| Dùng thử trên máy cá nhân | Docker Desktop, Linux containers, Docker Compose v2 trở lên | Web, API, PostgreSQL, Redis, khóa Python, quiz và Playground Web |
+| Demo Học viên, Tác giả, Admin | Thêm Node.js 24.15+ và bộ seed local | Ba tài khoản riêng, khóa học và lộ trình nghề nghiệp mẫu |
+| Phát triển trực tiếp | JDK 21, Node.js 24, Docker cho DB và Redis | Maven Wrapper chạy API, Next.js chạy ở chế độ dev |
+| Chấm Python hoặc hỏi AI thật | Worker và Judge0 cho Python, nhà cung cấp mô hình cho AI | Bật từng dịch vụ độc lập theo [hướng dẫn](#dịch-vụ-tùy-chọn) |
+
+> **Bản demo mặc định** chưa chạy Worker, Judge0 hoặc nhà cung cấp AI. Bạn vẫn có thể hoàn thành bài học, làm quiz và thử HTML/CSS/JavaScript. Đọc đề Python không đồng nghĩa máy chấm đã sẵn sàng.
 
 ## Chạy local
 
@@ -30,9 +41,11 @@ Set-Location nen-tang-laptrinh-ai
 
 ### 2. Khởi động dữ liệu và API
 
-Chạy các khối lệnh sau **trong cùng cửa sổ PowerShell**. Dự án Compose `edusky-demo` có volume PostgreSQL riêng. Các cổng chỉ mở trên máy local. Hai cổng dữ liệu được đổi để tránh trùng với PostgreSQL và Redis đã cài trên máy.
+Chạy các bước 2–3 **trong cùng cửa sổ PowerShell**. Nếu đã tạo demo và chỉ muốn mở lại, dùng bước 4. Dự án Compose `edusky-demo` có volume PostgreSQL riêng. Các cổng chỉ mở trên máy local. Hai cổng dữ liệu được đổi để tránh trùng với PostgreSQL và Redis đã cài trên máy.
 
 ~~~powershell
+docker info --format '{{.ServerVersion}}'
+if ($LASTEXITCODE -ne 0) { throw "Hãy khởi động Docker Desktop trước." }
 docker compose version
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 
@@ -73,38 +86,34 @@ Mở **[EduSky trên máy bạn](http://127.0.0.1:3000)**. Dùng cùng địa ch
     Select-Object title, slug
 ~~~
 
-> **Dịch vụ trong bản demo** · Compose dev chạy PostgreSQL, Redis và API. Web chạy riêng ở bước 3. Compose dev mặc định tắt nộp bài và chạy thử Python. Playground Web và quiz vẫn dùng được. Khi thiếu worker, tránh gửi yêu cầu kiểm tra lời giải của tác giả. Tutor và gửi email mặc định tắt.
->
-> **Lộ trình và Blog** · Sau khi nạp dữ liệu, xem [quy trình demo P1](docs/LOCAL_PILOT.md) để thử [biên tập lộ trình nghề nghiệp](http://127.0.0.1:3000/admin/roadmaps), bài kiểm tra đầu vào, mục tiêu học tập và năm bài Blog. Hai sơ đồ thực hành Web và Python nằm trong khóa học tương ứng.
-
+Nếu API trả `UP` nhưng web không có danh sách khóa, kiểm tra [cách xử lý lỗi](#xử-lý-lỗi-thường-gặp). Chỉ dùng thông tin trong `.env.example` cho máy thử riêng. Giữ `.env`, tệp tài khoản, khóa mã hóa và bản sao DB ngoài Git.
 
 ### 4. Dừng và mở lại
 
-Dừng bốn container, giữ tài khoản và tiến độ. Chạy được từ cửa sổ PowerShell mới.
+Chạy ở gốc repo. Nếu mở PowerShell mới, khai báo lại các biến cổng và `$dc` như bước 2.
 
 ~~~powershell
-docker stop edusky-demo-web edusky-demo-backend-1
-docker stop edusky-demo-redis-1 edusky-demo-postgres-1
+# Tạm dừng, giữ nguyên volume và tài khoản
+docker stop edusky-demo-web
+docker compose @dc stop
+
+# Mở lại khi mã nguồn không thay đổi
+docker compose @dc up -d --wait
+docker start edusky-demo-web
 ~~~
 
-Mở lại khi chưa đổi mã nguồn. Chờ PostgreSQL và Redis báo `healthy` trước khi khởi động API.
-
-~~~powershell
-docker start edusky-demo-postgres-1 edusky-demo-redis-1
-docker ps --filter "name=edusky-demo"
-~~~
-
-Khi cả hai service đã báo `healthy`, chạy tiếp.
-
-~~~powershell
-docker start edusky-demo-backend-1 edusky-demo-web
-~~~
-
-Đợi [API readiness](http://127.0.0.1:8080/actuator/health/readiness) trả `UP` rồi mở [EduSky](http://127.0.0.1:3000). Trong lúc Spring Boot khởi động, có thể cần tải lại trang readiness sau vài giây.
-
-Sau khi cập nhật mã nguồn, chạy lại bước 2. Nếu web thay đổi, chạy `docker rm -f edusky-demo-web` để thay riêng container web rồi chạy bước 3. Tránh `down -v` nếu cần giữ dữ liệu.
+Chờ [readiness](http://127.0.0.1:8080/actuator/health/readiness) trả `UP`. Sau khi đổi backend, chạy lại bước 2. Nếu cần thay bản web, kiểm tra đúng container, dừng và gỡ riêng `edusky-demo-web` rồi chạy lại bước 3. **Tránh `down -v`** vì lệnh có thể xóa cả dữ liệu học và khóa bảo vệ cấu hình Tutor.
 
 ## Thử các vai trò
+
+### Thử trải nghiệm học cá nhân
+
+1. Mở [Python cơ bản](http://127.0.0.1:3000/courses/python-co-ban). Dữ liệu mẫu cài mới có **6 bài học, 18 câu quiz và 6 bài tập Python**. Khách có thể đọc bài và dùng [Playground web](http://127.0.0.1:3000/playground).
+2. [Tạo tài khoản](http://127.0.0.1:3000/register) với mật khẩu từ 15 đến 128 ký tự. Tài khoản mới có vai trò `LEARNER`.
+3. Mở [Rẽ nhánh với if và else](http://127.0.0.1:3000/courses/python-co-ban/lessons/dieu-kien). Ghi chú, đánh dấu bài, chọn đủ ba đáp án rồi bấm **Chấm quiz**. Đọc giải thích, làm lại và tải lại trang để kiểm tra điểm cao nhất.
+4. Bấm **Hoàn thành bài học** rồi mở [Góc học tập](http://127.0.0.1:3000/dashboard). Điểm quiz và trạng thái hoàn thành được lưu độc lập.
+
+Để thử tiếp, chọn mục tiêu tuần, làm lại câu sai và kiểm tra [sổ tay trong Góc học tập](http://127.0.0.1:3000/dashboard). Điểm quiz, bài đã đọc và kết quả chấm là ba loại dữ liệu khác nhau. [Xem cách tính tiến độ](docs/REPO_SPEC.md#tien-do).
 
 ### Nạp bộ demo mở rộng
 
@@ -124,9 +133,9 @@ Script chỉ kết nối container PostgreSQL của project `edusky-demo`. Mật
 | Tác giả | `author@edusky.example.test` | [Soạn bài và quiz](http://127.0.0.1:3000/author/assessments) |
 | Admin | `admin@edusky.example.test` | [Quản trị khóa học](http://127.0.0.1:3000/admin/courses) |
 
-Sau migration V29 và seed đầy đủ, bộ dữ liệu local gồm **10 khóa, 132 bài học, 132 quiz (156 câu)** và **40 bài lập trình Python với 158 test case**. Hai khóa Web cơ bản và Python cơ bản có 20 bài mỗi khóa. [Năm lộ trình nghề nghiệp](http://127.0.0.1:3000/roadmaps) bổ sung 80 tình huống có quiz và 20 bài lập trình theo bậc. Admin có thể [chuyển lộ trình giữa hai môi trường](docs/LOCAL_PILOT.md#chuyển-lộ-trình-giữa-hai-môi-trường) bằng tệp JSON. Xem [quy tắc tính tiến độ và cách thử](docs/LOCAL_PILOT.md#dữ-liệu-nghề-nghiệp). Script chỉ thêm dữ liệu còn thiếu, dừng khi có xung đột tài khoản hoặc vị trí bài pilot. Không dùng volume demo cho môi trường công khai.
+[Script seed](infra/demo/seed.mjs) có kiểm tra project và dịch vụ Docker, tạo tài khoản local và nạp học liệu nghề nghiệp. Nếu phát hiện xung đột, kiểm tra nguồn dữ liệu và tệp tài khoản trước khi thử lại. Đừng xóa volume để xử lý lỗi seed.
 
-Khi cả giao diện cổng 3000 và API cổng 8080 đều chạy trên máy, cài dependency trong frontend và xuất bản mẫu tại repo root. Các lệnh này dùng tài khoản demo và dữ liệu local.
+**Tùy chọn.** Trên **DB demo riêng**, chạy các script sau để xuất bản lộ trình thực hành và Blog mẫu. Cần web ở cổng 3000, API ở 8080 và các tài khoản vừa nạp. Hai script `publish-local-*` có ghi dữ liệu, script cuối kiểm tra bộ mẫu.
 
 ~~~powershell
 npm ci --prefix frontend
@@ -136,86 +145,50 @@ node frontend/scripts/publish-local-blog.mjs
 node frontend/scripts/check-local-pilot.mjs
 ~~~
 
-Xem [hướng dẫn kiểm tra P1](docs/LOCAL_PILOT.md) để thử biên tập Blog, kiểm tra lộ trình, bật streaming AI và cấu hình Google/GitHub.
+### Kịch bản kiểm tra theo vai trò
 
+Dùng các hồ sơ trình duyệt độc lập để tránh dùng chung cookie.
 
-Thử đặt mục tiêu tuần trong [Góc học tập](http://127.0.0.1:3000/dashboard), sau đó mở [bài JavaScript](http://127.0.0.1:3000/courses/javascript-can-ban/lessons/su-kien#vi-du), bấm **Chạy thử** rồi tương tác với nút trong khung kết quả. Bấm **Hoàn thành bài học** để ghi nhận tiến độ. Mục **Quiz cần ôn** hiển thị tối đa 5 quiz hiện hành còn câu sai ở lần làm gần nhất, dù trước đó đã đạt điểm tối đa.
+| Vai trò | Thao tác | Cách biết đã đúng |
+| --- | --- | --- |
+| Học viên | Mở [Lộ trình](http://127.0.0.1:3000/roadmaps), chọn nghề và bậc, thực hiện một kỹ năng | Tải lại vẫn thấy mục tiêu. Kỹ năng còn thiếu bài tập sẽ chỉ đến bài cần làm. |
+| Tác giả | Mở [Bàn biên soạn](http://127.0.0.1:3000/author), chọn khóa được giao, soạn và gửi duyệt | Học viên vẫn thấy bản đã phát hành trong khi bản mới chờ duyệt. |
+| Admin | Mở [Rà soát nội dung](http://127.0.0.1:3000/admin/reviews) hoặc [duyệt bài tập và quiz](http://127.0.0.1:3000/admin/reviews/assessments) | Yêu cầu sửa có lý do, sau đó phê duyệt và xuất bản bản đã sửa. |
+| Tác giả và Admin khác người viết | Gửi bài ở [Biên tập Blog](http://127.0.0.1:3000/blog/editor), chuyển sang [hàng đợi Blog](http://127.0.0.1:3000/admin/reviews?tab=blog) | Admin khác người viết duyệt một lần để xuất bản. Nếu Admin tự viết, cần một Admin thứ hai. |
+| Admin quản lý lộ trình | Mở [trình biên tập](http://127.0.0.1:3000/admin/roadmaps), xuất gói rồi xem trước trên máy thử | Kiểm tra xung đột và số bản ghi sẽ thêm trước khi xác nhận. Bản nháp cần xuất bản để học viên thấy. |
 
-### Thử trải nghiệm học cá nhân
-
-1. Mở [trang chủ](http://127.0.0.1:3000/), đổi màu, độ bo góc hoặc góc xoay trong `robot.css`. Ví dụ chạy ngay trên trình duyệt, không cần tài khoản.
-2. Sau khi đăng ký, chọn khóa, kinh nghiệm và mục tiêu tại [Góc học tập](http://127.0.0.1:3000/dashboard). Có thể chọn **Để sau** và mở lại bằng **Tạo kế hoạch**. Người mới học theo thứ tự. Người đã học cơ bản được ưu tiên bài dở gần nhất. Mục tiêu luyện tập ưu tiên bài code chưa đạt. Nếu có quiz cần ôn trong khóa đã chọn, hệ thống gợi ý ôn trước khi sang bài lý thuyết.
-3. Chấm quiz, mở **Ôn câu sai** rồi trả lời lại. Hệ thống giữ các đáp án đúng và chấm lại toàn bộ quiz. Khi hoàn thành bài học, xem phần tổng kết để biết mục tiêu, điểm quiz và số bài code đã đạt.
-4. Thử đóng tab sau khi sửa Python hoặc mã Web rồi mở lại trên cùng trình duyệt. Khi đã đăng nhập, bản nháp nằm trong `localStorage` và bị xóa khi đăng xuất. Khách chỉ giữ nháp trong tab. Nếu trình duyệt chặn lưu trữ, bản nháp chỉ còn trong bộ nhớ. Không nhập khóa API hay mật khẩu vào trình soạn thảo. Không có đồng bộ nháp giữa thiết bị.
-5. Xem lịch 13 tuần trên dashboard. Mỗi bài được tính một lần trong ngày khi hoàn thành lần đầu, chấm quiz hoặc có bài nộp được chấm. Hoạt động tính theo giờ Việt Nam. Nếu hôm nay chưa học, chuỗi vẫn được giữ đến hết ngày khi hôm qua có học. Mục tiêu tuần chỉ tính bài hoàn thành lần đầu.
-
-### Khách và Học viên
-
-1. Mở [Python cơ bản](http://127.0.0.1:3000/courses/python-co-ban). Dữ liệu mẫu cài mới có **6 bài học, 18 câu quiz và 6 bài tập Python**. Khách có thể đọc bài và dùng [Playground web](http://127.0.0.1:3000/playground).
-2. [Tạo tài khoản](http://127.0.0.1:3000/register) với mật khẩu từ 15 đến 128 ký tự. Tài khoản mới có vai trò `LEARNER`.
-3. Mở [Rẽ nhánh với if và else](http://127.0.0.1:3000/courses/python-co-ban/lessons/dieu-kien). Ghi chú, đánh dấu bài, chọn đủ ba đáp án rồi bấm **Chấm quiz**. Đọc giải thích, làm lại và tải lại trang để kiểm tra điểm cao nhất.
-4. Bấm **Hoàn thành bài học** rồi mở [Góc học tập](http://127.0.0.1:3000/dashboard). Điểm quiz và trạng thái hoàn thành được lưu độc lập.
-
-### Tác giả và Admin
-
-Nếu đã nạp bộ demo mở rộng, dùng hai tài khoản mẫu và bỏ qua bước cấp quyền. Nếu muốn tự tạo Admin trên DB demo trống, đăng ký `admin-demo@example.test` bằng mật khẩu tự chọn rồi đăng xuất. Chỉ chạy lệnh dưới đây cho tài khoản demo do bạn vừa tạo. Với staging, dùng [quy trình cấp Admin đã xác minh](docs/AZURE_DEPLOYMENT.md).
-
-~~~powershell
-@'
-UPDATE account
-SET role = 'ADMIN'
-WHERE email = 'admin-demo@example.test' AND role = 'LEARNER'
-RETURNING id, role;
-'@ | docker exec -i edusky-demo-postgres-1 sh -c 'psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"'
-~~~
-
-Kiểm tra kết quả `UPDATE 1` rồi đăng nhập lại. Nếu trả `UPDATE 0`, kiểm tra email và vai trò trước khi tiếp tục.
-
-1. Đăng ký một tài khoản thứ hai trong cửa sổ riêng tư. Admin mở [Người dùng](http://127.0.0.1:3000/admin/users), cấp quyền `AUTHOR` rồi [phân công khóa Python](http://127.0.0.1:3000/admin/courses/python-co-ban).
-2. Tác giả đăng nhập lại, mở [Bài tập và quiz](http://127.0.0.1:3000/author/assessments), tạo quiz, lưu nháp và gửi duyệt.
-3. Admin mở [Hàng đợi duyệt](http://127.0.0.1:3000/admin/reviews/assessments). Thử yêu cầu sửa kèm nhận xét. Sau khi Tác giả gửi lại, chọn **Phê duyệt** rồi **Xuất bản**. Học viên tải lại bài để nhận quiz mới.
-4. Với bài Python, worker phải xác nhận lời giải qua cả test công khai và test ẩn trước khi gửi duyệt. Xem [quy trình UC13 và quiz](docs/AUTHOR_ASSESSMENTS.md).
-
-## Xử lý lỗi thường gặp
-
-| Hiện tượng | Cách kiểm tra |
-| --- | --- |
-| Docker không kết nối được | Mở Docker Desktop, chọn Linux containers và kiểm tra `docker info`. |
-| Cổng đã được dùng | Kiểm tra `Get-NetTCPConnection -State Listen -LocalPort 3000,8080,15432,16379 -ErrorAction SilentlyContinue`. Đổi cổng host bị trùng ở bước 2 hoặc 3. Nếu đổi cổng web, cập nhật `FRONTEND_ORIGINS` và khởi động lại API. |
-| Tên `edusky-demo-web` đã tồn tại | Dùng bước 4 để mở lại container đã tạo. Chỉ tạo lại web khi cần build bản mới. |
-| Web mở được nhưng không có khóa | Kiểm tra `docker logs --tail 60 edusky-demo-backend-1`, readiness và lệnh kiểm tra proxy ở bước 3. Kiểm tra cả tên mạng lẫn `BACKEND_URL` khi build. |
-| Không thấy quiz | Đăng nhập, kiểm tra bài đã xuất bản. Seed giữ nguyên bài mẫu đã được sửa hoặc có nháp. Xem [quy tắc nâng cấp](docs/AUTHOR_ASSESSMENTS.md). |
-| Chấm mã chờ lâu | Kiểm tra profile `worker`, kết nối DB, Redis, Judge0 và ID Python. Xem [hướng dẫn worker](docs/ENVIRONMENT_SETUP.md#sandbox-nộp-bài-và-worker). |
+Chi tiết về [đồng bộ dữ liệu](docs/REPO_SPEC.md#dong-bo), [quy trình bài tập](docs/AUTHOR_ASSESSMENTS.md) và [bộ demo](docs/LOCAL_PILOT.md). Bài tập Python của tác giả cần Worker kiểm tra lời giải trước khi gửi duyệt.
 
 ## Kiến trúc
 
-Backend là [modular monolith](docs/adr/0001-modular-monolith.md). API và [worker](docs/adr/0002-sandbox-worker-and-queue.md) dùng chung một image Spring Boot, chạy ở hai tiến trình riêng. PostgreSQL lưu trạng thái nghiệp vụ. Redis chuyển ID và quản lý hạn mức. Worker lấy yêu cầu kiểm tra lời giải của Tác giả trực tiếp từ PostgreSQL.
+EduSky dùng **Modular Monolith**. Một dự án Maven sinh ra một image backend. API phục vụ HTTP và Worker xử lý tác vụ nền chạy thành hai tiến trình. Cách tách này giữ logic chấm bài ngoài luồng HTTP, đồng thời cho phép dùng chung hợp đồng và dữ liệu.
 
 ~~~mermaid
 flowchart LR
-    Browser["Trình duyệt"] --> Web["Next.js · React · TypeScript"]
-    Web -->|/api/v1| API["Spring Boot · Java 21"]
-    API --> DB[("PostgreSQL 16")]
-    API --> Cache[("Redis 7")]
-    API -.->|Spring AI| Tutor["API gia sư"]
-    API -.-> Mail["SMTP"]
-    Cache -.-> Worker["Worker chấm bài"]
-    Worker -.-> DB
-    Worker -.-> Judge["Judge0 trên máy cô lập"]
+  U["Trình duyệt"] --> C{"Caddy trên VPS"}
+  C -->|Trang web| W["Next.js · React"]
+  C -->|/api/v1| A["Spring Boot API"]
+  A <--> P[("PostgreSQL")]
+  A -->|ID sau commit| R[("Redis")]
+  R --> K["Worker"]
+  K <--> P
+  K <--> J["Judge0"]
+  A <-->|Spring AI| T["Nhà cung cấp AI"]
+  A -.-> M["SMTP"]
 ~~~
 
-Các đường nét đứt cần cấu hình bổ sung. Học viên có thể chạy thử tối đa ba ví dụ công khai trước khi nộp. Bài nộp chính thức được chấm cả test ẩn, có lịch sử và hạn mức. Trình duyệt nhận kết quả qua SSE hoặc polling. Backend quyết định bậc gợi ý AI theo lịch sử chấm.
+**Local** dùng [Next.js rewrite](frontend/next.config.ts) thay cho [Caddy](infra/vps/Caddyfile). PostgreSQL lưu bài nộp và kết quả. Redis đưa ID vào hàng đợi và hỗ trợ giới hạn tần suất. Worker có thể tìm lại bài chờ từ DB. Xem [sơ đồ tuần tự](docs/REPO_SPEC.md#cham-bai) và [quyết định tách Worker](docs/adr/0002-sandbox-worker-and-queue.md).
 
-| Thư mục | Nội dung |
+| Thư mục | Điểm vào |
 | --- | --- |
-| [frontend/](frontend/) | Giao diện Next.js, API types sinh từ OpenAPI và Playwright |
-| [backend/](backend/) | Spring Boot, Spring AI, Flyway, API và worker |
-| [infra/](infra/) | Compose dev, staging, E2E, giám sát và khôi phục |
-| [docs/](docs/) | [Kiến trúc](docs/ARCHITECTURE.md), [dữ liệu](docs/DATABASE.md), [OpenAPI](docs/api/openapi.yaml) và [hiện trạng](docs/PROJECT_STATUS.md) |
+| [frontend/src](frontend/src/) | [Trang](frontend/src/app/), [tính năng](frontend/src/features/), [client và kiểu dữ liệu](frontend/src/lib/api/) |
+| [backend](backend/) | [Mã Java](backend/src/main/java/vn/edu/codelearn/platform/), [migration](backend/src/main/resources/db/migration/), [test](backend/src/test/java/vn/edu/codelearn/platform/) |
+| [infra](infra/) | Compose, [bộ demo](infra/demo/), [E2E](infra/e2e/), [cấu hình VPS](infra/vps/) |
+| [docs](docs/) | [Đặc tả](docs/REPO_SPEC.md), [OpenAPI](docs/api/openapi.yaml), [ADR](docs/adr/) |
 
 ## Phát triển
 
-Dùng **JDK 21**, **Node.js 24** và Docker khi cần sửa mã. Dừng bản demo ở bước 4 trước để giải phóng cổng. Các lệnh bên dưới dùng lại dữ liệu `edusky-demo`. Mở hai terminal mới ở thư mục gốc sau khi đã tạo `.env`.
+Dùng **JDK 21**, **Node.js 24** và Docker khi cần sửa mã. Dừng bản demo ở bước 4 trước để giải phóng cổng. Các lệnh bên dưới dùng lại dữ liệu `edusky-demo`. Mở hai terminal mới ở thư mục gốc sau khi đã tạo `.env`. Nếu `.env` có `DB_URL`, kiểm tra URL này trỏ đúng database thử vì nó có thể thay thế cấu hình `DB_PORT`.
 
 **Terminal 1 · API**
 
@@ -223,6 +196,7 @@ Dùng **JDK 21**, **Node.js 24** và Docker khi cần sửa mã. Dừng bản de
 $env:DB_PORT = "15432"
 $env:REDIS_PORT = "16379"
 $env:SERVER_PORT = "8080"
+$env:SANDBOX_SUBMISSIONS_ENABLED = "false"
 docker compose -p edusky-demo --env-file .env -f infra/docker-compose.dev.yml up -d --wait postgres redis
 Set-Location backend
 .\mvnw.cmd '-Dspring-boot.run.profiles=dev' spring-boot:run
@@ -237,13 +211,15 @@ npm ci
 npm run dev
 ~~~
 
+Đoạn lệnh trên tắt chấm Python khi chạy API trực tiếp vì chỉ có hai container dữ liệu. Khi đã có Worker và Judge0, đặt lại cờ theo bảng dưới và khởi động lại API.
+
 Dừng hai tiến trình bằng `Ctrl+C`. Dừng hai container dữ liệu bằng `docker stop edusky-demo-redis-1 edusky-demo-postgres-1`. [Cài đặt trên macOS và Linux](docs/ENVIRONMENT_SETUP.md)
 
 ### Dịch vụ tùy chọn
 
 | Tính năng | Cách bật |
 | --- | --- |
-| Python | Sau khi API migrate xong, chạy thêm profile `worker`. Đặt `SANDBOX_SUBMISSIONS_ENABLED=true` trên API sau khi kiểm tra worker. Truyền `DB_URL`, thông tin DB và Redis, `JUDGE0_BASE_URL`, `JUDGE0_PYTHON_LANGUAGE_ID` và token nếu cần. [Cấu hình worker](docs/ENVIRONMENT_SETUP.md#sandbox-nộp-bài-và-worker) |
+| Python | Sau khi API migrate xong, chạy thêm tiến trình với profile `worker`. Đặt `SANDBOX_SUBMISSIONS_ENABLED=true` trên API sau khi kiểm tra worker. Truyền `DB_URL`, thông tin DB và Redis, `JUDGE0_BASE_URL`, `JUDGE0_PYTHON_LANGUAGE_ID` và token nếu cần. [Cấu hình worker](docs/ENVIRONMENT_SETUP.md#sandbox-nộp-bài-và-worker) |
 | Tutor | Admin có thể nhập API key trong Cấu hình → AI Tutor với Compose dev, staging và VPS. [Khóa tự sinh và sao lưu](docs/VPS_DEPLOYMENT.md#khóa-bảo-vệ-ai-tutor). Nếu dùng biến môi trường, truyền cho API `TUTOR_ENABLED=true`, `TUTOR_PROVIDER`, `TUTOR_MODEL`, `TUTOR_API_KEY` và `TUTOR_API_BASE_URL` nếu cần. Hỗ trợ `openai`, `azure-openai` và `openai-compatible`. [Cấu hình từng provider](docs/AZURE_DEPLOYMENT.md#4-đổi-nhà-cung-cấp-ai) |
 | Email | Cấu hình SMTP, `AUTH_MAIL_ENABLED`, `AUTH_MAIL_FROM` và `AUTH_LINK_ORIGIN` trước khi yêu cầu xác minh. [Mẫu staging](infra/staging.env.example) |
 
@@ -263,13 +239,21 @@ Profile `dev` chạy bằng Maven đọc `../.env` từ thư mục `backend/`. [
 
 [Workflow VPS](.github/workflows/deploy-vps.yml) chạy khi push lên `master` có thay đổi ngoài Markdown. Sau khi CI đạt, workflow build và đẩy hai image lên GHCR. Job triển khai qua SSH chỉ chạy khi repo đã cấu hình `VPS_HOST` và thỏa các điều kiện của môi trường `production`. Xem [cấu hình VPS và rollback](docs/VPS_DEPLOYMENT.md) hoặc [hướng dẫn Azure for Students](docs/AZURE_STUDENT_DEPLOYMENT.md).
 
-### Triển khai Azure
+Trên VPS, cấu hình [Compose](infra/docker-compose.vps.yml) có profile `grading` cho Worker và `db` cho PostgreSQL cục bộ. Judge0 do nhóm vận hành cung cấp riêng. Giữ bản sao của cả DB và khóa Tutor tương ứng trước khi thay máy. Xem [phương án staging](infra/docker-compose.staging.yml) nếu cần thử bản mới ở môi trường khác.
 
-**Demo 1–2 người** · Điểm khởi đầu đề xuất là một VM Linux 2 vCPU, 4 GiB RAM chạy web bản production, API, PostgreSQL và Redis. Build image bên ngoài VM. Dùng HTTPS, giữ cổng dữ liệu trong mạng riêng và đặt Judge0 trên máy cô lập. Khi chưa có runner, đặt `SANDBOX_SUBMISSIONS_ENABLED=false` trên API staging và chưa gửi yêu cầu kiểm tra lời giải.
+## Xử lý lỗi thường gặp
 
-- [Compose staging](infra/docker-compose.staging.yml) gồm API, PostgreSQL, Redis và worker tùy chọn qua profile `grading`. Cần triển khai web và reverse proxy riêng. Dùng `API_PROFILES=staging,pilot` trên DB demo mới nếu cần khóa Python mẫu.
-- Kiểm tra đúng tên SKU trong [hạn mức Azure for Students](https://azure.microsoft.com/en-us/free/students/) và [mức sử dụng của subscription](https://learn.microsoft.com/en-us/azure/cost-management-billing/manage/check-free-service-usage). [B2s](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/general-purpose/bv1-series) có 4 GiB RAM. Trong [dòng Basv2](https://learn.microsoft.com/en-us/azure/virtual-machines/sizes/general-purpose/basv2-series), B2ats_v2 có 1 GiB, B2als_v2 có 4 GiB. Cả ba đều có 2 vCPU. Đừng mặc định máy 4 GiB nằm trong ưu đãi miễn phí.
-- [Runbook Azure](docs/AZURE_DEPLOYMENT.md) trình bày phương án pilot lớn hơn, gồm SMTP, mạng riêng, Judge0, cấu hình AI và phục hồi. Xem thêm [vận hành và rollback](docs/DEPLOYMENT.md).
+| Hiện tượng | Cách kiểm tra |
+| --- | --- |
+| Docker không kết nối được | Mở Docker Desktop, chọn Linux containers và kiểm tra `docker info`. |
+| Cổng đã được dùng | Kiểm tra `Get-NetTCPConnection -State Listen -LocalPort 3000,8080,15432,16379 -ErrorAction SilentlyContinue`. Đổi cổng host bị trùng ở bước 2 hoặc 3. Nếu đổi cổng web, cập nhật `FRONTEND_ORIGINS` và khởi động lại API. |
+| Tên `edusky-demo-web` đã tồn tại | Dùng bước 4 để mở lại container đã tạo. Chỉ tạo lại web khi cần build bản mới. |
+| Web mở được nhưng không có khóa | Kiểm tra `docker logs --tail 60 edusky-demo-backend-1`, readiness và lệnh kiểm tra proxy ở bước 3. Kiểm tra cả tên mạng lẫn `BACKEND_URL` khi build. |
+| Không thấy quiz | Đăng nhập, kiểm tra bài đã xuất bản. Seed giữ nguyên bài mẫu đã được sửa hoặc có nháp. Xem [quy tắc nâng cấp](docs/AUTHOR_ASSESSMENTS.md). |
+| Chấm mã chờ lâu | Kiểm tra profile `worker`, kết nối DB, Redis, Judge0 và ID Python. Xem [hướng dẫn worker](docs/ENVIRONMENT_SETUP.md#sandbox-nộp-bài-và-worker). |
+| Blog của Admin vẫn chờ duyệt | Đăng nhập bằng Admin khác và chọn tab **Blog** ở Rà soát nội dung. |
+| Tutor thử kết nối được nhưng lưu thất bại | Kiểm tra trạng thái khóa bảo vệ, quyền ghi volume và cấu hình đích. Không tạo đè khóa đang dùng. |
+| Import lộ trình trả 413 | Kiểm tra dung lượng ở cả proxy và API, thử xuất từng nghề. Xem [giới hạn triển khai](docs/REPO_SPEC.md#gioi-han). |
 
 ## Đóng góp
 
